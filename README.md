@@ -7,6 +7,7 @@
 | やりたいこと | 最初に見る場所 |
 |---|---|
 | 日本語で仕様を書いて試す | [計算の例](examples/チケット購入.jpl) と [購入やキャンセルを繰り返す状態モデル](systems/) |
+| 日本語の操作名・入力名を英語の関数名・引数名に対応づける | [対応表の使い方](docs/runtime.md#名前の対応表)と[Go・TypeScript 共通の JSON](examples/payment.names.json) |
 | 更新手順を書かずに業務上の制約を検査する | [予約の例](examples/framework/予約.jpllib)で、残席数と注文を取り消せる人の条件を宣言する |
 | SQL、閲覧権限、画面表示をまとめて検査する | [std:security](profiles/README.md#sqlと応答と画面表示をまとめて調べる) でテストの実行記録を照合する |
 | Rails の更新と一覧を検査する | [std:rails](profiles/README.md#railsの更新と一覧を調べる) で入力項目、保存結果、公開範囲、SQL の実行回数を照合する |

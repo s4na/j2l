@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createMemo, createRoot, createSignal } from "solid-js";
-import { check } from "./index.ts";
+import { readFileSync } from "node:fs";
+import { parameterOrder } from "./mapping.ts";
+import { check, checkMapped, type Mapping } from "./index.ts";
 
 const compare = (fn: (member: boolean, amount: number) => number | Promise<number>) =>
   check("../../bin/jpl", "../../examples/会員割引.jpl", "支払金額", ["bool", "int"], fn);
@@ -38,4 +40,32 @@ test("仕様にない実装の比較値も試す", async () => {
     if (amount === 7345) return 0;
     return member && amount >= 10000 ? amount - 1000 : amount;
   }), /7345.*期待値 7345、実測値 0/);
+});
+
+const names: Mapping = JSON.parse(readFileSync("../../examples/payment.names.json", "utf8"));
+
+test("仕様と逆順の引数に名前で値を渡す", async () => {
+  const payment = (amount: number, member: boolean) =>
+    member && amount >= 10000 ? amount - 1000 : amount;
+  const count = await checkMapped("../../bin/jpl", "../../examples/会員割引.jpl",
+    names, ["int", "bool"], payment);
+  assert.ok(count >= 6);
+});
+
+test("対応表の重複、欠落、未知の名前を拒否する", () => {
+  const order = (inputs: Mapping["inputs"]) =>
+    parameterOrder({ ...names, inputs }, ["amount", "member"], ["会員", "購入金額"]);
+  const [member, amount] = names.inputs;
+  assert.deepEqual(order(names.inputs), [1, 0]);
+  assert.throws(() => order([member]));
+  assert.throws(() => order([member, { ...amount, input: "会員" }]));
+  assert.throws(() => order([member, { ...amount, parameter: "member" }]));
+  assert.throws(() => order([member, { ...amount, parameter: "price" }]));
+  assert.throws(() => order([member, { ...amount, input: "価格" }]));
+});
+
+test("対応表と異なる関数は実行しない", async () => {
+  function other(): never { throw Error("呼び出し禁止"); }
+  await assert.rejects(checkMapped("../../bin/jpl", "../../examples/会員割引.jpl",
+    names, ["int", "bool"], other), /関数 other/);
 });
