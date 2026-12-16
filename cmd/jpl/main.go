@@ -23,7 +23,7 @@ func main() {
 }
 
 func usage() int {
-	fmt.Fprintln(os.Stderr, "使い方  jpl (check|html|explore|induct|quint) FILE | jpl replay MODEL TRACE.json | jpl refine MODEL MACHINE.json | jpl verify FILE [tlc|apalache|veil|all] | jpl cases FILE ACTION [INT...] | jpl libraries [FILE...] | jpl profiles [std:NAME] | jpl inventory PATH... | jpl expand PLAN | jpl audit (PLAN|std:NAME) [--events FILE | --terraform FILE] [--require OP] [--source PATH] [--json] | jpl lint FILE... | jpl fmt [-w|-check] FILE...")
+	fmt.Fprintln(os.Stderr, "使い方  jpl (check|html|explore|induct|quint) FILE | jpl replay MODEL TRACE.json | jpl refine MODEL MACHINE.json | jpl refine-http CONTRACT.json TRACE.json | jpl verify FILE [tlc|apalache|veil|all] | jpl cases FILE ACTION [INT...] | jpl libraries [FILE...] | jpl profiles [std:NAME] | jpl inventory PATH... | jpl expand PLAN | jpl audit (PLAN|std:NAME) [--events FILE | --terraform FILE] [--require OP] [--source PATH] [--json] | jpl lint FILE... | jpl fmt [-w|-check] FILE...")
 	return 2
 }
 
@@ -44,9 +44,27 @@ func run(core string, args []string) int {
 		return inventoryCLI(core, args[1:])
 	case "verify":
 		return verify(core, args[1:])
-	case "check", "html", "cases", "explore", "quint", "induct", "replay", "refine":
+	case "check", "html", "cases", "explore", "quint", "induct", "replay", "refine", "refine-http":
 		var input []byte
-		if args[0] == "replay" || args[0] == "refine" {
+		if args[0] == "refine-http" {
+			if len(args) != 3 {
+				return usage()
+			}
+			// Reject ambiguous JSON before Lean decodes objects into maps. Preserve
+			// number literals and never print decoder excerpts from an HTTP body.
+			var parts [][]byte
+			for _, path := range args[1:] {
+				raw, err := os.ReadFile(path)
+				var doc any
+				if err != nil || strictjson.Decode(raw, &doc) != nil {
+					fmt.Fprintln(os.Stderr, "HTTP の仕様と記録には重複キーのない JSON ファイルを指定してください")
+					return 2
+				}
+				parts = append(parts, raw)
+			}
+			input = append(append([]byte{'['}, bytes.Join(parts, []byte{','})...), ']')
+			args = args[:1]
+		} else if args[0] == "replay" || args[0] == "refine" {
 			if len(args) != 3 {
 				return usage()
 			}

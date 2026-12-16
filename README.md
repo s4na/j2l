@@ -12,6 +12,7 @@
 | 仕様と実装を照合する | [検証フレームワーク](framework/README.md) で性質とデータを対応付ける。[検査計画の例](examples/framework/) も参照 |
 | アプリで動きを確かめる | [Go と Solid のデモ](tests/demo-go-app/)、[Rails のデモ](tests/demo-rails-app/)、[Quint の操作列を再生するテスト](tests/replay/) |
 | 実行していない操作列も検証する | [refine の使い方](docs/refinement.md) で、実装の遷移表と仕様が各手で一致する条件を確認する |
+| HTTP 応答に余計な項目が混じっていないか調べる | [refine-http の使い方](docs/http.md) で、リクエスト、応答、DB の変化を一緒に照合する |
 | 実際の Rails アプリで試す | [37signals の Fizzy を使う結合テスト](tests/fizzy/) で、ボードの共有と解除、カードの完了と再開、ロールバックを確認する |
 | 外部ツールや言語と連携する | [アダプター](adapters/) で Go、TypeScript、Ruby のソース解析や Terraform の変更計画、[Quint](adapters/quint/) を扱う |
 | 検証の仕組みを読む | [CLI](cmd/jpl/)、[性質の型検査と評価](kernel/)、[Lean による証明と状態探索](Japanese2Lean/) |
@@ -114,6 +115,13 @@ sequenceDiagram
         Test->>App: 表の各遷移を実行
         App-->>Test: 応答と保存結果を表と照合
     end
+    opt HTTP の入出力を照合する
+        Test->>App: 状態と操作の組ごとにリクエストを送る
+        App-->>Test: HTTP 応答と保存結果
+        Test->>CLI: refine-http に仕様と全組の記録を渡す
+        CLI->>Engine: 入出力の全項目と DB の変化を照合
+        Engine-->>Test: 一致、不一致の項目、またはエラー
+    end
     opt モデルに性質を追加する
         User->>CLI: .jpllib とモデル用の計画を指定
         CLI-->>User: expand で条件を追加した .jpl を出力
@@ -185,6 +193,7 @@ flowchart TB
     CLI -->|"検査・証明"| Core["bin/jpl-core ・ Main.lean"]
     CLI --> Format["Go ・ 整形と重複検査"]
     subgraph LeanCore["共通エンジン"]
+        Core --> HTTP["Http ・ 入出力と状態遷移の照合"]
         Core --> Parser["Parser / Model ・ 型付きの式"]
         Parser --> Spec["仕様 ・ Verifier"]
         Parser --> Machine["システム ・ Machine / Explore"]
@@ -196,6 +205,7 @@ flowchart TB
         Spec --> Cases["cases ・ 入力と期待値"]
         Graph --> Paths["explore ・ 操作列と期待状態"]
     end
+    Contract["HTTP の仕様と実行記録"] -->|"refine-http"| CLI
     Implementation["実装のソース"] --> Extract["アプリごとの構文解析"]
     Extract -->|"遷移表"| Refine
     Extract -->|"Fizzy の命令列と遷移表"| Assoc["AssociationTable ・ 関連と履歴を照合"]
@@ -227,6 +237,7 @@ flowchart TB
 | 日本語の式と型、評価 | [Parser](Japanese2Lean/Parser.lean)、[Model](Japanese2Lean/Model.lean)、[条件式の証明](Japanese2Lean/Semantics.lean) |
 | 単独の仕様の証明、具体例 | [Verifier](Japanese2Lean/Verifier.lean)、[Cases](Japanese2Lean/Cases.lean) |
 | 状態遷移と帰納法、反例と活性 | [Machine](Japanese2Lean/Machine.lean)、[Explore](Japanese2Lean/Explore.lean) |
+| HTTP の照合 | [入力形式](Japanese2Lean/HttpCommand.lean)、[入れ子の項目](Japanese2Lean/HttpShape.lean)、[操作列の証明](Japanese2Lean/Http.lean) |
 | 実装との照合 | [Go](adapters/goimpl)、[TypeScript](adapters/typescript)、[SQLite](tests/demo-go-app/main_test.go)、[ブラウザ](tests/demo-go-app/e2e.test.ts) |
 
 ## Lean と Quint で同じモデルを検証する
@@ -322,6 +333,10 @@ bin/jpl replay systems/販売.jpl bin/trace.json
 `bin/jpl refine MODEL MACHINE.json` は、実装の遷移表と仕様を照合します。表が実装を正しく表すという条件のもとで、どの操作を何回繰り返しても、各操作の直後に仕様が定めた値と一致することを証明します。[入力例と判定の読み方](docs/refinement.md) を参照してください。
 
 [Fizzy の検証](tests/fizzy/README.md) では、Ruby の構文からカードの操作を命令列と遷移表の2通りで取り出します。[Lean の検査器](Japanese2Lean/AssociationTable.lean) は、関連を削除しても同じリクエスト内に参照が残る動きを含め、命令列と表が各手で一致するかを調べます。[完了と再開の仕様](tests/fizzy/history.jpl) は条件付きで証明できました。[保留を含む仕様](tests/fizzy/lifecycle.jpl) では「完了する → 保留にする」と「保留にする → 保留にする」で、検証用に定めた仕様と異なる振る舞いがありました。どちらも固定したリビジョンの Rails で実行し、DB と応答で再現を確認します。
+
+### HTTP 応答の余分な項目を検出する
+
+[`bin/jpl refine-http CONTRACT.json TRACE.json`](docs/http.md) は、リクエスト、応答、操作前後の DB 状態と履歴の増分をまとめて照合します。仕様にない項目が配列の中に一つでもあれば、その位置を返します。Lean で証明したのは、検査を通った表のどの有限操作列でも各手の記録が仕様に従うことです。実際のアプリで確かめた範囲は、テストで実行したリクエストに限られます。
 
 ## Go と TypeScript の実装を試す
 

@@ -1,3 +1,4 @@
+import Japanese2Lean.HttpCommand
 import Japanese2Lean.Quint
 import Japanese2Lean.Explore
 import Japanese2Lean.Induct
@@ -9,6 +10,10 @@ import Japanese2Lean.Cases
 open Jpl
 
 private def run (args : List String) : IO UInt32 := do
+  if args == ["refine-http"] then
+    let (ok, result) ← IO.ofExcept (Http.refineHttp (← (← IO.getStdin).readToEnd))
+    IO.println result.compress
+    return if ok then 0 else 1
   if args == ["parse"] then
     let source ← (← IO.getStdin).readToEnd
     let result := if Machine.isMachine source then (Machine.parseModel source).map (fun _ => ()) else (parse source).map (fun _ => ())
