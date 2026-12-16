@@ -2,3 +2,5 @@
 /bin/
 node_modules/
 /tests/demo-go-app/dist/
+/tests/demo-rails-app/tmp/
+/tests/demo-rails-app/log/

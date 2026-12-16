@@ -1,0 +1,5 @@
+test:
+  adapter: sqlite3
+  database: <%= ENV.fetch("TICKET_DB").to_json %>
+  timeout: 5000
+  pool: 5
