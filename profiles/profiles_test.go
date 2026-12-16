@@ -34,6 +34,9 @@ func TestProfiles(t *testing.T) {
 		"concurrency": {
 			`"after":4`, `"committed":["b"]`, `"attempts":["b","b"]`, `"accepted":["a","a"],"committed":["a","a"],"after":6`},
 		"security": {`"expectedShape":"other"`, `"expectedBindings":2`, `"bound":false`, `"sample":"B"`},
+		"rails": {
+			`"permittedFields":["body","author"]`, `"changedFields":["memo"]`, `"validAfter":false`,
+			`"successResponse":false`, `"saved":false,"successResponse":false`},
 		"sql": {
 			`"bound":false`, `"bindings":0`, `"bindings":2`, `"sample":"B"`, `"shape":"other"`},
 	}
@@ -93,6 +96,15 @@ func TestProfiles(t *testing.T) {
 			}
 			if name == "security" {
 				checkRow("SQL", `"query":"別の検索"`, framework.Unknown)
+			}
+			if name == "rails" {
+				check(`"saved":false,"successResponse":false,"changedFields":[]`, framework.Confirmed)
+				checkRow("一覧", `"returnedIds":["a","other"]`, framework.Violation)
+				checkRow("一覧", `"fields":["id","body","memo"]`, framework.Violation)
+				checkRow("一覧", `"queries":4`, framework.Violation)
+				checkRow("一覧", `"queries":-1`, framework.Violation)
+				checkRow("一覧", `"returnedIds":[],"fields":[]`, framework.Confirmed)
+				checkRow("一覧", `"returnedIds":[""]`, framework.Unknown)
 			}
 			if name == "roles" {
 				check(`"user":" "`, framework.Unknown)

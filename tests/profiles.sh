@@ -65,3 +65,8 @@ jq -e '
   any(.results[]; .property == "SQL.文の一致" and .status == "未確認" and .row == 1) and
   any(.results[]; .property == "Web.保護対象の操作" and .status == "違反" and .row == 2)
 ' "$tmp/report"
+
+bin/jpl audit std:rails --events examples/profiles/rails.json
+jq 'map(select(.operation == "更新"))' examples/profiles/rails.json > "$tmp/update-only"
+expect_failure 1 std:rails --events "$tmp/update-only"
+jq -e '.counts["違反"] == null and any(.results[]; .operation == "一覧" and .status == "未確認")' "$tmp/report"

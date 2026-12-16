@@ -1,0 +1,10 @@
+[
+  {
+    "operation":"更新", "allowedFields":["body"], "permittedFields":["body"],
+    "changedFields":["body"], "saved":true, "successResponse":true, "validAfter":true
+  },
+  {
+    "operation":"一覧", "allowedIds":["a","b","c"], "returnedIds":["a","b","c"],
+    "allowedFields":["id","body"], "fields":["id","body"], "queries":1, "maxQueries":1
+  }
+]

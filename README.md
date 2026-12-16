@@ -9,6 +9,7 @@
 | 日本語で仕様を書いて試す | [計算の例](examples/チケット購入.jpl) と [購入やキャンセルを繰り返す状態モデル](systems/) |
 | 更新手順を書かずに業務上の制約を検査する | [予約の例](examples/framework/予約.jpllib)で、残席数と注文を取り消せる人の条件を宣言する |
 | SQL、閲覧権限、画面表示をまとめて検査する | [std:security](profiles/README.md#sqlと応答と画面表示をまとめて調べる) でテストの実行記録を照合する |
+| Rails の更新と一覧を検査する | [std:rails](profiles/README.md#railsの更新と一覧を調べる) で入力項目、保存結果、公開範囲、SQL の実行回数を照合する |
 | 利用者の権限で返す項目を変える | [カードの管理用メモ](examples/field-visibility/)で、`std:response` と `std:privacy` を使い、余分な項目とタイトルに混じったメモを検出する |
 | Web アプリのテスト結果を検査する | [標準の検査計画](profiles/README.md) から目的に合うものを選ぶ。[実行記録の例](examples/profiles/) で試せる |
 | 認証や一括更新などの条件を使う | [性質のライブラリ](libraries/README.md) で条件を選び、アプリ固有のルールを追加する |
@@ -65,6 +66,7 @@ bin/jpl audit examples/framework/reservation-model.json
 ```sh
 bin/jpl profiles
 bin/jpl audit std:security --events examples/profiles/security.json
+bin/jpl audit std:rails --events examples/profiles/rails.json
 bin/jpl audit std:response --events examples/profiles/response.json --require 一覧 --require 詳細
 ```
 
