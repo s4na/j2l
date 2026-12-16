@@ -1,0 +1,29 @@
+{
+  "bindings": {},
+  "exchanges": [
+    {
+      "operation": "管理者がカードを読む",
+      "before": {"id": 7}, "after": {"id": 7}, "effects": {"writes": 0},
+      "request": {
+        "method": "GET", "path": "/cards/7", "actor": 10,
+        "query": {}, "headers": {}, "body": {}
+      },
+      "response": {
+        "status": 200, "headers": {"content-type": "application/json"},
+        "body": {"json": {"id": 7, "title": "会議の準備", "internal_note": "確認中"}}
+      }
+    },
+    {
+      "operation": "一般利用者がカードを読む",
+      "before": {"id": 7}, "after": {"id": 7}, "effects": {"writes": 0},
+      "request": {
+        "method": "GET", "path": "/cards/7", "actor": 11,
+        "query": {}, "headers": {}, "body": {}
+      },
+      "response": {
+        "status": 200, "headers": {"content-type": "application/json"},
+        "body": {"json": {"id": 7, "title": "会議の準備"}}
+      }
+    }
+  ]
+}

@@ -132,6 +132,9 @@ bash tests/engine-soundness.sh
 bash tests/induction.sh
 bash tests/refinement.sh
 bash tests/http.sh
+bin/jpl fmt -check examples/field-visibility/管理用メモ.jpl
+bin/jpl lint examples/field-visibility/管理用メモ.jpl
+bash examples/field-visibility/run.sh
 lake build Japanese2Lean.AssociationTable
 lake env lean tests/AssociationComparison.lean
 echo 'すべてのテストに成功しました。'

@@ -1,0 +1,37 @@
+{
+  "bindings": {},
+  "states": {"保存済み": {"id": 7}},
+  "operations": {
+    "管理者がカードを読む": {
+      "request": {
+        "method": "GET", "path": "/cards/7", "actor": {"const": 10},
+        "query": {"object": {}}, "headers": {"object": {}}, "body": {"object": {}}
+      },
+      "response": {
+        "status": 200,
+        "headers": {"object": {"content-type": {"const": "application/json"}}},
+        "body": {"object": {"json": {"object": {
+          "id": {"ref": "after.id"},
+          "title": "string",
+          "internal_note": "string"
+        }}}}
+      },
+      "transitions": {"保存済み": {"to": "保存済み", "effects": {"writes": 0}}}
+    },
+    "一般利用者がカードを読む": {
+      "request": {
+        "method": "GET", "path": "/cards/7", "actor": {"const": 11},
+        "query": {"object": {}}, "headers": {"object": {}}, "body": {"object": {}}
+      },
+      "response": {
+        "status": 200,
+        "headers": {"object": {"content-type": {"const": "application/json"}}},
+        "body": {"object": {"json": {"object": {
+          "id": {"ref": "after.id"},
+          "title": "string"
+        }}}}
+      },
+      "transitions": {"保存済み": {"to": "保存済み", "effects": {"writes": 0}}}
+    }
+  }
+}
