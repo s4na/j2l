@@ -6,11 +6,11 @@
 
 | やりたいこと | 最初に見る場所 |
 |---|---|
-| 日本語で仕様を書いて試す | [計算の例](examples/) と [購入やキャンセルを繰り返す状態モデル](systems/) |
+| 日本語で仕様を書いて試す | [計算の例](examples/チケット購入.jpl) と [購入やキャンセルを繰り返す状態モデル](systems/) |
 | 利用者の権限で返す項目を変える | [カードの管理用メモ](examples/field-visibility/)で、権限の全組み合わせと、メモの内容が別の項目に混じらないことを検証する |
 | Web アプリのテスト結果を検査する | [標準の検査計画](profiles/README.md) から目的に合うものを選ぶ。[実行記録の例](examples/profiles/) で試せる |
 | 認証や一括更新などの条件を使う | [性質のライブラリ](libraries/README.md) で条件を選び、アプリ固有のルールを追加する |
-| 仕様と実装を照合する | [検証フレームワーク](framework/README.md) で性質とデータを対応付ける。[検査計画の例](examples/framework/) も参照 |
+| 仕様と実装を照合する | [japanese2lean の使い方](examples/)で標準の検査計画を試し、[検証フレームワーク](framework/README.md)でアプリの項目名に合わせる |
 | アプリで動きを確かめる | [Go と Solid のデモ](tests/demo-go-app/)、[Rails のデモ](tests/demo-rails-app/)、[Quint の操作列を再生するテスト](tests/replay/) |
 | 実行していない操作列も検証する | [refine の使い方](docs/refinement.md) で、実装の遷移表と仕様が各手で一致する条件を確認する |
 | HTTP 応答に余計な項目が混じっていないか調べる | [refine-http の使い方](docs/http.md) で、リクエスト、応答、DB の変化を一緒に照合する |

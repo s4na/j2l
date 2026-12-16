@@ -1,28 +1,36 @@
-# Lean で何を確かめられるか
+# japanese2lean でアプリの仕様と実行記録を照合する
 
-[リポジトリのルート](../README.md#試し方)で `make build` を実行してから、次の例を試してください。
-
-| 確かめたいこと | 試す例 | 何が分かるか |
-|---|---|---|
-| チケットを何枚買っても在庫の計算は合うか | [チケット購入](チケット購入.jpl) | 購入枚数が在庫数以下なら、残数と購入枚数の合計が購入前の在庫数に一致する |
-| 共有を解除した後も投稿を読めてしまわないか | [投稿の公開範囲](../systems/投稿の公開範囲.jpl) | モデルで到達できる各状態で、公開範囲と閲覧権限が一致するか |
-| 同じカードを読んでも、管理用メモは管理者にだけ返るか | [項目ごとの閲覧権限](field-visibility/) | 未実行の権限の組み合わせや、別の項目へのメモの転記も含めて何を証明できるか |
-| 実際の Web アプリの応答に余計な項目がないか | [検査に渡す記録](profiles/response.json)と[標準の検査計画](../profiles/) | 記録した各応答の項目が、その利用者に許可した範囲に収まるか |
-
-## 管理用メモの例を実行する
+アプリのテストで集めた記録を `bin/jpl audit` に渡すと、どの操作がどのルールに違反したか分かります。まずは付属の記録で試します。[必要なツール](../README.md#試し方)を用意し、リポジトリ直下で実行してください。
 
 ```sh
-bash examples/field-visibility/run.sh
-```
-
-同じカードを管理者と一般利用者が読む例です。管理者の確認を外すと、一般の共有相手にメモが返る反例が見つかります。次に、メモをタイトルに混ぜると、項目名と型が正しくても内容が伝わることを確認します。[実行結果と Lean の証明の読み方](field-visibility/README.md)を参照してください。
-
-## ほかの例を実行する
-
-```sh
-bin/jpl check examples/チケット購入.jpl
-bin/jpl check systems/投稿の公開範囲.jpl
+make build
 bin/jpl audit std:response --events examples/profiles/response.json --require 一覧 --require 詳細
 ```
 
-日本語の仕様に書いた計算、状態モデル、実行記録はそれぞれ保証の範囲が違います。アプリの実行記録を調べるときは、[検査計画の例](framework/)と[実装を照合する仕組み](../framework/README.md)も参照してください。
+## 標準の検査計画を使う
+
+[応答の記録](profiles/response.json)には、一覧で本文だけを返した例と、閲覧できない詳細を返さなかった例があります。上のコマンドでは `全条件を確認 2　違反 0　未確認 0` と表示されます。
+
+- [標準の検査計画 `std:response`](../profiles/response.json) は、記録の `allowedFields` を許可項目、`fields` を実際の返却項目として[ライブラリの `出力.閲覧範囲`](../libraries/security/output.jpllib) に渡します。
+- `--require` で、テストに必要な操作を指定します。一覧の `fields` にだけ `"memo"` を加えると「違反」、詳細の記録を丸ごと除くと「未確認」になります。
+
+自分のアプリで試すときは、テストで期待する許可項目と、応答から取り出した項目を別々に記録し、`--events` のパスを差し替えます。再送や一括更新には[ほかの標準の検査計画](../profiles/README.md)を使えます。
+
+## アプリの項目名やルールに合わせる
+
+[観察会のチケット販売](framework/README.md)では、注文と在庫の記録をそのまま使います。検証フレームワークの検査計画で `orders.sold` と `inventory.stock` を日本語の引数に対応付け、標準ライブラリの `基本.保存` に「定員は3人」という条件を加えます。
+
+```sh
+bin/jpl audit examples/framework/tickets.json --events examples/framework/ticket-events.json
+bin/jpl audit examples/framework/model.json
+```
+
+1行目はテストで記録した時点の残席を調べます。2行目は同じルールを[販売モデル](../systems/販売.jpl)に適用し、購入やキャンセルを繰り返しても成立するかを調べます。モデルの検証だけでは、アプリが実際に保存した値までは分かりません。
+
+## 仕様や HTTP 応答を直接調べる
+
+| 使うコマンド | 試す例 |
+|---|---|
+| `bin/jpl check examples/チケット購入.jpl` | [日本語の仕様](チケット購入.jpl)に入力、前提、購入後の計算、保証を書く |
+| `bin/jpl check systems/投稿の公開範囲.jpl` | [状態モデル](../systems/投稿の公開範囲.jpl)に共有や解除の操作を書く |
+| `bash examples/field-visibility/run.sh` | [管理用メモ](field-visibility/)で `jpl check` と `jpl refine-http` を試し、権限の判定ミスと応答に混じった余分な項目を見つける |
