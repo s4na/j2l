@@ -1,3 +1,4 @@
+import Japanese2Lean.Quint
 import Japanese2Lean.Explore
 import Japanese2Lean.Html
 import Japanese2Lean.Cases
@@ -11,6 +12,10 @@ private def run (args : List String) : IO UInt32 := do
     if let .error msg := result then
       IO.eprintln msg
       return 1
+    return 0
+  if let ["quint", file] := args then
+    let m ← IO.ofExcept (Machine.parseModel (← IO.FS.readFile file))
+    IO.print (Machine.quintSource m)
     return 0
   if let "cases" :: file :: action :: hints := args then
     let s ← IO.ofExcept (parse (← IO.FS.readFile file))

@@ -20,7 +20,7 @@ func main() {
 }
 
 func usage() int {
-	fmt.Fprintln(os.Stderr, "使い方  jpl (check|html|explore) FILE | jpl cases FILE ACTION [INT...] | jpl lint FILE... | jpl fmt [-w|-check] FILE...")
+	fmt.Fprintln(os.Stderr, "使い方  jpl (check|html|explore|quint) FILE | jpl verify FILE [tlc|apalache|veil|all] | jpl cases FILE ACTION [INT...] | jpl lint FILE... | jpl fmt [-w|-check] FILE...")
 	return 2
 }
 
@@ -29,7 +29,9 @@ func run(core string, args []string) int {
 		return usage()
 	}
 	switch args[0] {
-	case "check", "html", "cases", "explore":
+	case "verify":
+		return verify(core, args[1:])
+	case "check", "html", "cases", "explore", "quint":
 		cmd := exec.Command(core, args...)
 		cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 		if err := cmd.Run(); err != nil {

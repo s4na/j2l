@@ -1,0 +1,10 @@
+{
+  "name": "jpl-quint",
+  "private": true,
+  "dependencies": {
+    "@informalsystems/quint": "0.35.0"
+  },
+  "overrides": {
+    "tar": "8.1.5"
+  }
+}
