@@ -1,0 +1,23 @@
+{
+  "imports": ["std:database/transaction"],
+  "checks": [
+    {
+      "operation": "*",
+      "property": "DB.更新記録",
+      "args": {
+        "順番": "step", "成功": "success",
+        "変更前": "before", "変更後": "after", "期待値": "expected"
+      }
+    },
+    {
+      "operation": "*",
+      "scope": "adjacent",
+      "groupBy": ["stream"],
+      "property": "DB.更新の連続性",
+      "args": {
+        "前回の順番": "previous.step", "今回の順番": "current.step",
+        "前回の変更後": "previous.after", "今回の変更前": "current.before"
+      }
+    }
+  ]
+}

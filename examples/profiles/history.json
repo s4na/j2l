@@ -1,0 +1,10 @@
+[
+  {
+    "operation": "更新", "stream": "p/1", "step": 1, "success": true,
+    "before": {"v": 1}, "expected": {"v": 2}, "after": {"v": 2}
+  },
+  {
+    "operation": "更新", "stream": "p/1", "step": 2, "success": false,
+    "before": {"v": 2}, "expected": {"v": 3}, "after": {"v": 2}
+  }
+]

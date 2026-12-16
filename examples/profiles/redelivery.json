@@ -1,0 +1,10 @@
+[
+  {
+    "operation": "編集", "stream": "p/1", "requestId": "abc",
+    "input": "digest-A", "result": "digest-B", "commits": 1
+  },
+  {
+    "operation": "編集", "stream": "p/1", "requestId": "abc",
+    "input": "digest-A", "result": "digest-B", "commits": 1
+  }
+]

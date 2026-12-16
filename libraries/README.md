@@ -23,9 +23,12 @@ bin/jpl libraries std:web/access
 | [std:security/output](security/output.jpllib) | `出力.閲覧範囲` | 読めない対象や項目を返していない |
 | [std:security/write](security/write.jpllib) | `書込.更新範囲` | 許可していない項目が追加・変更・削除されていない |
 | [std:concurrency/updates](concurrency/updates.jpllib) | `並行.追加の整合性` | 並行して受理した要求の ID と新たに保存した ID が重複なく一致する |
-| [std:database/transaction](database/transaction.jpllib) | `DB.一括更新` | 成功時は期待した値が残り、失敗時は変更前の値が残る |
-| [std:distributed/events](distributed/events.jpllib) | `非同期.再送` | 再送しても結果が同じで、確定は1回に限られる |
+| [std:database/transaction](database/transaction.jpllib) | `DB.一括更新` | 成功時は期待した値が残り、失敗時は変更前の値が残る。3つの写像がすべて空なら違反 |
+| [std:database/transaction](database/transaction.jpllib) | `DB.更新記録` と `DB.更新の連続性` | 各回の保存結果を調べ、連番と前後の状態がつながることを確かめる |
+| [std:distributed/events](distributed/events.jpllib) | `非同期.再送` と `非同期.再送履歴` | 初回と再送の結果が一致し、確定は1回に限られる。履歴では入力の一致も調べる |
 | [std:infrastructure/resources](infrastructure/resources.jpllib) | `基盤.削除保護` | 保護対象が削除されない |
+
+どの記録を比較するかは検査計画で指定します。たとえば [std:history](../profiles/history.json) は同じ対象の直前の記録を、[std:redelivery](../profiles/redelivery.json) は同じ対象と要求 ID の初回の記録を選びます。
 
 ## アプリ固有の条件を作る
 

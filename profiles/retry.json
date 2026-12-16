@@ -5,6 +5,15 @@
       "operation": "*",
       "property": "非同期.再送",
       "args": {"初回結果":"first", "再送結果":"retry", "確定回数":"commits"}
+    },
+    {
+      "operation": "*",
+      "scope": "compare",
+      "groupBy": ["requestId"],
+      "optionalGroup": true,
+      "includeFirst": true,
+      "property": "基本.不変",
+      "args": {"変更前":"first.first", "変更後":"current.retry"}
     }
   ]
 }

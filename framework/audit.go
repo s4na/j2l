@@ -3,7 +3,9 @@ package framework
 import (
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/s4na/japanese2lean/internal/strictjson"
 	"github.com/s4na/japanese2lean/kernel"
@@ -97,7 +99,11 @@ func (p *Plan) Audit(rows []Observation, inventory []string, plan bool) (Report,
 		}
 		names[op] = true
 	}
+	inScope := func(op string) bool {
+		return len(p.Sources) == 0 || (found[op] && !strings.HasSuffix(op, "#?"))
+	}
 	byName := map[string][]int{}
+	var timeline []int
 	for i, row := range rows {
 		op, _ := row["operation"].(string)
 		if !validOperation(op) {
@@ -105,12 +111,22 @@ func (p *Plan) Audit(rows []Observation, inventory []string, plan bool) (Report,
 		}
 		names[op] = true
 		byName[op] = append(byName[op], i)
+		if inScope(op) {
+			timeline = append(timeline, i)
+		}
 	}
 
+	// A wildcard adjacent binding describes one timeline across operation
+	// names. Evaluate it once, while tracking coverage per operation below.
+	var checks []Binding
 	for _, b := range p.Checks {
 		if b.Operation != "*" {
 			names[b.Operation] = true
 		}
+		if b.spansOperations() && b.OptionalGroup && !b.groupPresent(rows, timeline) {
+			continue
+		}
+		checks = append(checks, b)
 	}
 	var ordered []string
 	for name := range names {
@@ -120,64 +136,128 @@ func (p *Plan) Audit(rows []Observation, inventory []string, plan bool) (Report,
 	if len(ordered) == 0 {
 		r.add(Result{Operation: "*", Status: Unknown, Reason: "対象がありません"})
 	}
+	checked := map[string]bool{}
 	for _, op := range ordered {
 		r.Total++
-		if len(p.Sources) > 0 && (!found[op] || strings.HasSuffix(op, "#?")) {
+		if !inScope(op) {
 			r.add(Result{Operation: op, Status: Unknown, Reason: "ソースの定義と対応付けられません"})
 			continue
 		}
-		bound, passed := false, true
-		for _, b := range p.Checks {
+		for _, b := range checks {
 			if b.Operation != op && b.Operation != "*" {
 				continue
 			}
-			bound = true
-			if len(byName[op]) == 0 {
-				r.add(Result{Operation: op, Property: b.Property, Status: Unknown, Reason: "実行記録がありません"})
-				passed = false
+			if !b.spansOperations() && b.OptionalGroup && !b.groupPresent(rows, byName[op]) {
 				continue
 			}
-			indices := byName[op]
-			if b.Scope == ScopeCompare {
-				if len(indices) < 2 {
-					r.add(Result{Operation: op, Property: b.Property, Status: Unknown, Reason: "同じ操作の記録が2件以上必要です"})
-					passed = false
-					continue
-				}
-				indices = indices[1:]
-			}
-			for _, i := range indices {
-				item := Result{Operation: op, Property: b.Property, Row: i + 1, Status: Confirmed}
-				if plan {
-					item.Status = Planned
-				}
-				row := rows[i]
-				if b.Scope == ScopeCompare {
-					first := byName[op][0]
-					item.Baseline = first + 1
-					row = Observation{"first": map[string]any(rows[first]), "current": map[string]any(rows[i])}
-				}
-				issues, err := b.check(row)
-				if len(issues) > 0 {
-					item.Status = Violation
-					item.Findings = issues
-					passed = false
-				} else if err != nil {
-					item.Status = Unknown
-					item.Reason = err.Error()
-					passed = false
-				}
-				r.add(item)
+			checked[op] = true
+			if len(byName[op]) == 0 {
+				r.add(Result{Operation: op, Property: b.Property, Status: Unknown, Reason: "実行記録がありません"})
+			} else if !b.spansOperations() {
+				b.auditRows(&r, rows, byName[op], plan)
 			}
 		}
-		if !bound {
+		if !checked[op] {
 			r.add(Result{Operation: op, Status: Unknown, Reason: "対応する性質がありません"})
-			continue
-		}
-		r.Bound++
-		if passed {
-			r.Checked++
 		}
 	}
+	for _, b := range checks {
+		if b.spansOperations() {
+			b.auditRows(&r, rows, timeline, plan)
+		}
+	}
+	r.Bound = len(checked)
+	for _, item := range r.Results {
+		if item.Status == Violation || item.Status == Unknown {
+			delete(checked, item.Operation)
+		}
+	}
+	r.Checked = len(checked)
 	return r, nil
+}
+
+func (b Binding) spansOperations() bool {
+	return b.Operation == "*" && b.Scope == ScopeAdjacent
+}
+
+// An optional comparison applies to the entire sequence if any row has
+// the key, including an explicit null. A skipped comparison never counts as
+// a successful binding: other checks must still cover this operation.
+func (b Binding) groupPresent(rows []Observation, indices []int) bool {
+	for _, i := range indices {
+		if _, exists := rows[i][b.GroupBy[0]]; exists {
+			return true
+		}
+	}
+	return false
+}
+
+// Missing keys are never merged into a default group. A length prefix keeps
+// tuples distinct even when values contain separators or control characters.
+func (b Binding) groupKey(row Observation) (string, error) {
+	var key strings.Builder
+	for _, path := range b.GroupBy {
+		value, ok := lookup(row, path).(string)
+		if !ok || !validName(value) || !utf8.ValidString(value) {
+			return "", fmt.Errorf("groupBy の %s は文字列で指定してください。空欄と前後の空白は使えません", path)
+		}
+		key.WriteString(strconv.Itoa(len(value)))
+		key.WriteByte(':')
+		key.WriteString(value)
+	}
+	return key.String(), nil
+}
+
+func (b Binding) auditRows(r *Report, rows []Observation, indices []int, plan bool) {
+	type group struct{ first, last int }
+	byKey := map[string]*group{}
+	var ordered []*group
+	for _, i := range indices {
+		row := rows[i]
+		item := Result{Operation: row["operation"].(string), Property: b.Property, Row: i + 1, Status: Confirmed}
+		if plan {
+			item.Status = Planned
+		}
+		if b.Scope != "" {
+			key, err := b.groupKey(row)
+			if err != nil {
+				item.Status, item.Reason = Unknown, err.Error()
+				r.add(item)
+				continue
+			}
+			g := byKey[key]
+			if g == nil {
+				g = &group{first: i, last: i}
+				byKey[key] = g
+				ordered = append(ordered, g)
+				if !b.IncludeFirst {
+					continue
+				}
+			}
+			base := g.first
+			if b.Scope == ScopeAdjacent {
+				base = g.last
+			}
+			g.last = i
+			if base != i {
+				item.Baseline = base + 1
+			}
+			row = Observation{b.baselineName(): map[string]any(rows[base]), "current": map[string]any(row)}
+		}
+		issues, err := b.check(row)
+		if len(issues) > 0 {
+			item.Status = Violation
+			item.Findings = issues
+		} else if err != nil {
+			item.Status = Unknown
+			item.Reason = err.Error()
+		}
+		r.add(item)
+	}
+	for _, g := range ordered {
+		if !b.IncludeFirst && g.first == g.last {
+			op := rows[g.first]["operation"].(string)
+			r.add(Result{Operation: op, Property: b.Property, Row: g.first + 1, Status: Unknown, Reason: "比較には同じグループの記録が2件以上必要です"})
+		}
+	}
 }

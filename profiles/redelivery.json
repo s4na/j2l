@@ -1,0 +1,17 @@
+{
+  "imports": ["std:distributed/events"],
+  "checks": [
+    {
+      "operation": "*",
+      "scope": "compare",
+      "groupBy": ["stream", "requestId"],
+      "includeFirst": true,
+      "property": "非同期.再送履歴",
+      "args": {
+        "初回の入力": "first.input", "今回の入力": "current.input",
+        "初回の結果": "first.result", "今回の結果": "current.result",
+        "確定回数": "current.commits"
+      }
+    }
+  ]
+}

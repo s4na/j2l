@@ -17,6 +17,8 @@ func TestProfiles(t *testing.T) {
 	// Each change must trigger a violation, not an input error or missing data.
 	cases := map[string][]string{
 		"roles":      {`"user":"u3"`, `"roles":["viewer"]`, `"scopes":["team:b"]`, `"allowed":false`},
+		"history":    {`"step":3`, `"after":{"v":3}`},
+		"redelivery": {`"input":"other"`, `"result":"changed"`, `"commits":2`},
 		"access": {
 			`"authenticated":false`, `"owner":false`, `"now":5`, `"session":{"start":1,"end":5,"revoked":true}`},
 		"tenant":   {`"tenant":"other"`, `"user":{"id":"other"}`},
@@ -70,7 +72,7 @@ func TestProfiles(t *testing.T) {
 			}
 			for _, b := range p.Checks {
 				for _, path := range b.Args {
-					if strings.HasPrefix(path, "first.") {
+					if strings.HasPrefix(path, "first.") || strings.HasPrefix(path, "previous.") {
 						continue
 					}
 					key, _, _ := strings.Cut(strings.TrimPrefix(path, "current."), ".")

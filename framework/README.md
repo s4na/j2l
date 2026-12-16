@@ -11,7 +11,7 @@ bin/jpl profiles
 bin/jpl audit std:atomicity --events examples/profiles/atomicity.json
 ```
 
-Go のテストでも、`profiles.Load("std:atomicity")` が返す計画を `Audit` に渡せます。[SQLite から変更前後の状態を集める例](../tests/replay/concurrency_test.go)を参照してください。
+Go のテストでは、`profiles.Load("std:atomicity")` が返す計画の `Audit` に実行記録を渡します。[SQLite から変更前後の状態を集める例](../tests/replay/concurrency_test.go)を参照してください。
 
 ## 保存結果を照合する
 
@@ -40,9 +40,19 @@ JSON
 
 ### 複数回の実行を比較する
 
-通常は操作の記録を1件ずつ調べます。[SQL の計画](../profiles/sql.json)のように `checks` の要素に `"scope":"compare"` を指定すると、同じ操作の初回と2件目以降を順に比較します。引数には初回の `first.項目名` と比較先の `current.項目名` を両方指定します。別の操作が途中に入っても初回は変わりません。結果の `baseline` と `row` は入力配列の先頭を1とした位置です。
+たとえば、1回目の更新で保存した値が2回目の更新前に消えても、各回の保存結果だけでは見落とすことがあります。[履歴の計画](../profiles/history.json)は、各回の保存結果に加えて、直前の保存結果と今回の変更前の値を照合します。
 
-操作ごとに2件そろわなければ未確認です。比較には複数の記録が必要なので、保存前に1件だけ検査する `Guard` やモデルの展開には使えません。
+```sh
+bin/jpl audit std:history --events examples/profiles/history.json --json
+```
+
+| `checks[].scope` | 比較する記録 | 計画の例 |
+|---|---|---|
+| 省略 | 1件ずつ検査する | [1回の更新](../profiles/atomicity.json) |
+| `adjacent` | 直前の `previous` と今回の `current` | [更新の連続性](../profiles/history.json) |
+| `compare` | 初回の `first` と今回の `current` | [同じ要求の再送](../profiles/redelivery.json) |
+
+`adjacent` で `"operation":"*"` と `"groupBy":["stream"]` を指定すると、「完了する」「再開する」のように操作名が変わっても、同じ対象の記録を入力順に追えます。`compare` は操作名ごとに初回を選びます。比較結果の `baseline` と `row` は、入力配列の先頭を1とした位置です。[比較の設定](../docs/framework.md#記録の順序とグループを指定する)では、1件だけのグループの扱いも説明しています。
 
 ### 記録の欠落や重複を調べる
 

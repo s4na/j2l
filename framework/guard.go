@@ -30,13 +30,14 @@ func (p *Plan) Guard() (*Guard, error) {
 	}
 	checks := slices.Clone(p.Checks)
 	for i, b := range checks {
-		if b.Scope != "" {
+		if b.Scope != "" && !b.OptionalGroup {
 			return nil, fmt.Errorf("%s は複数の記録を使うため Audit で検査してください", b.Property)
 		}
 		if b.contract == nil {
 			return nil, fmt.Errorf("性質を読み込んでください")
 		}
 		checks[i].Args = maps.Clone(b.Args)
+		checks[i].GroupBy = slices.Clone(b.GroupBy)
 	}
 	return &Guard{checks}, nil
 }
@@ -48,6 +49,12 @@ func (g *Guard) Validate(row Observation) error {
 	matched := false
 	for _, b := range g.bindings {
 		if b.Operation != op && b.Operation != "*" {
+			continue
+		}
+		if b.OptionalGroup {
+			if _, ok := row[b.GroupBy[0]]; ok {
+				return fmt.Errorf("%s は複数の記録を使うため Audit で検査してください", b.Property)
+			}
 			continue
 		}
 		matched = true

@@ -13,16 +13,21 @@ import (
 	"github.com/s4na/japanese2lean/libraries"
 )
 
-// ScopeCompare compares each later observation with the first one for the
-// same operation, even when records for different operations are interleaved.
-const ScopeCompare = "compare"
+// Comparisons follow input order. Wildcard adjacent bindings span operations.
+const (
+	ScopeCompare  = "compare"  // first and current
+	ScopeAdjacent = "adjacent" // previous and current
+)
 
 type Binding struct {
-	Scope     string            `json:"scope,omitempty"`
-	Operation string            `json:"operation"`
-	Property  string            `json:"property"`
-	Args      map[string]string `json:"args"`
-	contract  *kernel.Contract
+	Scope         string            `json:"scope,omitempty"`
+	GroupBy       []string          `json:"groupBy,omitempty"`
+	OptionalGroup bool              `json:"optionalGroup,omitempty"`
+	IncludeFirst  bool              `json:"includeFirst,omitempty"`
+	Operation     string            `json:"operation"`
+	Property      string            `json:"property"`
+	Args          map[string]string `json:"args"`
+	contract      *kernel.Contract
 }
 type Plan struct {
 	Imports    []string  `json:"imports"`
@@ -91,6 +96,55 @@ func LoadData(data []byte, dir string) (*Plan, error) {
 	}
 	return p, nil
 }
+
+func validPath(path string) bool {
+	if strings.HasPrefix(path, "=") {
+		return false
+	}
+	for _, part := range strings.Split(path, ".") {
+		if !validName(part) {
+			return false
+		}
+	}
+	return true
+}
+
+func (b Binding) validateScope(model bool) error {
+	if b.OptionalGroup && (len(b.GroupBy) != 1 || strings.Contains(b.GroupBy[0], ".")) {
+		return fmt.Errorf("optionalGroup を使う場合は groupBy に最上位の項目を一つ指定してください")
+	}
+	if b.Scope == "" {
+		if b.GroupBy != nil || b.IncludeFirst {
+			return fmt.Errorf("groupBy と includeFirst は比較のときだけ指定できます")
+		}
+		return nil
+	}
+	if model || (b.Scope != ScopeCompare && b.Scope != ScopeAdjacent) {
+		return fmt.Errorf("scope は実行記録の比較に使います。compare か adjacent を指定してください")
+	}
+	if b.IncludeFirst && b.Scope != ScopeCompare {
+		return fmt.Errorf("includeFirst は compare で使ってください")
+	}
+	if b.GroupBy != nil && len(b.GroupBy) == 0 {
+		return fmt.Errorf("groupBy には項目名が必要です")
+	}
+	seen := map[string]bool{}
+	for _, path := range b.GroupBy {
+		if !validPath(path) || seen[path] {
+			return fmt.Errorf("groupBy の項目名と重複を確認してください")
+		}
+		seen[path] = true
+	}
+	return nil
+}
+
+func (b Binding) baselineName() string {
+	if b.Scope == ScopeAdjacent {
+		return "previous"
+	}
+	return "first"
+}
+
 func (p *Plan) bind(lib kernel.Library) error {
 	if len(p.Checks) == 0 {
 		return fmt.Errorf("checks は1件以上必要です")
@@ -107,10 +161,11 @@ func (p *Plan) bind(lib kernel.Library) error {
 		if len(b.Args) != len(b.contract.Params) {
 			return fmt.Errorf("%s 引数の数が違います", b.Property)
 		}
-		if b.Scope != "" && (b.Scope != ScopeCompare || p.Model != "") {
-			return fmt.Errorf("checks[%d] 実行記録の比較にだけ scope に compare を指定できます", i)
+		if err := b.validateScope(p.Model != ""); err != nil {
+			return fmt.Errorf("checks[%d] %w", i, err)
 		}
-		first, current := false, false
+		base := b.baselineName()
+		baseline, current := false, false
 		dynamic := false
 		for _, f := range b.contract.Params {
 			path := b.Args[f.Name]
@@ -122,24 +177,22 @@ func (p *Plan) bind(lib kernel.Library) error {
 				continue
 			}
 			dynamic = true
-			if b.Scope == ScopeCompare {
+			if b.Scope != "" {
 				switch {
-				case strings.HasPrefix(path, "first."):
-					first = true
+				case strings.HasPrefix(path, base+"."):
+					baseline = true
 				case strings.HasPrefix(path, "current."):
 					current = true
 				default:
-					return fmt.Errorf("%s 引数 %s には first. か current. が必要です", b.Property, f.Name)
+					return fmt.Errorf("%s 引数 %s には %s. か current. が必要です", b.Property, f.Name, base)
 				}
 			}
-			for _, part := range strings.Split(path, ".") {
-				if !validName(part) {
-					return fmt.Errorf("%s 引数 %s の項目名を確認してください", b.Property, f.Name)
-				}
+			if !validPath(path) {
+				return fmt.Errorf("%s 引数 %s の項目名を確認してください", b.Property, f.Name)
 			}
 		}
-		if b.Scope == ScopeCompare && (!first || !current) {
-			return fmt.Errorf("%s には first と current の両方が必要です", b.Property)
+		if b.Scope != "" && (!baseline || !current) {
+			return fmt.Errorf("%s には %s と current の両方が必要です", b.Property, base)
 		}
 		if !dynamic {
 			return fmt.Errorf("%s に観測する項目が必要です", b.Property)

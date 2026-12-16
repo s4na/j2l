@@ -37,9 +37,32 @@ JSON
 | [std:privacy](privacy.json)・[入力例](../examples/profiles/privacy.json) | 非公開の値だけを変えた2回の実行で、他人から見える結果 `before` と `after` が一致する。文字列や比較用のハッシュを渡す |
 | [std:sql](sql.json)・[入力例](../examples/profiles/sql.json) | 入力例のラベル `sample`、SQL 文の識別子 `shape`、引数の数 `bindings`、調べたい値を引数として渡したかを示す `bound` を使う。下記参照 |
 | [std:text](text.json)・[入力例](../examples/profiles/text.json) | 文字列専用の表示先で、元の文字列 `expected` と DOM の `displayed` が一致し、子要素数 `children` が 0 |
-| [std:atomicity](atomicity.json)・[入力例](../examples/profiles/atomicity.json) | `success` が真なら `after` が `expected` と、偽なら `before` と一致する。3つの状態は整数の写像で、比較する項目をすべて含める |
+| [std:atomicity](atomicity.json)・[入力例](../examples/profiles/atomicity.json) | `success` が真なら `after` が `expected` と、偽なら `before` と一致する。3つの状態は整数の写像で、すべて空なら違反 |
+| [std:history](history.json)・[入力例](../examples/profiles/history.json) | `std:atomicity` の各状態に1項目以上を記録し、対象の ID `stream` と正の整数 `step` を加える。前回の `after` と今回の `before` が一致し、`step` が1ずつ増える |
 | [std:concurrency](concurrency.json)・[入力例](../examples/profiles/concurrency.json) | 追加だけを行う区間で、2件以上の要求 ID `attempts`、新規受理した ID `accepted`、新規保存した ID `committed` を配列で渡す。受理と保存の ID が重複なく一致し、件数が `before` から保存件数分だけ増えて `after` になる |
-| [std:retry](retry.json)・[入力例](../examples/profiles/retry.json) | 同じ要求を再送しても初回と再送後の整数値 `first` と `retry` が一致し、処理の確定回数 `commits` が 1 |
+| [std:retry](retry.json)・[入力例](../examples/profiles/retry.json) | 1件の記録に初回と再送の整数値 `first` と `retry` をまとめる。両者が一致し、確定回数 `commits` が 1。`requestId` を付けると記録間でも結果を照合する |
+| [std:redelivery](redelivery.json)・[入力例](../examples/profiles/redelivery.json) | 成功するたびに記録する。同じ `stream` と `requestId` で入力と結果の識別子 `input`、`result` が初回と一致し、累計の確定回数 `commits` が毎回 1 |
+
+### 役割の継承を確かめる
+
+`std:roles` の `scopes` には対象と権限の継承元、`roles` には操作を許可する役割を列挙します。どちらも配列に1件以上の文字列を重複なく指定します。`grants` には `{"利用者":"u1","範囲":"org:a","役割":"editor"}` のように、操作時点の付与記録を並べます。継承関係や役割の上下関係は、テスト側で展開してください。
+
+[入力例](../examples/profiles/roles.json)の `u1` は組織から編集権限を継承しています。`allowed` を偽にすると、本来できる編集を拒否したため違反になります。逆に `user` を権限のない `u3` に変えて許可した場合も違反です。
+
+### 更新と再送を追う
+
+```sh
+bin/jpl audit std:history --events examples/profiles/history.json
+bin/jpl audit std:redelivery --events examples/profiles/redelivery.json
+```
+
+履歴は `stream` ごとに入力順で調べます。操作名が「完了する」から「再開する」に変わっても同じ対象なら連番を続けます。対象ごとに2件以上なければ、連続性は未確認です。
+
+[更新の例](../examples/profiles/history.json)では、最初に `v` を 1 から 2 に更新し、続く更新に失敗して 2 に戻ります。2件目の `before` と `after` を両方とも `{"v":1}` に変えると、その更新だけを調べる `std:atomicity` は通ります。`std:history` では前回の保存結果と一致しないため違反になります。
+
+再送は操作名ごとに調べます。`std:redelivery` には入力と結果を比較できる空でない文字列を渡し、`commits` は要求ごとの保存件数などから集計してください。1件だけでも必須項目と確定回数を調べますが、再送時の挙動を確かめるには同じ要求を実際に再送して記録します。
+
+`stream` と `requestId` には前後に空白のない、空でない文字列を使います。`std:retry` では同じ操作の全件で `requestId` を省略できます。1件でも指定したら全件で必要です。
 
 ### SQL の引数を確かめる
 
