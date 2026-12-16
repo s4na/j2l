@@ -23,7 +23,7 @@ func main() {
 }
 
 func usage() int {
-	fmt.Fprintln(os.Stderr, "使い方  jpl (check|html|explore|induct|quint) FILE | jpl replay MODEL TRACE.json | jpl refine MODEL MACHINE.json | jpl refine-http CONTRACT.json TRACE.json | jpl verify FILE [tlc|apalache|veil|all] | jpl cases FILE ACTION [INT...] | jpl libraries [FILE...] | jpl profiles [std:NAME] | jpl inventory PATH... | jpl expand PLAN | jpl audit (PLAN|std:NAME) [--events FILE | --terraform FILE] [--require OP] [--source PATH] [--json] | jpl lint FILE... | jpl fmt [-w|-check] FILE...")
+	fmt.Fprintln(os.Stderr, "使い方  jpl (check|html|explore|induct|quint) FILE | jpl replay MODEL TRACE.json | jpl refine MODEL MACHINE.json | jpl refine-http CONTRACT.json TRACE.json | jpl verify FILE [tlc|apalache|veil|all] | jpl cases FILE ACTION [INT...] | jpl libraries [FILE...] | jpl profiles [std:NAME] | jpl inventory PATH... | jpl expand PLAN | jpl audit (PLAN|FILE.jpllib|std:NAME) [--events FILE | --terraform FILE] [--require OP] [--source PATH] [--json] | jpl lint FILE... | jpl fmt [-w|-check] FILE...")
 	return 2
 }
 

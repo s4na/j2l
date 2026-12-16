@@ -1,0 +1,39 @@
+{
+  "imports": ["std:security/sql", "std:web/access", "std:security/output"],
+  "checks": [
+    {
+      "operation": "SQL",
+      "property": "SQL.登録した文の実行",
+      "args": {
+        "登録した文":"expectedShape", "登録した引数の数":"expectedBindings",
+        "実行した文":"shape", "引数の数":"bindings", "入力を渡した":"bound"
+      }
+    },
+    {
+      "operation": "SQL",
+      "scope": "compare",
+      "groupBy": ["query"],
+      "property": "SQL.文の一致",
+      "args": {
+        "初回の入力":"first.sample", "今回の入力":"current.sample",
+        "初回の文":"first.shape", "今回の文":"current.shape",
+        "初回の引数":"first.bindings", "今回の引数":"current.bindings"
+      }
+    },
+    {
+      "operation": "応答",
+      "property": "Web.保護対象の操作",
+      "args": {"認証済み":"authenticated", "本人":"owner", "委任済み":"delegated", "許可":"allowed"}
+    },
+    {
+      "operation": "応答",
+      "property": "出力.閲覧範囲",
+      "args": {"閲覧可":"allowed", "返却あり":"present", "許可項目":"allowedFields", "返却項目":"fields"}
+    },
+    {
+      "operation": "テキスト表示",
+      "property": "出力.テキスト表示",
+      "args": {"元の文字列":"expected", "表示した文字列":"displayed", "子要素数":"children"}
+    }
+  ]
+}

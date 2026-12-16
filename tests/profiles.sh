@@ -47,3 +47,12 @@ expect_failure 1 std:text --events - <<'JSON'
 [{"operation":"表示","expected":"note","displayed":"private-value","children":0}]
 JSON
 if grep -Fq 'private-value' "$tmp/report"; then exit 1; fi
+
+bin/jpl audit std:security --events examples/profiles/security.json
+# A consistent but unregistered statement must fail even when both samples match.
+sed 's/"shape":"order-by-id"/"shape":"different"/g' examples/profiles/security.json > "$tmp/changed"
+expect_failure 1 std:security --events "$tmp/changed"
+jq -e '.counts["違反"] == 2 and .counts["未確認"] == null' "$tmp/report"
+jq 'map(select(.operation != "応答"))' examples/profiles/security.json > "$tmp/missing"
+expect_failure 1 std:security --events "$tmp/missing"
+jq -e '.results | any(.operation == "応答" and .status == "未確認")' "$tmp/report"

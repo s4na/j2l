@@ -15,9 +15,10 @@ import (
 type Field struct{ Name, Type string }
 type clause struct{ tag, text, location string }
 type definition struct {
-	name, result string
-	params       []Field
-	body         []clause
+	name, result  string
+	conceptSource string
+	params        []Field
+	body          []clause
 }
 type Schema struct {
 	defs    map[string]*definition
@@ -30,10 +31,13 @@ type Rule struct {
 	expr                 *node
 }
 type Contract struct {
-	Name   string
-	Params []Field
-	Rules  []Rule
-	schema *Schema
+	Name string
+	// ConceptSource is the canonical file ID for a 概念 declaration.
+	// Imported concepts can be applied without requiring their own observations.
+	ConceptSource string
+	Params        []Field
+	Rules         []Rule
+	schema        *Schema
 }
 type Library map[string]*Contract
 
@@ -150,26 +154,63 @@ func Load(paths []string, read Loader) (lib Library, err error) {
 					}
 					s.aliases[name] = tag
 				}
-			case "性質", "関数":
-				m := signature.FindStringSubmatch(text)
-				if m == nil || !ident(m[1]) {
+			case "性質", "関数", "概念":
+				short := text
+				var params []Field
+				if tag != "概念" {
+					m := signature.FindStringSubmatch(text)
+					if m == nil {
+						fail("%s 宣言を確認してください", loc)
+					}
+					short = m[1]
+					params = fields(m[2], loc)
+					s.checkFields(params, loc)
+				}
+				if !ident(short) {
 					fail("%s 宣言を確認してください", loc)
 				}
-				name := module + "." + m[1]
+				name := module + "." + short
 				if s.defs[name] != nil {
 					fail("%s %s は定義済みです", loc, name)
 				}
-				d = &definition{name: name, params: fields(m[2], loc)}
-				s.checkFields(d.params, loc)
+				d = &definition{name: name, params: params}
 				if tag == "関数" {
 					d.result = "infer"
+				} else if tag == "概念" {
+					d.conceptSource = id
 				}
 				s.defs[name] = d
 				order = append(order, d)
 				count++
-			case "前提", "保証", "適用", "返す":
+			case "属性":
+				if d == nil || d.conceptSource == "" || len(d.body) != 0 {
+					fail("%s 属性は概念の制約・適用より前に書いてください", loc)
+				}
+				fs := fields(text, loc)
+				s.checkFields(fs, loc)
+				if len(fs) != 1 || fs[0].Name == "operation" {
+					fail("%s 属性は1行に1つ指定してください。operation は予約語です", loc)
+				}
+				for _, f := range d.params {
+					if f.Name == fs[0].Name {
+						fail("%s 属性が重複しています %s", loc, f.Name)
+					}
+				}
+				d.params = append(d.params, fs[0])
+			case "前提", "保証", "適用", "返す", "制約":
 				if d == nil || (d.result != "") != (tag == "返す") {
 					fail("%s %s をここには書けません", loc, tag)
+				}
+				if d.conceptSource != "" {
+					if len(d.params) == 0 || (tag != "制約" && tag != "適用") {
+						fail("%s 概念には属性の後に制約または適用を書いてください", loc)
+					}
+				} else if tag == "制約" {
+					fail("%s 制約は概念に書いてください", loc)
+				}
+				// A constraint is always an obligation, never an assumption.
+				if tag == "制約" {
+					tag = "保証"
 				}
 				d.body = append(d.body, clause{tag, text, loc})
 			default:
@@ -177,7 +218,7 @@ func Load(paths []string, read Loader) (lib Library, err error) {
 			}
 		}
 		if count == 0 {
-			fail("%s 性質または関数が必要です", id)
+			fail("%s 概念、性質または関数が必要です", id)
 		}
 		delete(visiting, id)
 		done[id] = true
@@ -192,7 +233,7 @@ func Load(paths []string, read Loader) (lib Library, err error) {
 		for i, p := range d.params {
 			args[i] = &node{op: "var", name: p.Name, typ: p.Type}
 		}
-		contract := &Contract{Name: d.name, Params: d.params, schema: s}
+		contract := &Contract{Name: d.name, ConceptSource: d.conceptSource, Params: d.params, schema: s}
 		if d.result == "" {
 			c.expand(d, args, contract)
 		} else {

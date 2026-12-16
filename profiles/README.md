@@ -35,6 +35,7 @@ JSON
 | [std:response](response.json)・[入力例](../examples/profiles/response.json) | `present` が真なら `allowed` も真で、`fields` が `allowedFields` の範囲内。応答に対象が含まれない場合は `fields` が空 |
 | [std:write](write.json)・[入力例](../examples/profiles/write.json) | 文字列の写像 `before` と `after` の間で、追加・削除・変更があった項目はすべて `allowedFields` に含まれる |
 | [std:privacy](privacy.json)・[入力例](../examples/profiles/privacy.json) | 非公開の値だけを変えた2回の実行で、他人から見える結果 `before` と `after` が一致する。文字列や比較用のハッシュを渡す |
+| [std:security](security.json)・[入力例](../examples/profiles/security.json) | SQL の引数化、本人または委任先への応答、テキスト表示をまとめて検査する。下記参照 |
 | [std:sql](sql.json)・[入力例](../examples/profiles/sql.json) | 入力例のラベル `sample`、SQL 文の識別子 `shape`、引数の数 `bindings`、調べたい値を引数として渡したかを示す `bound` を使う。下記参照 |
 | [std:text](text.json)・[入力例](../examples/profiles/text.json) | 文字列専用の表示先で、元の文字列 `expected` と DOM の `displayed` が一致し、子要素数 `children` が 0 |
 | [std:atomicity](atomicity.json)・[入力例](../examples/profiles/atomicity.json) | `success` が真なら `after` が `expected` と、偽なら `before` と一致する。3つの状態は整数の写像で、すべて空なら違反 |
@@ -64,6 +65,26 @@ bin/jpl audit std:redelivery --events examples/profiles/redelivery.json
 
 `stream` と `requestId` には前後に空白のない、空でない文字列を使います。`std:retry` では同じ操作の全件で `requestId` を省略できます。1件でも指定したら全件で必要です。
 
+### SQLと応答と画面表示をまとめて調べる
+
+```sh
+bin/jpl audit std:security --events examples/profiles/security.json --json
+```
+
+[入力例](../examples/profiles/security.json)のように、次の3種類の記録を同じ配列に入れます。いずれかを省くと「未確認」になります。検査項目を絞るには `std:sql`、`std:access`、`std:response`、`std:text` などを個別に使います。
+
+| `operation` | 何を確かめるか |
+|---|---|
+| `SQL` | 同じ検索を表す `query` ごとに `std:sql` と同じ比較をする。さらに、毎回の `shape` と `bindings` が、あらかじめ決めた `expectedShape` と `expectedBindings` に一致することを求める |
+| `応答` | 本人か委任先に限定した応答を扱う。`allowed` が真なら `authenticated` が真で、`owner` または `delegated` が真であることを求める。`present`、`allowedFields`、`fields` は `std:response` と同じ条件で調べる |
+| `テキスト表示` | `std:text` と同じ条件で、文字列専用の領域に余計な要素がなく、元の文字列がそのまま表示されることを調べる |
+
+SQL インジェクション対策の確認には、入力値を引数として渡す検索を使います。検索ごとに異なる入力で2件以上記録してください。列名や並び順を切り替える場合は、許可する文ごとに `query` を分けます。入力例の2件とも `shape` だけを同じ別の値に変えると、入力間の比較には合格しますが、登録した文との照合で2件とも違反になります。
+
+期待値は、テスト側でレビュー済みの SQL 文と引数の数から決めます。実際に発行された文から期待値も作ると、意図しない文への変更を検出できません。[Go のテスト](../tests/demo-go-app/sql_bindings_test.go)では、テストに固定した SQL 文の SHA-256 と引数の数を `SQL.登録した文の実行` に渡して、ドライバーで観測した値と照合しています。
+
+`std:security` は渡された記録を検査します。記録自体の正しさ、未記録の検索、セッションの期限、HTML を許可した領域の安全性は確認しません。成功しても、アプリ全体に SQL インジェクションや XSS がないとは断定できません。
+
 ### SQL の引数を確かめる
 
 ```sh
@@ -78,7 +99,9 @@ bin/jpl audit std:sql --events examples/profiles/sql.json --json
 
 ## 検査漏れを CI で見つける
 
-標準の計画は、渡されたすべての操作に適用されます。記録のない操作も検査対象に含めるには、次のいずれかを指定します。
+`std:security` は `SQL`、`応答`、`テキスト表示` の3つの操作名を使うため、`--source` で関数名と直接照合できません。関数ごとに検査する場合は、[独自の計画](#自分のアプリに合わせる)に書き出し、`sources` と各条件の `operation` にパスと対応する関数名を指定してください。
+
+ほかの標準の計画は、渡されたすべての操作に適用されます。記録のない操作も検査対象に含めるには、次のいずれかを指定します。
 
 - `--require 操作名` を繰り返すと、必須の操作ごとに記録があるか確認できます。
 - `--source パス` を繰り返すと、[ソースから抽出した関数](../docs/framework.md#検査漏れを調べる)と照合できます。標準の計画で使う場合、`operation` には同じ場所から実行した `bin/jpl inventory パス` の出力を使います。関数の実行と記録の収集はアプリ側で行います。検査条件を共有する関数が入ったファイルを選んでください。

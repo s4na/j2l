@@ -1,0 +1,19 @@
+[
+  {
+    "operation":"SQL", "query":"注文検索", "sample":"A",
+    "expectedShape":"order-by-id", "expectedBindings":1,
+    "shape":"order-by-id", "bindings":1, "bound":true
+  },
+  {
+    "operation":"SQL", "query":"注文検索", "sample":"B",
+    "expectedShape":"order-by-id", "expectedBindings":1,
+    "shape":"order-by-id", "bindings":1, "bound":true
+  },
+  {
+    "operation":"応答", "authenticated":true, "owner":true, "delegated":false,
+    "allowed":true, "present":true, "allowedFields":["id","title"], "fields":["id","title"]
+  },
+  {
+    "operation":"テキスト表示", "expected":"注文の詳細", "displayed":"注文の詳細", "children":0
+  }
+]

@@ -7,6 +7,8 @@
 | やりたいこと | 最初に見る場所 |
 |---|---|
 | 日本語で仕様を書いて試す | [計算の例](examples/チケット購入.jpl) と [購入やキャンセルを繰り返す状態モデル](systems/) |
+| 更新手順を書かずに業務上の制約を検査する | [予約の例](examples/framework/予約.jpllib)で、残席数と注文を取り消せる人の条件を宣言する |
+| SQL、閲覧権限、画面表示をまとめて検査する | [std:security](profiles/README.md#sqlと応答と画面表示をまとめて調べる) でテストの実行記録を照合する |
 | 利用者の権限で返す項目を変える | [カードの管理用メモ](examples/field-visibility/)で、`std:response` と `std:privacy` を使い、余分な項目とタイトルに混じったメモを検出する |
 | Web アプリのテスト結果を検査する | [標準の検査計画](profiles/README.md) から目的に合うものを選ぶ。[実行記録の例](examples/profiles/) で試せる |
 | 認証や一括更新などの条件を使う | [性質のライブラリ](libraries/README.md) で条件を選び、アプリ固有のルールを追加する |
@@ -32,12 +34,37 @@ make test
 
 ブラウザで `ticket.html` を開くと、入力条件、操作、保証ごとの判定、具体例、Lean の検証式を確認できます。
 
+## 業務上の制約を宣言する
+
+[予約の例](examples/framework/予約.jpllib)では、チケットの販売枚数と残席数の関係を定義します。購入やキャンセルの手順は省けます。
+
+```text
+ライブラリ 予約
+読込 std:stdlib/base
+
+概念 チケット
+  属性 定員 整数
+  属性 販売枚数 整数
+  属性 残席数 整数
+  適用 基本.上限(販売枚数, 定員)
+  制約 残席数 >= 0
+  制約 販売枚数 + 残席数 == 定員
+```
+
+```sh
+bin/jpl audit examples/framework/予約.jpllib --events examples/framework/reservations.json
+bin/jpl audit examples/framework/reservation-model.json
+```
+
+1行目では、[実行記録](examples/framework/reservations.json)の販売枚数が2枚、定員が3枚なので、残席数を2枚に変えると違反になります。2行目では、同じ制約が[販売モデル](systems/販売.jpl)の不変条件として Lean で検証されます。[概念の書き方と検証範囲](docs/framework.md#概念と制約を書く)も参照してください。
+
 ## Web アプリの記録を検査する
 
-次の例は、一覧と詳細の応答に、閲覧者が読めない項目が混ざっていないかを調べます。
+`std:security` では、登録した SQL 文と引数、保護された応答の閲覧権限と返却項目、画面上のテキストをまとめて調べます。返却項目だけを調べる場合は `std:response` を使えます。
 
 ```sh
 bin/jpl profiles
+bin/jpl audit std:security --events examples/profiles/security.json
 bin/jpl audit std:response --events examples/profiles/response.json --require 一覧 --require 詳細
 ```
 

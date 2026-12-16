@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -32,6 +33,7 @@ func TestProfiles(t *testing.T) {
 		"atomicity": {`"after":{"a":0,"b":0}`, `"success":true`},
 		"concurrency": {
 			`"after":4`, `"committed":["b"]`, `"attempts":["b","b"]`, `"accepted":["a","a"],"committed":["a","a"],"after":6`},
+		"security": {`"expectedShape":"other"`, `"expectedBindings":2`, `"bound":false`, `"sample":"B"`},
 		"sql": {
 			`"bound":false`, `"bindings":0`, `"bindings":2`, `"sample":"B"`, `"shape":"other"`},
 	}
@@ -48,7 +50,7 @@ func TestProfiles(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			check := func(change string, want string) {
+			checkRow := func(op, change, want string) {
 				t.Helper()
 				rows, err := framework.Observations(data)
 				if err != nil || len(rows) == 0 {
@@ -59,12 +61,22 @@ func TestProfiles(t *testing.T) {
 					if err := strictjson.Decode([]byte("{"+change+"}"), &updates); err != nil {
 						t.Fatal(err)
 					}
-					maps.Copy(rows[0], updates)
+					index := slices.IndexFunc(rows, func(r framework.Observation) bool {
+						return op == "*" || r["operation"] == op
+					})
+					if index < 0 {
+						t.Fatalf("no example for %s", op)
+					}
+					maps.Copy(rows[index], updates)
 				}
 				report, err := p.Audit(rows, nil, false)
 				if err != nil || report.OK() != (want == framework.Confirmed) || report.Counts[want] == 0 || (want == framework.Violation && report.Counts[framework.Unknown] > 0) {
 					t.Fatalf("change %s: %v %+v", change, err, report)
 				}
+			}
+			check := func(change, want string) {
+				t.Helper()
+				checkRow("*", change, want)
 			}
 			check("", framework.Confirmed)
 			for _, change := range changes {
@@ -76,8 +88,14 @@ func TestProfiles(t *testing.T) {
 						continue
 					}
 					key, _, _ := strings.Cut(strings.TrimPrefix(path, "current."), ".")
-					check(fmt.Sprintf("%q:null", key), framework.Unknown)
+					checkRow(b.Operation, fmt.Sprintf("%q:null", key), framework.Unknown)
 				}
+			}
+			if name == "security" {
+				checkRow("応答", `"owner":false`, framework.Violation)
+				checkRow("応答", `"fields":["memo"]`, framework.Violation)
+				checkRow("テキスト表示", `"children":1`, framework.Violation)
+				checkRow("SQL", `"query":"別の検索"`, framework.Unknown)
 			}
 			if name == "roles" {
 				check(`"user":" "`, framework.Unknown)

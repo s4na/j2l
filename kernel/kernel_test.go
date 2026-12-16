@@ -51,6 +51,12 @@ func TestLibrary(t *testing.T) {
 
 func TestInvalid(t *testing.T) {
 	for _, src := range []string{
+		"概念 席\n制約 true", "概念 席\n属性 数 整数",
+		"概念 席\n属性 数 整数\n属性 数 整数\n制約 数 == 0",
+		"概念 席\n属性 数 整数\n制約 数 == 0\n属性 枠 整数",
+		"概念 席\n属性 数 整数\n制約 数", "概念 席\n属性 数 整数\n制約 数 == 不明",
+		"概念 席\n属性 数 整数\n前提 数 > 0\n制約 true",
+		"概念 席\n属性 operation 文字列\n制約 true", "性質 席(数 整数)\n制約 true",
 		"読込 x", "性質 値(a 整数)\n適用 値(a)", "単位 円\n単位 枚\n性質 混在(a 円, b 枚)\n保証 a == b",
 		"性質 x(a 整数)\n保証 b == 0", "関数 f(a 整数)\n返す f(a)", "性質 x(a 整数)\n前提 true",
 		"性質 x(a 集合[整数])\n保証 すべて(a, a, true)", "性質 x(a 整数)\n保証 a + 1",

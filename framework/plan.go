@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/s4na/japanese2lean/internal/strictjson"
@@ -56,6 +57,42 @@ func Load(file string) (*Plan, error) {
 		return nil, err
 	}
 	return LoadData(data, filepath.Dir(file))
+}
+
+// LoadConcepts requires one or more observations for every concept declared
+// in file. Imported definitions are available for composition only.
+func LoadConcepts(file string) (*Plan, error) {
+	id, err := filepath.Abs(file)
+	if err != nil {
+		return nil, err
+	}
+	lib, err := kernel.Load([]string{id}, libraries.Read)
+	if err != nil {
+		return nil, err
+	}
+	var names []string
+	for name, c := range lib {
+		if c.ConceptSource == id {
+			names = append(names, name)
+		}
+	}
+	if len(names) == 0 {
+		return nil, fmt.Errorf("%s に概念がありません", file)
+	}
+	slices.Sort(names)
+	p := &Plan{Imports: []string{id}}
+	for _, name := range names {
+		_, op, _ := strings.Cut(name, ".")
+		args := map[string]string{}
+		for _, f := range lib[name].Params {
+			args[f.Name] = f.Name
+		}
+		p.Checks = append(p.Checks, Binding{Operation: op, Property: name, Args: args})
+	}
+	if err := p.bind(lib); err != nil {
+		return nil, err
+	}
+	return p, nil
 }
 
 // LoadData loads a plan from memory. Relative imports and the model path are

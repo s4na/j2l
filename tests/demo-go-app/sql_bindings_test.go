@@ -85,6 +85,24 @@ func TestOrderLookupBindings(t *testing.T) {
 		}
 	}
 
+	// Pin the reviewed statement separately from the observed driver calls.
+	const expected = "SELECT qty,cancelled FROM orders WHERE id=?"
+	guard, err := framework.NewGuard([]string{"std:security/sql"}, []framework.Binding{{
+		Operation: "Goの注文検索", Property: "SQL.登録した文の実行",
+		Args: map[string]string{
+			"登録した文": fmt.Sprintf(`="%x"`, sha256.Sum256([]byte(expected))), "登録した引数の数": "=1",
+			"実行した文": "shape", "引数の数": "bindings", "入力を渡した": "bound",
+		},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range connector.rows {
+		if err := guard.Validate(row); err != nil {
+			t.Fatal(err)
+		}
+	}
+
 	plan, err := profiles.Load("std:sql")
 	if err != nil {
 		t.Fatal(err)

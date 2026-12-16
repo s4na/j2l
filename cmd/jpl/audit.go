@@ -89,7 +89,7 @@ func libraryFile(path, src, mode string) int {
 		l := strings.TrimSpace(line)
 		key, _, _ := strings.Cut(l, " ")
 		switch key {
-		case "前提", "保証", "適用", "返す":
+		case "前提", "保証", "適用", "返す", "属性", "制約":
 			out.WriteString("  ")
 		}
 		out.WriteString(l + "\n")
@@ -213,6 +213,11 @@ func audit(core string, args []string) int {
 			return problem(errors.New("標準の検査計画には --events で実行記録を渡してください"))
 		}
 		load = profiles.Load
+	} else if filepath.Ext(args[1]) == ".jpllib" {
+		if *tf != "" || args[0] == "expand" || len(paths) > 0 {
+			return problem(errors.New("概念の照合には audit FILE.jpllib --events FILE を使ってください"))
+		}
+		load = framework.LoadConcepts
 	} else if len(paths) > 0 {
 		return problem(errors.New("ファイルで指定する検査計画には sources を記入してください"))
 	}
