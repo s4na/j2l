@@ -24,7 +24,7 @@
 | Go | go test | 整数の型と範囲、戻り値と error の対応 |
 | TypeScript | Node.js のテスト | number の安全な整数範囲、bigint、null と undefined の区別 |
 | Ruby | RSpec | nil と例外の扱い、真偽値を受け取る箇所の型 |
-| Rails | Ruby のテスト環境 | 保存前後の状態、失敗時のロールバック |
+| Rails | [販売 API の共通テスト](../tests/replay) | SQLite への保存、同時購入、失敗時のロールバックを検査済み。汎用の Ruby 連携は今後の課題 |
 | SolidJS | TypeScript のテスト環境 | イベントと画面状態の対応、非同期処理の順序 |
 
 ## 結果の表示

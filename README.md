@@ -42,6 +42,17 @@ sequenceDiagram
             CLI->>Q: 生成したモデルを検査
             Q-->>User: 検査器ごとの結果を CLI で表示
         end
+        opt 販売モデルをデモで再生する
+            User->>Test: bash tests/replay/test.sh
+            Test->>CLI: 販売モデルを検証して書き出す
+            Test->>Q: TLC で検査後、Quint で操作列を生成
+            Q-->>Test: 操作名と各ステップの期待状態
+            loop Go 版と Rails 版に同じ操作列を送る
+                Test->>App: HTTP で購入・キャンセル、SQLite で障害を注入
+                App-->>Test: HTTP 応答と保存した状態
+                Test->>Test: 操作ごとに在庫と注文を照合
+            end
+        end
         User->>Test: make test またはデモの npm test
         Test->>CLI: cases または explore
         CLI->>Engine: 対象の仕様を再検証
@@ -95,6 +106,11 @@ flowchart TB
     TS --> Func
     TS --> Browser["Playwright ・ Chrome と Solid"]
     Paths --> Replay["Go ・ TestReplay"]
+    Quint --> ITF["操作名と状態の列 ・ ITF"]
+    ITF --> Harness["tests/replay ・ HTTP と DB の照合"]
+    Harness --> API
+    Harness --> Rails["デモの Rails API ・ Active Record"]
+    Rails --> RailsDB[(SQLite)]
     Browser --> API["デモの Go HTTP API"]
     API --> Tx["在庫と注文の更新処理"]
     Replay --> Tx
@@ -165,6 +181,17 @@ GitHub Actions と同じ環境で試すには Node.js 24、npm、JDK 21、Git、
 [Go](adapters/goimpl) と [TypeScript](adapters/typescript) のライブラリは、関数の比較式からテスト入力の候補を抽出し、実際の戻り値を仕様の計算結果と照合します。Solid のシグナルを使う例もあります。実装について確認できるのは実行したケースの範囲です。[実行手順と検証範囲](docs/runtime.md) を参照してください。
 
 [チケット販売デモ](tests/demo-go-app) では、Chrome から Solid の画面を操作して Go の API に注文を送ります。全 8 通りの購入履歴と次の購入枚数を組み合わせた 32 通りに加え、同時購入と再起動後の復元も検査します。
+
+### Quint の操作列を Go と Rails で再生する
+
+[共通テスト](tests/replay) は [販売モデル](systems/販売.jpl) を Lean と TLC で検証し、Quint が生成した 80 操作を [Go 版](tests/demo-go-app) と [Rails 版](tests/demo-rails-app) に送ります。残り 1 枚を争う購入、同じ注文の同時再送、購入とキャンセルのロールバックを含みます。各操作のあとで HTTP 応答と SQLite の保存内容を照合します。
+
+上の Quint のセットアップに加えて Ruby 4.0 と Bundler が必要です。リポジトリ直下で実行します。
+
+```sh
+(cd tests/demo-rails-app && bundle install)
+bash tests/replay/test.sh
+```
 
 ## 仕様の検査と整形
 
