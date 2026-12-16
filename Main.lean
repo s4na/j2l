@@ -1,4 +1,5 @@
 import Japanese2Lean.Html
+import Japanese2Lean.Cases
 
 open Jpl
 
@@ -8,6 +9,10 @@ private def run (args : List String) : IO UInt32 := do
     if let .error msg := parse source then
       IO.eprintln msg
       return 1
+    return 0
+  if let "cases" :: file :: action :: hints := args then
+    let s ← IO.ofExcept (parse (← IO.FS.readFile file))
+    IO.println (← casesJson s action hints)
     return 0
   let [cmd, file] := args | throw (IO.userError "使い方  jpl (check|html) ファイル.jpl")
   unless cmd == "check" || cmd == "html" do

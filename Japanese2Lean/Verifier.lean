@@ -45,8 +45,8 @@ private def prove (code : String) : IO Bool := do
   throw (IO.userError ("Lean の実行に失敗しました\n" ++ r.stdout ++ r.stderr))
 
 -- Bound the whole search, including specs with many inputs.
-def samples (s : Spec) : List Env := Id.run do
-  let seeds := (s.inputs.filterMap (·.lower)) ++
+def samples (s : Spec) (extra : List Int := []) : List Env := Id.run do
+  let seeds := extra ++ (s.inputs.filterMap (·.lower)) ++
     (s.actions.flatMap fun (_,e,_) => e.tree.literals) ++
     ((s.assumptions ++ s.claims).flatMap fun c => c.tree.literals) ++ [0, 1, 2, 3, 10]
   let values := (seeds.flatMap fun n => [n, n-1, n+1]).eraseDups

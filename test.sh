@@ -20,6 +20,11 @@ age=examples/年齢制限.jpl
 sed '/購入枚数 は 在庫数/d' "$ticket" > "$dir/oversell"
 expect 1 "$dir/oversell" '購入後の在庫数 = -1枚'
 grep -q 証明済み "$dir/out"
+if $bin cases "$dir/oversell" 購入後の在庫数 > "$dir/json" 2> "$dir/error"; then exit 1; fi
+test ! -s "$dir/json"
+grep -q 反例あり "$dir/error"
+if $bin cases "$ticket" 不明 > "$dir/json" 2> "$dir/error"; then exit 1; fi
+grep -q 不明 "$dir/error"
 sed 's/18以上/18以上\
   年齢 は 18未満/' "$age" > "$dir/empty"
 expect 1 "$dir/empty" 前提矛盾
