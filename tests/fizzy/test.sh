@@ -21,6 +21,7 @@ test -s "$tmp/traces.json"
 # Resolve mise's Ruby before entering the external project. Never inherit a
 # database URL, credentials, Ruby options or Bundler settings from the host.
 ruby_dir=$(dirname "$(command -v ruby)")
+lean_bin=$(lean --print-prefix)/bin
 mkdir "$tmp/home" "$tmp/work"
 environment=(
   PATH="$ruby_dir:/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
@@ -73,5 +74,5 @@ environment+=(BUNDLE_LOCAL__RAILS="$tmp/rails")
 isolated bundle install --jobs 4 --retry 3
 
 isolated bundle exec bin/rails db:test:prepare
-isolated JPL_BIN="$root/bin/jpl" JPL_TRACES="$tmp/traces.json" JPL_SCRATCH="$tmp" JPL_REVISION="$revision" \
+isolated JPL_LEAN_BIN="$lean_bin" JPL_BIN="$root/bin/jpl" JPL_TRACES="$tmp/traces.json" JPL_SCRATCH="$tmp" JPL_REVISION="$revision" \
   ruby "$root/tests/fizzy/mutations.rb"

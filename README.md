@@ -11,6 +11,7 @@
 | 認証や一括更新などの条件を使う | [性質のライブラリ](libraries/README.md) で条件を選び、アプリ固有のルールを追加する |
 | 仕様と実装を照合する | [検証フレームワーク](framework/README.md) で性質とデータを対応付ける。[検査計画の例](examples/framework/) も参照 |
 | アプリで動きを確かめる | [Go と Solid のデモ](tests/demo-go-app/)、[Rails のデモ](tests/demo-rails-app/)、[Quint の操作列を再生するテスト](tests/replay/) |
+| 実行していない操作列も検証する | [refine の使い方](docs/refinement.md) で、実装の遷移表と仕様が各手で一致する条件を確認する |
 | 実際の Rails アプリで試す | [37signals の Fizzy を使う結合テスト](tests/fizzy/) で、ボードの共有と解除、カードの完了と再開、ロールバックを確認する |
 | 外部ツールや言語と連携する | [アダプター](adapters/) で Go、TypeScript、Ruby のソース解析や Terraform の変更計画、[Quint](adapters/quint/) を扱う |
 | 検証の仕組みを読む | [CLI](cmd/jpl/)、[性質の型検査と評価](kernel/)、[Lean による証明と状態探索](Japanese2Lean/) |
@@ -102,6 +103,13 @@ sequenceDiagram
         CLI->>Engine: 操作ごとに状態を計算して実測値と比較
         Engine-->>Test: 一致、最初の不一致、またはエラー
     end
+    opt 実装から遷移表を作れる場合
+        Test->>CLI: refine にモデルと実装の遷移表を渡す
+        CLI->>Engine: 全状態の各操作と任意の件数について照合
+        Engine-->>Test: 条件付きで証明済み、不一致、未証明、またはエラー
+        Test->>App: 表の各遷移を実行
+        App-->>Test: 応答と保存結果を表と照合
+    end
     opt モデルに性質を追加する
         User->>CLI: .jpllib とモデル用の計画を指定
         CLI-->>User: expand で条件を追加した .jpl を出力
@@ -178,11 +186,14 @@ flowchart TB
         Parser --> Machine["システム ・ Machine / Explore"]
         Spec -->|"保証ごとの命題"| Lean["Lean 4 ・ omega"]
         Machine -->|"到達可能性の帰納法と事後条件"| Lean
+        Machine --> Refine["Refinement ・ 各手の一致と任意の有限操作列の証明"]
         Machine --> Graph["幅優先探索・循環検査"]
         Spec --> Html["HTML レポート"]
         Spec --> Cases["cases ・ 入力と期待値"]
         Graph --> Paths["explore ・ 操作列と期待状態"]
     end
+    Implementation["実装のソース"] --> Extract["アプリごとの構文解析"]
+    Extract -->|"遷移表"| Refine
     Machine --> Export["Quint.lean ・ .qnt の生成"]
     Export --> Quint["Quint CLI"]
     Quint --> TLC["TLC ・ 到達状態の列挙"]
@@ -300,6 +311,12 @@ bin/jpl replay systems/販売.jpl bin/trace.json
 - 記録の欠落、未定義の操作、モデル自体の不変条件・事後条件の違反などは2です。モデルの証明は `check` または `induct` で先に行ってください。
 
 [照合処理の定理 `replay_iff`](Japanese2Lean/Replay.lean) は、Lean の照合が成功することと、読み込めた記録がモデルの初期状態、前提、同時更新、事後条件、不変条件を満たすことが同値だと示します。日本語の解釈、パーサー、証明用コードの生成、アプリからの記録の取り方まで正しいことは証明していません。[エンジンの検査](tests/engine-soundness.sh)と[Fizzy での比較](tests/fizzy/README.md)も参照してください。
+
+### 実行していない操作列を検証する
+
+`bin/jpl refine MODEL MACHINE.json` は、実装の遷移表と仕様を照合します。表が実装を正しく表すという条件のもとで、どの操作を何回繰り返しても、各操作の直後に仕様が定めた値と一致することを証明します。[入力例と判定の読み方](docs/refinement.md) を参照してください。
+
+[Fizzy の検証](tests/fizzy/README.md) では、Ruby の構文からカードの遷移表を作ります。保留中のカードだけ完了できないように実装を変えると、従来の18操作はすべて `replay` で一致します。`refine` は保留中から完了するときの不一致を検出します。表を作る処理や Rails の動作には、別途、実際のリクエストと DB を使ったテストを行います。
 
 ## Go と TypeScript の実装を試す
 

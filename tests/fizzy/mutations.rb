@@ -4,6 +4,7 @@ require "json"
 require "open3"
 require "ripper"
 require "tmpdir"
+require_relative "refinement"
 
 STDOUT.sync = true
 ROOT = File.realpath(ENV.fetch("JPL_SCRATCH"))
@@ -101,12 +102,33 @@ def measure(label, baseline = nil, wanted = nil)
 end
 
 baseline = measure("baseline").fetch(:traces)
+RefinementCheck.check("baseline", live: true)
+# The same four changes to card history also have witnesses in the
+# extracted machine. The other models have no source extractor.
+witnesses = {
+  "close-guard" => ["postponed", ["完了する"], "完了", 1, 0],
+  "event-kind" => ["postponed", ["完了する"], "完了履歴", 1, 0],
+  "view-state" => ["postponed", [], "完了表示", 0, 1],
+  "reopen-guard" => ["postponed", ["再開する"], "再開履歴", 0, 1]
+}
 results = CHANGES.map do |label, file, line, old, replacement, expected|
-  change_token(file, line, old, replacement) { measure(label, baseline, expected) }
+  change_token(file, line, old, replacement) do
+    RefinementCheck.check(label, difference: witnesses.fetch(label)) if expected.first == "history"
+    measure(label, baseline, expected)
+  end
 end
+# No previous trace ever closes a postponed card. Run the old tests first,
+# then check the source and independently reproduce the extracted behavior.
+change_token(CLOSEABLE, 32, "closed?", "closed? || postponed?") do
+  measure("postponed-guard", baseline)
+  RefinementCheck.check("postponed-guard", difference: witnesses.fetch("close-guard"), live: true)
+end
+change_token(CLOSEABLE, 32, "closed?", "closed? || archived?") { RefinementCheck.reject_unknown }
 # Evaluate both boolean operands without short-circuiting. Their truth table is unchanged.
 change_token("app/models/card.rb", 83, "||", "|") { measure("eager-or-control", baseline) }
 measure("restored", baseline)
+RefinementCheck.check("restored")
+puts "従来の7件の集計（保留中のカードは別に検査）"
 {existing: "既存の3テスト", snapshot: "記録の比較", replay: "Lean の操作列照合"}.each do |kind, label|
   puts "#{label}で検出 #{results.count { |r| r.fetch(kind) }}/#{results.size}"
 end
