@@ -11,7 +11,7 @@ open Jpl Jpl.Machine
 run_cmd do
   for thm in [``Node.eval_iff, ``replay_iff,
       ``Jpl.Http.check_iff, ``Jpl.Http.nested_keys, ``Jpl.Http.rejects_extra_key,
-      ``Jpl.Http.refinement, ``Jpl.Http.all_words,
+      ``Jpl.Http.inspect_append_iff, ``Jpl.Http.refinement, ``Jpl.Http.all_words,
       ``Jpl.Refinement.checkRow_sound, ``Jpl.Refinement.simulation, ``Jpl.Refinement.all_words] do
     for ax in ← Lean.collectAxioms thm do
       unless [``propext, ``Classical.choice, ``Quot.sound].contains ax do

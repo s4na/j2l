@@ -134,3 +134,27 @@ expect_http 1 "$tmp/empty" "$tmp/changed" '"path":["response","body","json"]' '"
 printf '{"bad":"JPL_NO_LOG",' > "$tmp/changed"
 expect_http 2 "$tmp/spec" "$tmp/changed"
 expect_http 2 "$tmp/changed" "$tmp/trace"
+
+# Observe the same already-enabled widget three more times. Only the last
+# additional response changes in the negative control.
+sed -n '/"events":0/,/"response"/p' "$tmp/trace" > "$tmp/repeat"
+{
+  sed '$d' "$tmp/trace"
+  printf ', "observations":[\n'
+  sed '1s/,//' "$tmp/repeat"
+  cat "$tmp/repeat"
+  sed 's/"ready"/"again"/' "$tmp/repeat"
+  printf ']}\n'
+} > "$tmp/observed"
+expect_http 0 "$tmp/spec" "$tmp/observed" '"status":"一致"' '"exchanges":2' '"observations":3'
+sed 's/"again"/"again","extra":"JPL_NO_LOG"/' "$tmp/observed" > "$tmp/changed"
+expect_http 1 "$tmp/spec" "$tmp/changed" '"status":"不一致"' '"operation":"enable"' \
+  '"path":["response","body","json","items","0","extra"]' '"reason":"unexpected_key"'
+sed '1s/{/{"observations":{},/' "$tmp/trace" > "$tmp/changed"
+expect_http 2 "$tmp/spec" "$tmp/changed"
+
+# Additional observations cannot supply a missing row in the coverage table.
+sed '/"exchanges"/,/"observations"/{
+  /"events":0/,/"response"/d
+}' "$tmp/observed" > "$tmp/changed"
+expect_http 2 "$tmp/spec" "$tmp/changed"

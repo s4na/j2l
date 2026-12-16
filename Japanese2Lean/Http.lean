@@ -57,6 +57,11 @@ theorem rejects_extra_key {c : Contract} {table : List (Sample c)}
   have accepted := (check_iff ..).mpr (row_sound ok x hx)
   exact extra ((nested_keys accepted path).1 item present)
 
+theorem inspect_append_iff {c : Contract} (table observations : List (Sample c)) :
+    inspectTable (table ++ observations) = none ↔
+      inspectTable table = none ∧ inspectTable observations = none := by
+  simp only [inspectTable, List.findSome?_eq_none_iff, List.mem_append, or_imp, forall_and]
+
 abbrev Trace := List (String × Json)
 
 inductive Runs {c : Contract} (table : List (Sample c)) : String → Trace → Prop

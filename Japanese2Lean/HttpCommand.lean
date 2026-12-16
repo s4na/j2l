@@ -165,18 +165,24 @@ private def sampleOf (c : Contract) (states : List State) (row : Json) : Read (S
 def refineHttp (input : String) : Read (Bool × Json) := do
   let .ok (.arr #[spec, evidence]) := Json.parse input | throw "仕様と記録の JSON を確認してください"
   exactKeys spec ["bindings", "states", "operations"]
-  exactKeys evidence ["bindings", "exchanges"]
+  let more := (evidence.getObjVal? "observations").toOption
+  exactKeys evidence (["bindings", "exchanges"] ++ if more.isSome then ["observations"] else [])
   let env ← bindingsOf (← get spec "bindings") (← get evidence "bindings")
   let states ← statesOf (← get spec "states")
   let c ← contractOf (← get spec "operations") states env
   let .arr rows ← get evidence "exchanges" | throw "記録には配列が必要です"
   let table ← rows.toList.mapM (sampleOf c states)
   unless complete c table do throw "状態と操作の組ごとに記録が一件必要です"
-  if let some f := inspectTable table then
+  -- Additional requests (e.g. reads after writes) must pass the same rules.
+  -- They cannot supply a missing entry or hide a duplicate in the main table.
+  let .arr extra := more.getD (.arr #[]) | throw "追加記録には配列が必要です"
+  let observations ← extra.toList.mapM (sampleOf c states)
+  if let some f := inspectTable (table ++ observations) then
     return (false, Json.mkObj [
       ("status", .str "不一致"), ("operation", .str f.operation), ("state", .str f.state),
       ("path", toJson f.error.path), ("reason", .str f.error.reason)])
-  return (true, Json.mkObj [
-    ("status", .str "一致"), ("states", toJson states.length), ("exchanges", toJson table.length)])
+  let result := [("status", Json.str "一致"), ("states", toJson states.length), ("exchanges", toJson table.length)]
+  let counts := if more.isSome then [("observations", toJson observations.length)] else []
+  return (true, Json.mkObj (result ++ counts))
 
 end Jpl.Http
