@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"os"
@@ -8,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/s4na/japanese2lean/internal/strictjson"
 )
 
 func main() {
@@ -20,7 +23,7 @@ func main() {
 }
 
 func usage() int {
-	fmt.Fprintln(os.Stderr, "使い方  jpl (check|html|explore|quint) FILE | jpl verify FILE [tlc|apalache|veil|all] | jpl cases FILE ACTION [INT...] | jpl libraries [FILE...] | jpl profiles [std:NAME] | jpl inventory PATH... | jpl expand PLAN | jpl audit (PLAN|std:NAME) [--events FILE | --terraform FILE] [--require OP] [--source PATH] [--json] | jpl lint FILE... | jpl fmt [-w|-check] FILE...")
+	fmt.Fprintln(os.Stderr, "使い方  jpl (check|html|explore|induct|quint) FILE | jpl replay MODEL TRACE.json | jpl verify FILE [tlc|apalache|veil|all] | jpl cases FILE ACTION [INT...] | jpl libraries [FILE...] | jpl profiles [std:NAME] | jpl inventory PATH... | jpl expand PLAN | jpl audit (PLAN|std:NAME) [--events FILE | --terraform FILE] [--require OP] [--source PATH] [--json] | jpl lint FILE... | jpl fmt [-w|-check] FILE...")
 	return 2
 }
 
@@ -41,8 +44,26 @@ func run(core string, args []string) int {
 		return inventoryCLI(core, args[1:])
 	case "verify":
 		return verify(core, args[1:])
-	case "check", "html", "cases", "explore", "quint":
+	case "check", "html", "cases", "explore", "quint", "induct", "replay":
+		var trace []byte
+		if args[0] == "replay" {
+			if len(args) != 3 {
+				return usage()
+			}
+			data, err := os.ReadFile(args[2])
+			if err == nil {
+				var row any
+				err = strictjson.Decode(data, &row)
+			}
+			if err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				return 2
+			}
+			trace = data
+			args = args[:2]
+		}
 		cmd := exec.Command(core, args...)
+		cmd.Stdin = bytes.NewReader(trace)
 		cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 		if err := cmd.Run(); err != nil {
 			var exit *exec.ExitError

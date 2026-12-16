@@ -127,4 +127,5 @@ sed 's/更新 回数 = 回数 + 1/更新 回数 = 回数 + 1\
 expect 2 "$dir/duplicate" 重複
 bash tests/framework.sh
 bash tests/profiles.sh
+bash tests/trace-replay.sh
 echo 'すべてのテストに成功しました。'

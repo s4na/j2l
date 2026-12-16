@@ -1,5 +1,7 @@
 import Japanese2Lean.Quint
 import Japanese2Lean.Explore
+import Japanese2Lean.Induct
+import Japanese2Lean.Replay
 import Japanese2Lean.Html
 import Japanese2Lean.Cases
 
@@ -13,6 +15,11 @@ private def run (args : List String) : IO UInt32 := do
       IO.eprintln msg
       return 1
     return 0
+  if let ["replay", file] := args then
+    let m ← IO.ofExcept (Machine.parseModel (← IO.FS.readFile file))
+    let (ok, result) ← IO.ofExcept (Machine.replay m (← (← IO.getStdin).readToEnd))
+    IO.println result.compress
+    return if ok then 0 else 1
   if let ["quint", file] := args then
     let m ← IO.ofExcept (Machine.parseModel (← IO.FS.readFile file))
     IO.print (Machine.quintSource m)
@@ -21,14 +28,16 @@ private def run (args : List String) : IO UInt32 := do
     let s ← IO.ofExcept (parse (← IO.FS.readFile file))
     IO.println (← casesJson s action hints)
     return 0
-  let [cmd, file] := args | throw (IO.userError "使い方  jpl (check|html|explore) ファイル.jpl")
-  unless cmd == "check" || cmd == "html" || cmd == "explore" do
-    throw (IO.userError "使い方  jpl (check|html|explore) ファイル.jpl")
+  let [cmd, file] := args | throw (IO.userError "使い方  jpl (check|html|explore|induct) ファイル.jpl")
+  unless cmd == "check" || cmd == "html" || cmd == "explore" || cmd == "induct" do
+    throw (IO.userError "使い方  jpl (check|html|explore|induct) ファイル.jpl")
   let source ← IO.FS.readFile file
   if Machine.isMachine source then
     if cmd == "html" then throw (IO.userError "システムのHTML出力には未対応です")
-    return ← Machine.check (← IO.ofExcept (Machine.parseModel source)) (cmd == "explore")
-  if cmd == "explore" then throw (IO.userError "explore はシステム用です")
+    let model ← IO.ofExcept (Machine.parseModel source)
+    if cmd == "induct" then return ← Machine.induct model
+    return ← Machine.check model (cmd == "explore")
+  if cmd == "explore" || cmd == "induct" then throw (IO.userError s!"{cmd} はシステム用です")
   let s ← IO.ofExcept ((parse source).mapError ("仕様エラー　" ++ ·))
   let r ← verify s
   if cmd == "html" then
