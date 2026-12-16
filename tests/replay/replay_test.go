@@ -165,7 +165,7 @@ func (r response) check(t *testing.T, status int, s step) {
 }
 
 // Either request may win. Only the winner should have a persistent order.
-func (a *app) race(t *testing.T, first, second string, s step) string {
+func (a *app) race(t *testing.T, first, second string, s step) []response {
 	var ready sync.WaitGroup
 	ready.Add(2)
 	results := make(chan response, 2)
@@ -182,10 +182,10 @@ func (a *app) race(t *testing.T, first, second string, s step) string {
 	} else {
 		lose.check(t, 409, s)
 	}
-	return win.id
+	return []response{win, lose}
 }
 
-func (a *app) verify(t *testing.T, s step, orders map[string]bool) framework.Observation {
+func (a *app) verify(t *testing.T, s step, orders map[string]bool) snapshot {
 	t.Helper()
 	a.request("GET", "").check(t, 200, s)
 	var stock int
@@ -206,6 +206,9 @@ func (a *app) verify(t *testing.T, s step, orders map[string]bool) framework.Obs
 		if err = rows.Scan(&id, &qty, &cancelled); err != nil {
 			t.Fatal(err)
 		}
+		if _, exists := got[id]; exists {
+			t.Fatalf("duplicate persisted order %s", id)
+		}
 		if qty != 1 {
 			t.Fatalf("order %s qty=%d", id, qty)
 		}
@@ -220,7 +223,7 @@ func (a *app) verify(t *testing.T, s step, orders map[string]bool) framework.Obs
 	if !maps.Equal(got, orders) {
 		t.Fatalf("expected cancellations %v, persisted %v", orders, got)
 	}
-	return framework.Observation{"operation": "注文の保存状態", "inventory": map[string]any{"stock": stock}, "orders": map[string]any{"sold": sold}}
+	return snapshot{stock: stock, sold: sold, cancelled: got}
 }
 
 func TestQuintReplay(t *testing.T) {
@@ -238,28 +241,38 @@ func TestQuintReplay(t *testing.T) {
 			a := start(t, dir, lang)
 			orders := map[string]bool{}
 			var active []string
-			observations := []framework.Observation{a.verify(t, states[0], orders)}
+			before := a.verify(t, states[0], orders)
+			observations := []framework.Observation{before.inventory()}
+			var additions, transactions []framework.Observation
 			races, duplicates, rollbacks := 0, 0, 0
 			for i, s := range states[1:] {
 				t.Logf("step %d %s → stock=%s sold=%s", i+1, s.Action, s.Stock.Value, s.Sold.Value)
 				id := strconv.Itoa(i)
+				var result response
+				var concurrent []response
 				switch s.Action {
 				case "move0":
 					switch states[i].Stock.Value {
 					case "1":
-						id = a.race(t, id+"a", id+"b", s)
+						concurrent = a.race(t, id+"a", id+"b", s)
 						races++
 					case "2":
-						a.race(t, id, id, s)
+						concurrent = a.race(t, id, id, s)
 						duplicates++
 					default:
-						a.request("POST", id).check(t, 201, s)
+						result = a.request("POST", id)
+						result.check(t, 201, s)
+					}
+					if concurrent != nil {
+						result = concurrent[0]
+						id = result.id
 					}
 					active = append(active, id)
 					orders[id] = false
 				case "move2":
 					id = active[len(active)-1]
-					a.request("DELETE", id).check(t, 200, s)
+					result = a.request("DELETE", id)
+					result.check(t, 200, s)
 					orders[id] = true
 					active = active[:len(active)-1]
 				case "move1", "move3":
@@ -270,7 +283,8 @@ func TestQuintReplay(t *testing.T) {
 					if _, err := a.db.Exec("CREATE TRIGGER interrupt AFTER " + event + " ON orders BEGIN SELECT RAISE(FAIL, 'injected'); END"); err != nil {
 						t.Fatal(err)
 					}
-					a.request(method, id).check(t, 500, s)
+					result = a.request(method, id)
+					result.check(t, 500, s)
 					if _, err := a.db.Exec("DROP TRIGGER interrupt"); err != nil {
 						t.Fatal(err)
 					}
@@ -278,8 +292,19 @@ func TestQuintReplay(t *testing.T) {
 				default:
 					t.Fatal("unknown action", s.Action)
 				}
-				observations = append(observations, a.verify(t, s, orders))
+				after := a.verify(t, s, orders)
+				observations = append(observations, after.inventory())
+				transactions = append(transactions, before.transaction(after, result, s.Action == "move2" || s.Action == "move3"))
+				if concurrent != nil {
+					additions = append(additions, before.additions(after, concurrent))
+				}
+				before = after
 			}
+			if races == 0 || duplicates == 0 || rollbacks == 0 {
+				t.Fatalf("incomplete run: %d races, %d duplicates, %d rollbacks", races, duplicates, rollbacks)
+			}
+			auditProfile(t, "std:concurrency", additions, races+duplicates)
+			auditProfile(t, "std:atomicity", transactions, len(states)-1)
 			report, err := plan.Audit(observations, nil, false)
 			if err != nil || !report.OK() || report.Counts[framework.Confirmed] != len(states) {
 				t.Fatalf("inventory contract: %v %+v", err, report)

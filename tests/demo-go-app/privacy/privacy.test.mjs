@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -49,6 +49,34 @@ function verifyContract(plan, rows) {
   assert.equal(report.counts["実行確認"], rows.length);
 }
 
+// Match the model's permissions against the fields serialized by each app.
+// Record names only, so private values never enter this report.
+function responseRows(data) {
+  return paths.flatMap(({state}, i) => readers.flatMap(reader => {
+    const policy = expected(state, reader, full);
+    return ["list", "detail"].map(field => {
+      const result = data[i][reader][field];
+      const items = field === "list" ? result : result === null ? [] : [result];
+      return {
+        operation: field, allowed: policy.detail !== null, present: items.length > 0,
+        allowedFields: Object.keys(policy.detail ?? {}),
+        fields: [...new Set(items.flatMap(item => Object.keys(item)))],
+      };
+    });
+  }));
+}
+
+function checkProfile(name, rows, violation = false) {
+  const result = spawnSync("../../bin/jpl", ["audit", "std:" + name, "--events", "-", "--json"],
+    {input: JSON.stringify(rows), encoding: "utf8"});
+  assert.equal(result.status, violation ? 1 : 0, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.counts["未確認"] ?? 0, 0);
+  assert.equal((report.counts["違反"] ?? 0) > 0, violation);
+  assert.equal(report.results.length, rows.length);
+  return report;
+}
+
 const readers = ["owner", "peer", "other", "guest"];
 function expected(state, reader, post) {
   const visible = reader === "owner" || state[reader === "peer" ? 2 : 3] === "1";
@@ -93,6 +121,7 @@ runRails(undefined, "bin/rails", "db:migrate");
 const baseline = { Go: execute("Go", go), Rails: execute("Rails", ruby) };
 for (const [lang, data] of Object.entries(baseline)) {
   test(lang + " 公開範囲と応答が一致する " + paths.length + "履歴 × 4人 × 一覧と詳細", () => {
+    checkProfile("response", responseRows(data));
     assert.deepEqual(differences(data).slice(0, 1), []);
   });
 }
@@ -109,6 +138,10 @@ const defects = [
 for (const [lang, label, from, to, steps, reader, field, got] of defects) {
   test(lang + " " + label + " / " + ["初期", ...steps, reader, field].join(" → "), () => {
     const results = execute(lang, change(lang === "Go" ? go : ruby, from, to));
+    const report = checkProfile("response", responseRows(results), true);
+    const i = paths.findIndex(p => isDeepStrictEqual(p.steps, steps));
+    const row = 1 + (i * readers.length + readers.indexOf(reader)) * 2 + Number(field === "detail");
+    assert.ok(report.results.some(r => r.row === row && r.operation === field && r.status === "違反"));
     const issues = differences(results);
     assert.ok(issues.some(x => x.reader === reader && x.field === field &&
       isDeepStrictEqual(x.steps, steps) && isDeepStrictEqual(x.got, got)), "expected leak was not detected");
@@ -117,7 +150,7 @@ for (const [lang, label, from, to, steps, reader, field, got] of defects) {
 
 // Render the actual response, then change viewers while the previous load is pending.
 // Deliberately resolve the old promise last so this test does not depend on timing.
-async function render(browser, source, transitions) {
+async function render(browser, source, transitions, expected, violation = false) {
   const page = await browser.newPage();
   try {
     const solid = read("node_modules/solid-js/dist/solid.js");
@@ -131,14 +164,11 @@ async function render(browser, source, transitions) {
       return route.abort();
     });
     await page.goto("http://privacy.test/");
-    return await page.evaluate(async pairs => {
+    const measured = await page.evaluate(async pairs => {
       const { postView } = await import("/view.js");
       const element = document.querySelector("article");
       const refresh = postView(element);
-      const readText = () => {
-        if (element.childElementCount !== 0) throw Error("投稿の文字列が要素になりました");
-        return element.textContent;
-      };
+      const readText = () => ({displayed: element.textContent, children: element.childElementCount});
       const outputs = [];
       for (const [before, after] of pairs) {
         await refresh(() => before);
@@ -155,6 +185,12 @@ async function render(browser, source, transitions) {
       }
       return outputs;
     }, transitions);
+    const phases = ["切替前", "読み込み中", "切替後", "古い応答の到着後"];
+    const observations = measured.flatMap((row, i) => row.map((values, j) => ({
+      operation: phases[j], expected: expected[i][j], ...values,
+    })));
+    checkProfile("text", observations, violation);
+    return measured.map(row => row.map(item => item.displayed));
   } finally {
     await page.close();
   }
@@ -179,7 +215,7 @@ test("Solid 閲覧者の切り替えと公開取り消し後の表示", async t 
   }
   const text = item => item ? [item.body, item.memo].filter(Boolean).join(" / ") : "";
   const expected = rows.map(([before, after]) => [text(before), "", text(after), text(after)]);
-  const actual = await render(browser, source, rows);
+  const actual = await render(browser, source, rows, expected);
   verifyContract("solid", actual.map((row, i) => ({
     operation: "../../tests/demo-go-app/privacy/post-view.js#postView",
     expected: expected[i][3], displayed: row[3],
@@ -189,11 +225,15 @@ test("Solid 閲覧者の切り替えと公開取り消し後の表示", async t 
   assert.deepEqual(initial, [full, null]);
   await t.test("古い応答を採用すると非公開の本文とメモが再表示される", async () => {
     const broken = change(source, "if (request === generation) setPost(next);", "setPost(next);");
-    assert.deepEqual(await render(browser, broken, [initial]), [[text(full), "", "", text(full)]]);
+    assert.deepEqual(await render(browser, broken, [initial], [expected[0]], true), [[text(full), "", "", text(full)]]);
+  });
+  await t.test("表示文字列が同じでも子要素が増えたら検出する", async () => {
+    const nested = change(source, "element.textContent = item ?", "const span = document.createElement('span'); element.replaceChildren(span); span.textContent = item ?");
+    assert.deepEqual(await render(browser, nested, [initial], [expected[0]], true), [expected[0]]);
   });
   await t.test("読み込み中に前の閲覧者の表示が残る", async () => {
     const broken = change(source, "setPost(null);", "");
-    assert.deepEqual(await render(browser, broken, [initial]), [[text(full), text(full), "", ""]]);
+    assert.deepEqual(await render(browser, broken, [initial], [expected[0]], true), [[text(full), text(full), "", ""]]);
   });
 });
 
@@ -213,7 +253,7 @@ test("Go と Rails の応答を Solid で文字列のまま表示する", async 
       const visible = state[3] === "1" ? literal.body : "";
       return [literal.body + " / " + literal.memo, "", visible, visible];
     });
-    assert.deepEqual(await render(browser, read("privacy/post-view.js"), rows), want, lang);
+    assert.deepEqual(await render(browser, read("privacy/post-view.js"), rows, want), want, lang);
   }
 });
 
@@ -235,6 +275,7 @@ test("投稿者のメモだけを変えても、ほかの人の一覧と詳細�
     }
   }
   verifyContract("privacy", observations);
+  checkProfile("privacy", observations);
 });
 
 test("jpl html は仕様名と元の仕様を文字列として表示する", async t => {
