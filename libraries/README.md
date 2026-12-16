@@ -2,6 +2,8 @@
 
 標準ライブラリには、複数のアプリに同じ定義で適用できる性質を収めています。たとえば `基本.保存` は、使用済みの量と残りの合計が総量に一致することを調べます。ストレージの使用量と空き容量にも、観察会の販売枚数と残席にも使えます。どのデータを渡すかは [検査計画](../framework/README.md) で指定します。
 
+[標準の検査計画](../profiles/README.md) には、性質と実行記録の項目の対応があらかじめ書かれています。すぐに試すには `bin/jpl audit std:response --events examples/profiles/response.json` を実行します。
+
 ## 使いたい性質を探す
 
 [準備](../README.md#試し方)を済ませ、リポジトリ直下で実行します。`bin/jpl libraries` は組み込みの性質を一覧表示します。名前を指定すると、読み込んだ依存先も含めて引数の型、前提、保証、定義位置を表示します。
@@ -16,6 +18,10 @@ bin/jpl libraries std:web/access
 |---|---|---|
 | [std:stdlib/base](stdlib/base.jpllib) | `基本.保存` | 使用済みの量と残りが負にならず、合計が総量と一致する |
 | [std:web/access](web/access.jpllib) | `Web.利用履歴` | 許可された操作で、本人に発行された有効なセッションが使われている |
+| [std:security/sql](security/sql.jpllib) | `SQL.文の一致` | 入力例を変えても SQL 文の識別子と引数の数が変わらない |
+| [std:security/output](security/output.jpllib) | `出力.閲覧範囲` | 読めない対象や項目を返していない |
+| [std:security/write](security/write.jpllib) | `書込.更新範囲` | 許可していない項目が追加・変更・削除されていない |
+| [std:concurrency/updates](concurrency/updates.jpllib) | `並行.追加の整合性` | 並行して受理した要求の ID と新たに保存した ID が重複なく一致する |
 | [std:database/transaction](database/transaction.jpllib) | `DB.一括更新` | 成功時は期待した値が残り、失敗時は変更前の値が残る |
 | [std:distributed/events](distributed/events.jpllib) | `非同期.再送` | 再送しても結果が同じで、確定は1回に限られる |
 | [std:infrastructure/resources](infrastructure/resources.jpllib) | `基盤.削除保護` | 保護対象が削除されない |

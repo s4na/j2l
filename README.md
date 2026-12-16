@@ -1,12 +1,13 @@
 # japanese2lean
 
-日本語の決まった文法で業務仕様を書くと、Lean が前提のもとで保証が成立するかを検証します。検証結果と具体例は HTML で共有できます。
+日本語の決まった文法で業務仕様を書くと、Lean が前提のもとで保証が成立するかを検証します。検証結果と具体例は HTML で共有できます。実装のテストで集めた記録から、権限のない項目の返却、再送による二重登録、ロールバック後の書き残しも調べられます。
 
 ## このリポジトリにあるもの
 
 | やりたいこと | 最初に見る場所 |
 |---|---|
 | 日本語で仕様を書いて試す | [計算の例](examples/) と [購入やキャンセルを繰り返す状態モデル](systems/) |
+| Web アプリのテスト結果を検査する | [標準の検査計画](profiles/README.md) から目的に合うものを選ぶ。[実行記録の例](examples/profiles/) で試せる |
 | 認証や一括更新などの条件を使う | [性質のライブラリ](libraries/README.md) で条件を選び、アプリ固有のルールを追加する |
 | 仕様と実装を照合する | [検証フレームワーク](framework/README.md) で性質とデータを対応付ける。[検査計画の例](examples/framework/) も参照 |
 | アプリで動きを確かめる | [Go と Solid のデモ](tests/demo-go-app/)、[Rails のデモ](tests/demo-rails-app/)、[Quint の操作列を再生するテスト](tests/replay/) |
@@ -26,6 +27,19 @@ make test
 ```
 
 ブラウザで `ticket.html` を開くと、入力条件、操作、保証ごとの判定、具体例、Lean の検証式を確認できます。
+
+## Web アプリの記録を検査する
+
+次の例は、一覧と詳細の応答に、閲覧者が読めない項目が混ざっていないかを調べます。
+
+```sh
+bin/jpl profiles
+bin/jpl audit std:response --events examples/profiles/response.json --require 一覧 --require 詳細
+```
+
+[入力例](examples/profiles/response.json) の先頭で、返却項目 `fields` に `"memo"` を足すと違反です。詳細の記録を丸ごと削ると未確認になります。いずれも終了コードは 1 です。
+
+[標準の検査計画](profiles/README.md) は CLI に組み込まれています。自分のアプリで使うときは、テストから実際の応答、SQL の引数、保存結果などを取得して渡します。検査できる範囲は記録した操作と項目に限られます。
 
 ## 共通の性質を使う
 
@@ -56,13 +70,16 @@ sequenceDiagram
     participant Q as Quint
     participant Test as 各言語のテスト
     participant App as 対象アプリ
-    opt 共通の性質を使う
-        User->>CLI: .jpllib と検査計画を選ぶ
-        CLI->>CLI: expand で条件を .jpl に追加
+    opt 実装を照合する
+        User->>CLI: profiles で標準の検査計画を選ぶか、独自の計画を指定
         Test->>App: 対象の操作を実行
         App-->>Test: 応答・保存結果・表示
         Test->>CLI: audit に実行記録を渡す
         CLI-->>User: 照合結果と未確認の操作
+    end
+    opt モデルに性質を追加する
+        User->>CLI: .jpllib とモデル用の計画を指定
+        CLI-->>User: expand で条件を追加した .jpl を出力
     end
     User->>CLI: .jpl を作成して fmt と lint
     CLI->>Engine: 構文・名前・型を検査
@@ -119,9 +136,11 @@ go test -count=1 -v ./tests/demo-go-app -run TestReplay
 ```mermaid
 flowchart TB
     File["日本語の .jpl"] --> CLI["bin/jpl ・ Go CLI"]
-    Lib["libraries ・ 分野別の .jpllib"] --> Kernel["kernel ・ 型検査と性質の合成"]
+    Lib["libraries ・ 共通の性質"] --> Kernel["kernel ・ 型検査と性質の合成"]
     Kernel --> FW["framework ・ 操作と性質の対応付け"]
-    Plan["検査計画 JSON"] --> FW
+    Examples["examples ・ アプリ固有の性質"] --> Kernel
+    Profiles["profiles ・ 標準の検査計画"] --> FW
+    Plan["独自の検査計画 JSON"] --> FW
     Source["関数一覧・実行記録・Terraform の変更計画"] --> FW
     FW -->|"expand ・ 条件を追加"| File
     FW --> Audit["audit ・ 照合結果と未確認の操作"]

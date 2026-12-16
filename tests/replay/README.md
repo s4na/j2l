@@ -1,6 +1,6 @@
 # Quint の操作列を販売 API で再生する
 
-[販売モデル](../../systems/販売.jpl) を Lean で検証して Quint に変換し、TLC で不変条件と事後条件を検査します。次に同じファイルを `quint run --mbt` に渡します。出力した ITF（Informal Trace Format）には、選ばれた操作名と各操作の直後の状態が入ります。[共通テスト](replay_test.go) はこのファイルを一度読み、[Go](../demo-go-app) と [Rails](../demo-rails-app) のサーバーをそれぞれ新しい SQLite ファイルで起動します。
+[販売モデル](../../systems/販売.jpl) に [検査計画](../../examples/framework/model.json) の条件を追加し、Lean で検証して Quint に変換し、TLC で不変条件と事後条件を検査します。次に同じファイルを `quint run --mbt` に渡します。出力した ITF（Informal Trace Format）には、選ばれた操作名と各操作の直後の状態が入ります。[共通テスト](replay_test.go) はこのファイルを一度読み、[Go](../demo-go-app) と [Rails](../demo-rails-app) のサーバーをそれぞれ新しい SQLite ファイルで起動します。
 
 ## 実行
 
@@ -32,3 +32,9 @@ GitHub Actions では `Quint / tlc` ジョブで実行します。失敗した�
 障害の注入には SQLite の AFTER トリガーで `RAISE(FAIL, ...)` を使います。それまでの変更をアプリのトランザクションが巻き戻せるかを検査します。各ステップで GET し、さらに別の接続から在庫、全注文の ID、枚数、キャンセル状態を読み取ります。競合で負けた注文や失敗した注文が残っていれば失敗します。
 
 Quint が扱うのは確定とロールバックを単位とする状態遷移です。並行リクエストへの展開、注文 ID と HTTP ステータスの検査はデモ固有の規則です。両リクエストのどちらが先に確定しても構いません。テストで実行した順序以外の並行処理や、実装とモデルの完全な同値性は保証しません。
+
+## 標準の検査計画で照合する内容
+
+[SQLite の読み取り結果](concurrency_test.go) から、`std:atomicity` で成功後の期待値と失敗後の復元を調べます。合計だけでなく、各注文の状態も比較します。並行して購入した区間では、`std:concurrency` が新規受理と保存を注文 ID ごとに照合します。
+
+[再送テスト](retry_test.go) は別の DB で注文の追加回数を数え、`std:retry` と `std:write` で再送前後の状態を調べます。SQL の引数については、[Rails のテスト](../demo-rails-app/sql_bindings_test.rb) をこの手順で、[Go のテスト](../demo-go-app/sql_bindings_test.go) を `make test` で実行します。[標準の検査計画の一覧](../../profiles/README.md) に必要な記録をまとめています。
