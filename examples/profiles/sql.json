@@ -1,0 +1,4 @@
+[
+  {"operation":"検索","sample":"A","shape":"template-1","bindings":1,"bound":true},
+  {"operation":"検索","sample":"B","shape":"template-1","bindings":1,"bound":true}
+]

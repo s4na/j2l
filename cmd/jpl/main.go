@@ -20,11 +20,14 @@ func main() {
 }
 
 func usage() int {
-	fmt.Fprintln(os.Stderr, "使い方  jpl (check|html|explore|quint) FILE | jpl verify FILE [tlc|apalache|veil|all] | jpl cases FILE ACTION [INT...] | jpl libraries [FILE...] | jpl inventory PATH... | jpl expand PLAN | jpl audit PLAN [--events FILE | --terraform FILE] [--json] | jpl lint FILE... | jpl fmt [-w|-check] FILE...")
+	fmt.Fprintln(os.Stderr, "使い方  jpl (check|html|explore|quint) FILE | jpl verify FILE [tlc|apalache|veil|all] | jpl cases FILE ACTION [INT...] | jpl libraries [FILE...] | jpl profiles [std:NAME] | jpl inventory PATH... | jpl expand PLAN | jpl audit (PLAN|std:NAME) [--events FILE | --terraform FILE] [--require OP] [--source PATH] [--json] | jpl lint FILE... | jpl fmt [-w|-check] FILE...")
 	return 2
 }
 
 func run(core string, args []string) int {
+	if len(args) > 0 && args[0] == "profiles" {
+		return profileCatalog(args[1:])
+	}
 	if len(args) > 0 && args[0] == "libraries" {
 		return catalog(args[1:])
 	}

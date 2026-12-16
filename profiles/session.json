@@ -1,0 +1,10 @@
+{
+  "imports": ["std:web/access"],
+  "checks": [
+    {
+      "operation": "*",
+      "property": "Web.利用履歴",
+      "args": {"発行":"issued", "失効":"revoked", "操作":"requests"}
+    }
+  ]
+}

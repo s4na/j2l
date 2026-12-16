@@ -1,0 +1,10 @@
+{
+  "imports": ["std:web/access"],
+  "checks": [
+    {
+      "operation": "*",
+      "property": "Web.機密情報",
+      "args": {"変更前":"before", "変更後":"after"}
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "imports": ["std:concurrency/updates"],
+  "checks": [
+    {
+      "operation": "*",
+      "property": "並行.追加の整合性",
+      "args": {
+        "要求": "attempts",
+        "受理": "accepted",
+        "保存": "committed",
+        "変更前": "before",
+        "変更後": "after"
+      }
+    }
+  ]
+}

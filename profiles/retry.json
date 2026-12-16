@@ -1,0 +1,10 @@
+{
+  "imports": ["std:distributed/events"],
+  "checks": [
+    {
+      "operation": "*",
+      "property": "非同期.再送",
+      "args": {"初回結果":"first", "再送結果":"retry", "確定回数":"commits"}
+    }
+  ]
+}

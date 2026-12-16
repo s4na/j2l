@@ -1,0 +1,10 @@
+{
+  "imports": ["std:web/access"],
+  "checks": [
+    {
+      "operation": "*",
+      "property": "Web.組織の分離",
+      "args": {"人":"user.id", "組織":"tenant", "所属一覧":"memberships", "許可":"allowed"}
+    }
+  ]
+}

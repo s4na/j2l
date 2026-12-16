@@ -1,0 +1,15 @@
+{
+  "imports": ["std:database/transaction"],
+  "checks": [
+    {
+      "operation": "*",
+      "property": "DB.一括更新",
+      "args": {
+        "成功": "success",
+        "変更前": "before",
+        "変更後": "after",
+        "期待値": "expected"
+      }
+    }
+  ]
+}

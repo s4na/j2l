@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+set -eu
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+expect_failure() {
+  local status=0 expected=$1
+  shift
+  bin/jpl audit "$@" --json > "$tmp/report" 2> "$tmp/diagnostic" || status=$?
+  test "$status" = "$expected"
+  if [[ $status == 1 ]]; then
+    grep -Eq '"status":"(違反|未確認)"' "$tmp/report"
+  fi
+}
+bin/jpl profiles > "$tmp/profiles"
+grep -Fq 'std:sql' "$tmp/profiles"
+bin/jpl profiles std:sql > "$tmp/plan.json"
+bin/jpl audit "$tmp/plan.json" --events examples/profiles/sql.json --json > "$tmp/custom"
+bin/jpl audit std:sql --events examples/profiles/sql.json --json > "$tmp/builtin"
+cmp "$tmp/custom" "$tmp/builtin"
+expect_failure 2 std:unknown
+expect_failure 2 std:sql --terraform examples/framework/plan.json
+expect_failure 2 std:sql --events - <<'JSON'
+[{"operation":"lookup","bound":false,"bound":true}]
+JSON
+bin/jpl audit std:response --require 一覧 --require 詳細 --events examples/profiles/response.json
+expect_failure 1 std:response --require 編集 --events examples/profiles/response.json
+grep -Fq '"status":"未確認"' "$tmp/report"
+
+# Change the source inventory without changing the recorded operations.
+(
+  cd "$tmp"
+  printf 'package app\nfunc Show() {}\n' > view.go
+  printf '[{"operation":"view.go#Show","expected":"note","displayed":"note","children":0}]' > rows.json
+)
+bin=$PWD/bin/jpl
+(
+  cd "$tmp"
+  "$bin" audit std:text --source view.go --events rows.json
+  printf 'func Added() {}\n' >> view.go
+  status=0
+  "$bin" audit std:text --source view.go --events rows.json > coverage || status=$?
+  test "$status" = 1
+  grep -F '未確認' coverage | grep -Fq 'view.go#Added'
+)
+expect_failure 1 std:text --events - <<'JSON'
+[{"operation":"表示","expected":"note","displayed":"private-value","children":0}]
+JSON
+if grep -Fq 'private-value' "$tmp/report"; then exit 1; fi

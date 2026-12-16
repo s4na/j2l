@@ -125,5 +125,6 @@ expect 1 "$dir/growing" 探索未完了
 sed 's/更新 回数 = 回数 + 1/更新 回数 = 回数 + 1\
 更新 回数 = 0/' "$dir/growing" > "$dir/duplicate"
 expect 2 "$dir/duplicate" 重複
-echo 'すべてのテストに成功しました。'
 bash tests/framework.sh
+bash tests/profiles.sh
+echo 'すべてのテストに成功しました。'

@@ -1,0 +1,17 @@
+[
+  {
+    "operation": "追加",
+    "attempts": [
+      "a",
+      "b"
+    ],
+    "accepted": [
+      "a"
+    ],
+    "committed": [
+      "a"
+    ],
+    "before": 4,
+    "after": 5
+  }
+]

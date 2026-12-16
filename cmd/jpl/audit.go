@@ -18,9 +18,36 @@ import (
 	"github.com/s4na/japanese2lean/framework"
 	"github.com/s4na/japanese2lean/kernel"
 	"github.com/s4na/japanese2lean/libraries"
+	"github.com/s4na/japanese2lean/profiles"
 )
 
 func problem(err error) int { fmt.Fprintln(os.Stderr, err); return 2 }
+
+func profileCatalog(args []string) int {
+	switch len(args) {
+	case 0:
+		for _, name := range profiles.Names() {
+			p, err := profiles.Load(name)
+			if err != nil {
+				return problem(err)
+			}
+			var properties []string
+			for _, b := range p.Checks {
+				properties = append(properties, b.Property)
+			}
+			fmt.Printf("%s  %s\n", name, strings.Join(properties, "、"))
+		}
+	case 1:
+		data, err := profiles.Read(args[0])
+		if err != nil {
+			return problem(err)
+		}
+		fmt.Print(string(data))
+	default:
+		return usage()
+	}
+	return 0
+}
 
 func catalog(paths []string) int {
 	if len(paths) == 0 {
@@ -93,7 +120,9 @@ func showReport(r framework.Report, asJSON bool) int {
 	} else {
 		for _, x := range r.Results {
 			fmt.Printf("%s　%s　%s", x.Status, x.Operation, x.Property)
-			if x.Row != 0 {
+			if x.Baseline != 0 {
+				fmt.Printf("（%d件目と%d件目）", x.Baseline, x.Row)
+			} else if x.Row != 0 {
 				fmt.Printf("（%d件目）", x.Row)
 			}
 			if x.Reason != "" {
@@ -163,14 +192,38 @@ func audit(core string, args []string) int {
 	jsonMode := f.Bool("json", false, "JSON 形式で表示する")
 	events := f.String("events", "", "実行記録の JSON ファイル（標準入力は -）")
 	tf := f.String("terraform", "", "Terraform plan JSON ファイル")
+	var required, paths []string
+	add := func(dst *[]string) func(string) error {
+		return func(value string) error {
+			if value == "" || strings.TrimSpace(value) != value || value == "*" {
+				return errors.New("空欄や * は指定できません")
+			}
+			*dst = append(*dst, value)
+			return nil
+		}
+	}
+	f.Func("require", "必ず記録する操作名（複数指定可）", add(&required))
+	f.Func("source", "関数を抽出するパス（標準の検査計画のみ、複数指定可）", add(&paths))
 	if err := f.Parse(args[2:]); err != nil || f.NArg() != 0 || *events != "" && *tf != "" {
 		return usage()
 	}
-	p, err := framework.Load(args[1])
+	load := framework.Load
+	if strings.HasPrefix(args[1], "std:") {
+		if *tf != "" || args[0] == "expand" {
+			return problem(errors.New("標準の検査計画には --events で実行記録を渡してください"))
+		}
+		load = profiles.Load
+	} else if len(paths) > 0 {
+		return problem(errors.New("ファイルで指定する検査計画には sources を記入してください"))
+	}
+	p, err := load(args[1])
 	if err != nil {
 		return problem(err)
 	}
 	if p.Model != "" {
+		if len(required) > 0 {
+			return usage()
+		}
 		if *events != "" || *tf != "" || args[0] == "expand" && *jsonMode {
 			return usage()
 		}
@@ -179,6 +232,8 @@ func audit(core string, args []string) int {
 	if args[0] == "expand" || *tf != "" && len(p.Sources) > 0 {
 		return usage()
 	}
+	p.Operations = append(p.Operations, required...)
+	p.Sources = append(p.Sources, paths...)
 	sources, err := inventory.Scan(filepath.Dir(args[1]), root, p.Sources)
 	if err != nil {
 		return problem(err)

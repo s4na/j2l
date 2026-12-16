@@ -1,0 +1,16 @@
+[
+  {
+    "operation": "閲覧",
+    "user": {
+      "id": "a"
+    },
+    "tenant": "t",
+    "allowed": true,
+    "memberships": [
+      {
+        "利用者": "a",
+        "組織": "t"
+      }
+    ]
+  }
+]

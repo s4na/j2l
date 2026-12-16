@@ -1,0 +1,10 @@
+{
+  "imports": ["std:security/output"],
+  "checks": [
+    {
+      "operation": "*",
+      "property": "出力.テキスト表示",
+      "args": {"元の文字列":"expected", "表示した文字列":"displayed", "子要素数":"children"}
+    }
+  ]
+}

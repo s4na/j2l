@@ -1,0 +1,4 @@
+[
+  {"operation":"一覧","allowed":true,"present":true,"allowedFields":["body"],"fields":["body"]},
+  {"operation":"詳細","allowed":false,"present":false,"allowedFields":[],"fields":[]}
+]

@@ -1,0 +1,8 @@
+[
+  {
+    "operation": "再送",
+    "first": 2,
+    "retry": 2,
+    "commits": 1
+  }
+]

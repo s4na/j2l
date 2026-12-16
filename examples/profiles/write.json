@@ -1,0 +1,16 @@
+[
+  {
+    "operation": "編集",
+    "before": {
+      "id": "a",
+      "title": "old"
+    },
+    "after": {
+      "id": "a",
+      "title": "new"
+    },
+    "allowedFields": [
+      "title"
+    ]
+  }
+]

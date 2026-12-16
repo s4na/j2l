@@ -1,0 +1,20 @@
+{
+  "imports": ["std:security/sql"],
+  "checks": [
+    {
+      "operation": "*",
+      "property": "SQL.値の分離",
+      "args": {"引数の数":"bindings", "入力を渡した":"bound"}
+    },
+    {
+      "operation": "*",
+      "scope": "compare",
+      "property": "SQL.文の一致",
+      "args": {
+        "初回の入力":"first.sample", "今回の入力":"current.sample",
+        "初回の文":"first.shape", "今回の文":"current.shape",
+        "初回の引数":"first.bindings", "今回の引数":"current.bindings"
+      }
+    }
+  ]
+}

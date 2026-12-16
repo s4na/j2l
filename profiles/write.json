@@ -1,0 +1,10 @@
+{
+  "imports": ["std:security/write"],
+  "checks": [
+    {
+      "operation": "*",
+      "property": "書込.更新範囲",
+      "args": {"変更前":"before", "変更後":"after", "許可項目":"allowedFields"}
+    }
+  ]
+}

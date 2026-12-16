@@ -1,0 +1,18 @@
+[
+  {
+    "operation": "更新",
+    "success": false,
+    "before": {
+      "a": 1,
+      "b": 0
+    },
+    "after": {
+      "a": 1,
+      "b": 0
+    },
+    "expected": {
+      "a": 0,
+      "b": 1
+    }
+  }
+]

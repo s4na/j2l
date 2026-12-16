@@ -1,0 +1,15 @@
+[
+  {
+    "operation": "編集",
+    "authenticated": true,
+    "owner": true,
+    "delegated": false,
+    "allowed": true,
+    "session": {
+      "start": 1,
+      "end": 5,
+      "revoked": false
+    },
+    "now": 4
+  }
+]

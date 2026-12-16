@@ -1,0 +1,10 @@
+{
+  "imports": ["std:security/output"],
+  "checks": [
+    {
+      "operation": "*",
+      "property": "出力.閲覧範囲",
+      "args": {"閲覧可":"allowed", "返却あり":"present", "許可項目":"allowedFields", "返却項目":"fields"}
+    }
+  ]
+}
