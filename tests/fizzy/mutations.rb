@@ -5,6 +5,7 @@ require "open3"
 require "ripper"
 require "tmpdir"
 require_relative "refinement"
+require_relative "http_mutations"
 
 STDOUT.sync = true
 ROOT = File.realpath(ENV.fetch("JPL_SCRATCH"))
@@ -141,3 +142,4 @@ puts "従来の7件の集計（保留中のカードは別に検査）"
 {existing: "既存の3テスト", snapshot: "記録の比較", replay: "Lean の操作列照合"}.each do |kind, label|
   puts "#{label}で検出 #{results.count { |r| r.fetch(kind) }}/#{results.size}"
 end
+HttpMutations.run
