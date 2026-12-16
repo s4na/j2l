@@ -1,0 +1,16 @@
+{
+  "imports": ["カード.jpllib"],
+  "operations": ["管理者がカードを読む", "一般利用者がカードを読む"],
+  "checks": [
+    {
+      "operation": "管理者がカードを読む",
+      "property": "カード.返却項目",
+      "args": {"管理者": "=true", "返却あり": "present", "許可項目": "allowedFields", "実際の項目": "fields"}
+    },
+    {
+      "operation": "一般利用者がカードを読む",
+      "property": "カード.返却項目",
+      "args": {"管理者": "=false", "返却あり": "present", "許可項目": "allowedFields", "実際の項目": "fields"}
+    }
+  ]
+}

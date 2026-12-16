@@ -20,36 +20,50 @@ bash examples/field-visibility/run.sh
 
 [run.sh](run.sh) は一時ファイルに誤りを加えて、次の違いを再現します。想定した「違反」「不一致」「反例あり」をすべて検出できると、終了コード 0 で終わります。
 
-| 共有相手への応答 | `std:response` | `refine-http` | `std:privacy` |
-|---|---|---|---|
-| 本来のタイトルを返す | 違反なし | 一致 | 違反なし |
-| `internal_note` を追加する | 違反 | 不一致 | 実行しない |
-| `title` にメモを混ぜる | 違反なし | 一致 | 違反 |
+| 応答の内容 | `std:response` | `カード.返却項目` | `refine-http` | `std:privacy` |
+|---|---|---|---|---|
+| 2人に契約どおりの項目を返す | 違反なし | 違反なし | 一致 | 違反なし |
+| 管理者にメモを返し忘れる | 違反なし | 違反 | 実行しない | 実行しない |
+| 共有相手に `internal_note` を返す | 違反 | 違反 | 不一致 | 実行しない |
+| 共有相手の `title` にメモを混ぜる | 違反なし | 違反なし | 一致 | 違反 |
 
-## 1. 許可した項目と実際の返却項目を照合する
+## 1. 標準ライブラリにカードのルールを加える
+
+[カード.jpllib](カード.jpllib) で [出力.閲覧範囲](../../libraries/security/output.jpllib) を読み込みます。この例の2人はどちらもカードを読めるので、閲覧可の引数に `true` を渡します。
+
+```text
+ライブラリ カード
+読込 std:security/output
+
+# この例では有効な管理者と共有相手が同じカードを読む。
+性質 返却項目(管理者 真偽値, 返却あり 真偽値, 許可項目 集合[文字列], 実際の項目 集合[文字列])
+  適用 出力.閲覧範囲(true, 返却あり, 許可項目, 実際の項目)
+  保証 含む(実際の項目, "id") && 含む(実際の項目, "title")
+  保証 含む(実際の項目, "internal_note") == 管理者
+```
+
+`適用` で許可していない項目の返却を調べます。2行の `保証` で、全員に ID とタイトルを返すことと、管理者にだけメモを必ず返すことを指定します。
+
+[検査計画](fields.json) で操作ごとに `管理者` に渡す値を決めます。管理者が読む操作には `=true`、共有相手が読む操作には `=false` を指定します。[fields.jq](fields.jq) は [HTTP 契約](contract.json) から許可項目を、[HTTP 記録](trace.json) から実際の返却項目を取り出します。
 
 ```sh
 d=examples/field-visibility
-jq -f "$d/fields.jq" "$d/trace.json" |
-  bin/jpl audit std:response --events - --require 管理者がカードを読む --require 一般利用者がカードを読む
+jq --slurpfile contract "$d/contract.json" -f "$d/fields.jq" "$d/trace.json" > bin/card-events.json
+bin/jpl audit std:response --events bin/card-events.json --require 管理者がカードを読む --require 一般利用者がカードを読む
+bin/jpl audit "$d/fields.json" --events bin/card-events.json
 bin/jpl refine-http "$d/contract.json" "$d/trace.json"
 ```
 
-[fields.jq](fields.jq) は HTTP の記録を [std:response](../../profiles/response.json) の入力に変換します。共有相手の1件はこうなります。
+管理者にメモを返し忘れた場合も試せます。
 
-```json
-{
-  "operation": "一般利用者がカードを読む",
-  "allowed": true,
-  "present": true,
-  "allowedFields": ["id", "title"],
-  "fields": ["id", "title"]
-}
+```sh
+jq 'map(if .operation == "管理者がカードを読む" then .fields -= ["internal_note"] else . end)' \
+  bin/card-events.json > bin/missing-note.json
+bin/jpl audit std:response --events bin/missing-note.json
+bin/jpl audit examples/field-visibility/fields.json --events bin/missing-note.json
 ```
 
-`allowedFields` はテストで決めた利用者 ID ごとの許可項目、`fields` は実際の JSON 本文のキーです。[出力.閲覧範囲](../../libraries/security/output.jpllib) は許可していないキーが1つでもあれば違反と判定します。`--require` を付けると、どちらかの操作の記録がない場合は「未確認」になります。
-
-管理者にメモを返し忘れても、許可項目の範囲には収まります。そこで `refine-http` で[HTTP 契約](contract.json)とも照合します。管理者には `internal_note` が必須で、共有相手にこのキーがあると `unexpected_key` と表示されます。
+許可した項目しか返していないので、`std:response` は「違反 0」です。`カード.返却項目` では最後の保証が成立せず、「違反 1」と表示されて終了コード 1 が返ります。
 
 ## 2. メモだけを変更して、共有相手に見える内容を比べる
 

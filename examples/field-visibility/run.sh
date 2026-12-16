@@ -6,8 +6,12 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
 check_fields() {
-  jq -f "$d/fields.jq" "$1" |
-    bin/jpl audit std:response --events - --require 管理者がカードを読む --require 一般利用者がカードを読む
+  jq --slurpfile contract "$d/contract.json" -f "$d/fields.jq" "$1" > "$tmp/fields.json"
+  bin/jpl audit std:response --events "$tmp/fields.json" --require 管理者がカードを読む --require 一般利用者がカードを読む
+}
+
+check_card() {
+  bin/jpl audit "$d/fields.json" --events "$tmp/fields.json"
 }
 
 compare_replies() {
@@ -26,12 +30,20 @@ expect_violation() {
 
 echo '1. 利用者ごとに返却項目を検査し、HTTP 契約とも照合する'
 check_fields "$d/trace.json"
+check_card
 bin/jpl refine-http "$d/contract.json" "$d/trace.json"
+
+echo '管理者にメモを返し忘れると、標準の検査は通るがカードのルールに違反する'
+jq 'del(.exchanges[] | select(.request.actor == 10) | .response.body.json.internal_note)' \
+  "$d/trace.json" > "$tmp/missing.json"
+check_fields "$tmp/missing.json"
+expect_violation カード.返却項目 check_card
 
 echo '2. 共有相手の応答に管理用メモを加える'
 jq '(.exchanges[] | select(.request.actor == 11) | .response.body.json).internal_note = "確認中"' \
   "$d/trace.json" > "$tmp/extra.json"
 expect_violation 出力.閲覧範囲 check_fields "$tmp/extra.json"
+expect_violation カード.返却項目 check_card
 status=0
 bin/jpl refine-http "$d/contract.json" "$tmp/extra.json" > "$tmp/result" || status=$?
 cat "$tmp/result"
@@ -53,6 +65,7 @@ for stage in before after; do
       | (.exchanges[] | select(.request.actor == 11) | .response.body.json.title) += $note' \
     "$input" > "$tmp/$stage-leak.json"
   check_fields "$tmp/$stage-leak.json"
+  check_card
   bin/jpl refine-http "$d/contract.json" "$tmp/$stage-leak.json"
 done
 expect_violation Web.機密情報 compare_replies "$tmp/before-leak.json" "$tmp/after-leak.json"

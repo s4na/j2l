@@ -14,7 +14,7 @@ bin/jpl audit std:response --events examples/profiles/response.json --require �
 - [標準の検査計画 `std:response`](../profiles/response.json) は、記録の `allowedFields` を許可項目、`fields` を実際の返却項目として[ライブラリの `出力.閲覧範囲`](../libraries/security/output.jpllib) に渡します。
 - `--require` で、テストに必要な操作を指定します。一覧の `fields` にだけ `"memo"` を加えると「違反」、詳細の記録を丸ごと除くと「未確認」になります。
 
-自分のアプリで試すときは、テストで期待する許可項目と、応答から取り出した項目を別々に記録し、`--events` のパスを差し替えます。再送や一括更新には[ほかの標準の検査計画](../profiles/README.md)を使えます。
+自分のアプリで試すときは、テストで期待する許可項目と、応答から取り出した項目を別々に記録し、`--events` のパスを差し替えます。再送や一括更新には[ほかの標準の検査計画と入力例](profiles/)を使えます。
 
 ## アプリの項目名やルールに合わせる
 
@@ -33,4 +33,4 @@ bin/jpl audit examples/framework/model.json
 |---|---|
 | `bin/jpl check examples/チケット購入.jpl` | [日本語の仕様](チケット購入.jpl)に入力、前提、購入後の計算、保証を書く |
 | `bin/jpl check systems/投稿の公開範囲.jpl` | [状態モデル](../systems/投稿の公開範囲.jpl)に共有や解除の操作を書く |
-| `bash examples/field-visibility/run.sh` | [管理用メモ](field-visibility/)で HTTP の記録を jq で変換し、`std:response` と `std:privacy` で返却項目と内容を調べる |
+| `bash examples/field-visibility/run.sh` | [管理用メモ](field-visibility/)で [カード.jpllib](field-visibility/カード.jpllib) に必須項目を書き、標準の検査計画と結果を比べる |
