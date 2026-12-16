@@ -24,6 +24,7 @@ sequenceDiagram
     actor User as 仕様を書く人
     participant CLI as jpl
     participant Engine as Lean 共通エンジン
+    participant Q as Quint
     participant Test as 各言語のテスト
     participant App as 対象アプリ
     User->>CLI: .jpl を作成して fmt と lint
@@ -35,6 +36,12 @@ sequenceDiagram
         Engine-->>User: 入力や操作列、未確認の理由を表示
         User->>User: 前提と保証を見直す
     else 検証に成功
+        opt システムを別の検査器でも調べる
+            User->>CLI: verify で検査器を選択
+            CLI->>Engine: 同じ入力を再検証し Quint に変換
+            CLI->>Q: 生成したモデルを検査
+            Q-->>User: 検査器ごとの結果を CLI で表示
+        end
         User->>Test: make test またはデモの npm test
         Test->>CLI: cases または explore
         CLI->>Engine: 対象の仕様を再検証
@@ -77,6 +84,11 @@ flowchart TB
         Spec --> Cases["cases ・ 入力と期待値"]
         Graph --> Paths["explore ・ 操作列と期待状態"]
     end
+    Machine --> Export["Quint.lean ・ .qnt の生成"]
+    Export --> Quint["Quint CLI"]
+    Quint --> TLC["TLC ・ 到達状態の列挙"]
+    Quint --> Apalache["Apalache ・ 有界検査"]
+    Quint --> Veil["Veil ・ Lean でモデル検査"]
     Cases --> Go["adapters/goimpl"]
     Cases --> TS["adapters/typescript"]
     Go --> Func["実際の Go / TS 関数"]
@@ -96,6 +108,31 @@ flowchart TB
 | 単独の仕様の証明、具体例 | [Verifier](Japanese2Lean/Verifier.lean)、[Cases](Japanese2Lean/Cases.lean) |
 | 状態遷移と帰納法、反例と活性 | [Machine](Japanese2Lean/Machine.lean)、[Explore](Japanese2Lean/Explore.lean) |
 | 実装との照合 | [Go](adapters/goimpl)、[TypeScript](adapters/typescript)、[SQLite](tests/demoapp/main_test.go)、[ブラウザ](tests/demoapp/e2e.test.ts) |
+
+## Lean と Quint で同じモデルを検証する
+
+`システム` で始まる仕様には、通常の `check` に加えて Quint を使えます。例えば、購入確定時の減算と取り消し時の在庫維持を [販売モデル](systems/販売.jpl) 一つに書き、異なる検証手法で調べられます。
+
+```sh
+make build
+(cd adapters/quint && npm ci --ignore-scripts)
+bash adapters/quint/setup.sh
+bin/jpl verify systems/販売.jpl tlc
+bin/jpl verify systems/再試行.jpl veil
+bin/jpl verify systems/販売.jpl all
+```
+
+GitHub Actions と同じ環境で試すには Node.js 24、npm、JDK 21、Git、elan を使います。TLC と Apalache の初回セットアップには Bash、curl、shasum、tar が必要です。Veil は初回に専用の Lean と依存パッケージを取得してビルドします。通常の `check` には Quint も Java も必要ありません。
+
+| コマンド | 何を確認するか |
+|---|---|
+| `check` | 既存の到達状態探索と Lean の帰納的証明 |
+| `verify ファイル tlc` | `check` の後で TLC により到達状態と遷移を列挙し、時間に関する条件も検査 |
+| `verify ファイル apalache` | `check` の後で Apalache により最大 10 ステップまでの不変条件と事後条件を記号的に検査 |
+| `verify ファイル veil` | `check` の後で Quint 公式の Lean 連携を使い、Veil のモデル検査器で安全性と時間に関する条件を検査 |
+| `verify ファイル all` | `check`、TLC、Apalache、Veil の順に実行。最後の引数を省略した場合も同じ |
+
+検証に失敗した時点で停止します。終了コードは成功が 0、反例・未証明などが 1、構文エラーやツールの実行失敗が 2 です。既存の `check` が探索上限に達した場合も `verify` は止まります。Quint 側だけで調査するには `bin/jpl quint systems/販売.jpl > jpl.qnt` でモデルを書き出せます。[変換規則と反例テスト](adapters/quint/README.md) も参照してください。
 
 ## 複数の操作にまたがる保証
 
