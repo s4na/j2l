@@ -11,7 +11,10 @@ trap 'exit 143' TERM
 tmp=$(cd "$tmp" && pwd -P)
 
 cd "$root"
-"$root/bin/jpl" check tests/fizzy/cards.jpl
+for model in cards contents edit sharing; do
+  "$root/bin/jpl" check "tests/fizzy/$model.jpl"
+done
+"$root/bin/jpl" induct tests/fizzy/history.jpl
 "$root/bin/jpl" explore tests/fizzy/cards.jpl > "$tmp/traces.json"
 test -s "$tmp/traces.json"
 
@@ -70,6 +73,5 @@ environment+=(BUNDLE_LOCAL__RAILS="$tmp/rails")
 isolated bundle install --jobs 4 --retry 3
 
 isolated bundle exec bin/rails db:test:prepare
-isolated JPL_BIN="$root/bin/jpl" JPL_TRACES="$tmp/traces.json" \
-  bundle exec bin/rails test "$root/tests/fizzy/contracts_test.rb" | tee "$tmp/result"
-grep -Eq '^3 runs, [1-9][0-9]* assertions, 0 failures, 0 errors, 0 skips' "$tmp/result"
+isolated JPL_BIN="$root/bin/jpl" JPL_TRACES="$tmp/traces.json" JPL_SCRATCH="$tmp" JPL_REVISION="$revision" \
+  ruby "$root/tests/fizzy/mutations.rb"

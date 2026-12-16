@@ -3,14 +3,21 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths:
+    paths: &fizzy_paths
       - .github/workflows/fizzy.yml
       - tests/fizzy/**
+      - Japanese2Lean/**
+      - Main.lean
+      - lean-toolchain
+      - cmd/jpl/**
+      - internal/strictjson/**
       - adapters/inventory/**
       - framework/**
       - kernel/**
       - libraries/**
       - profiles/**
+  pull_request:
+    paths: *fizzy_paths
 permissions:
   contents: read
 jobs:
@@ -41,7 +48,7 @@ jobs:
           auto-config: 'false'
           build: 'true'
           use-github-cache: 'false'
-      - name: Check inventory and replay the model in an isolated Rails test database
+      - name: Prove model properties and test mutations in an isolated Rails test database
         run: |
           mise exec go@1.25.10 ruby@4.0.9 -- make build
           mise exec go@1.25.10 ruby@4.0.9 -- go test -count=1 ./adapters/inventory
