@@ -20,7 +20,7 @@ func main() {
 }
 
 func usage() int {
-	fmt.Fprintln(os.Stderr, "使い方  jpl (check|html) FILE | jpl lint FILE...")
+	fmt.Fprintln(os.Stderr, "使い方  jpl (check|html) FILE | jpl lint FILE... | jpl fmt [-w|-check] FILE...")
 	return 2
 }
 
@@ -44,7 +44,22 @@ func run(core string, args []string) int {
 		}
 		return 0
 	case "lint":
-		return process(core, args[1:])
+		return process(core, args[1:], "lint")
+	case "fmt":
+		files := args[1:]
+		mode := "stdout"
+		if files[0] == "-check" || files[0] == "-w" {
+			mode, files = files[0], files[1:]
+		}
+		if len(files) == 0 || (mode == "stdout" && len(files) != 1) {
+			return usage()
+		}
+		for _, file := range files {
+			if strings.HasPrefix(file, "-") {
+				return usage()
+			}
+		}
+		return process(core, files, mode)
 	default:
 		return usage()
 	}
@@ -64,7 +79,7 @@ func validate(core, src string) (string, error) {
 	return "", err
 }
 
-func process(core string, paths []string) int {
+func process(core string, paths []string, mode string) int {
 	status := 0
 	for _, path := range paths {
 		data, err := os.ReadFile(path)
@@ -83,6 +98,17 @@ func process(core string, paths []string) int {
 		if msg != "" {
 			fmt.Fprintf(os.Stderr, "%s: %s\n", path, msg)
 			status = max(status, 1)
+			continue
+		}
+		if mode != "lint" {
+			changed, err := output(core, path, src, mode)
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "%s: %v\n", path, err)
+				status = 2
+			}
+			if changed {
+				status = max(status, 1)
+			}
 			continue
 		}
 		for _, issue := range lint(src) {
