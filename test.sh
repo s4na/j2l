@@ -131,4 +131,6 @@ bash tests/trace-replay.sh
 bash tests/engine-soundness.sh
 bash tests/induction.sh
 bash tests/refinement.sh
+lake build Japanese2Lean.AssociationTable
+lake env lean tests/AssociationComparison.lean
 echo 'すべてのテストに成功しました。'
