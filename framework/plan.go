@@ -3,14 +3,12 @@
 package framework
 
 import (
-	"bytes"
-	"encoding/json"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
 
+	"github.com/s4na/japanese2lean/internal/strictjson"
 	"github.com/s4na/japanese2lean/kernel"
 	"github.com/s4na/japanese2lean/libraries"
 )
@@ -30,18 +28,12 @@ type Plan struct {
 	dir        string
 }
 
-func decode(data []byte, out any) error {
-	d := json.NewDecoder(bytes.NewReader(data))
-	d.DisallowUnknownFields()
-	d.UseNumber()
-	if err := d.Decode(out); err != nil {
-		return err
-	}
-	if d.Decode(new(any)) != io.EOF {
-		return fmt.Errorf("JSON の末尾に余分なデータがあります")
-	}
-	return nil
+func validName(name string) bool {
+	return name != "" && name == strings.TrimSpace(name)
 }
+
+func validOperation(name string) bool { return validName(name) && name != "*" }
+
 func (p *Plan) file(name string) string {
 	if filepath.IsAbs(name) {
 		return name
@@ -53,13 +45,36 @@ func Load(file string) (*Plan, error) {
 	if err != nil {
 		return nil, err
 	}
-	p := &Plan{dir: filepath.Dir(file)}
-	if err = decode(data, p); err != nil {
+	return LoadData(data, filepath.Dir(file))
+}
+
+// LoadData loads a plan from memory. Relative imports and the model path are
+// resolved from dir, just as if the plan file had been read from that directory.
+func LoadData(data []byte, dir string) (*Plan, error) {
+	p := &Plan{dir: dir}
+	if err := strictjson.Decode(data, p); err != nil {
 		return nil, err
+	}
+	if p.Model != "" && !validName(p.Model) {
+		return nil, fmt.Errorf("model のパスを確認してください")
+	}
+	for _, group := range [][]string{p.Imports, p.Sources} {
+		for _, name := range group {
+			if !validName(name) {
+				return nil, fmt.Errorf("imports と sources のパスを確認してください")
+			}
+		}
+	}
+	for _, name := range p.Operations {
+		if !validOperation(name) {
+			return nil, fmt.Errorf("operations の操作名を確認してください")
+		}
 	}
 	lib, err := kernel.Load(p.Imports, func(from, path string) (string, string, error) {
 		if from == "" {
-			from = file
+			if !filepath.IsAbs(path) && !strings.HasPrefix(path, "std:") {
+				path = filepath.Join(dir, path)
+			}
 		}
 		return libraries.Read(from, path)
 	})
@@ -81,7 +96,7 @@ func (p *Plan) bind(lib kernel.Library) error {
 	for i := range p.Checks {
 		b := &p.Checks[i]
 		b.contract = lib[b.Property]
-		if b.contract == nil || strings.TrimSpace(b.Operation) == "" {
+		if b.contract == nil || !validName(b.Operation) {
 			return fmt.Errorf("checks[%d] 操作名か性質を確認してください %s", i, b.Property)
 		}
 		if len(b.Args) != len(b.contract.Params) {
@@ -90,16 +105,17 @@ func (p *Plan) bind(lib kernel.Library) error {
 		dynamic := false
 		for _, f := range b.contract.Params {
 			path := b.Args[f.Name]
-			if !strings.HasPrefix(path, "=") {
-				dynamic = true
-			}
-			if path == "" {
-				return fmt.Errorf("%s 引数 %s が必要です", b.Property, f.Name)
-			}
-			if p.Model == "" && strings.HasPrefix(path, "=") {
+			if literal, ok := strings.CutPrefix(path, "="); ok {
 				var value any
-				if decode([]byte(path[1:]), &value) != nil || value == nil {
-					return fmt.Errorf("%s 定数が不正です", b.Property)
+				if p.Model != "" || strictjson.Decode([]byte(literal), &value) != nil || value == nil {
+					return fmt.Errorf("%s 引数 %s の定数が不正です", b.Property, f.Name)
+				}
+				continue
+			}
+			dynamic = true
+			for _, part := range strings.Split(path, ".") {
+				if !validName(part) {
+					return fmt.Errorf("%s 引数 %s の項目名を確認してください", b.Property, f.Name)
 				}
 			}
 		}

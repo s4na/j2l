@@ -39,7 +39,7 @@ func (p *Plan) Guard() (*Guard, error) {
 }
 func (g *Guard) Validate(row Observation) error {
 	op, _ := row["operation"].(string)
-	if op == "" || op == "*" {
+	if !validOperation(op) {
 		return fmt.Errorf("操作名が必要です")
 	}
 	matched := false

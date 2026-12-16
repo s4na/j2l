@@ -3,12 +3,12 @@
 package terraform
 
 import (
-	"bytes"
-	"encoding/json"
 	"fmt"
-	"io"
 	"regexp"
 	"slices"
+	"strings"
+
+	"github.com/s4na/japanese2lean/internal/strictjson"
 )
 
 func mask(value, unknown any) any {
@@ -42,27 +42,26 @@ var version = regexp.MustCompile(`^1\.[0-9]+$`)
 func Read(data []byte) ([]map[string]any, error) {
 	var p struct {
 		Format   string `json:"format_version"`
-		Complete *bool
-		Errored  bool
+		Complete *bool  `json:"complete"`
+		Errored  bool   `json:"errored"`
 		Changes  []struct {
-			Address string
-			Type    string
+			Address string `json:"address"`
+			Type    string `json:"type"`
 			Change  struct {
-				Actions       []string
-				Before, After any
-				Unknown       any `json:"after_unknown"`
-			}
+				Actions []string `json:"actions"`
+				Before  any      `json:"before"`
+				After   any      `json:"after"`
+				Unknown any      `json:"after_unknown"`
+			} `json:"change"`
 		} `json:"resource_changes"`
 	}
-	d := json.NewDecoder(bytes.NewReader(data))
-	d.UseNumber()
-	if d.Decode(&p) != nil || d.Decode(new(any)) != io.EOF || !version.MatchString(p.Format) || p.Errored || p.Complete != nil && !*p.Complete || p.Changes == nil {
+	if strictjson.Project(data, &p) != nil || !version.MatchString(p.Format) || p.Errored || p.Complete != nil && !*p.Complete || p.Changes == nil {
 		return nil, fmt.Errorf("不完全または未対応の Terraform plan JSON です")
 	}
 	var rows []map[string]any
 	for i, r := range p.Changes {
 		a := r.Change.Actions
-		if len(a) == 0 || r.Address == "" || r.Type == "" {
+		if len(a) == 0 || r.Address == "" || r.Type == "" || strings.TrimSpace(r.Address) != r.Address || strings.TrimSpace(r.Type) != r.Type {
 			return nil, fmt.Errorf("%d件目の変更情報が不足しています", i+1)
 		}
 		if len(a) > 1 && !slices.Equal(a, []string{"create", "delete"}) && !slices.Equal(a, []string{"delete", "create"}) {

@@ -19,3 +19,26 @@ func TestPlan(t *testing.T) {
 		}
 	}
 }
+
+func TestPlanProjection(t *testing.T) {
+	const src = `{
+ "format_version":"1.2","terraform_version":"1.9.0","complete":true,
+ "resource_changes":[{"type":"demo","address":"demo.a","mode":"managed",
+ "change":{"actions":["create"],"before":null,"after":{"items":[{"value":2,"Value":3}]},"after_unknown":{}}}]
+ }`
+	if rows, err := Read([]byte(src)); err != nil || len(rows) != 1 {
+		t.Fatal(rows, err)
+	}
+	for _, change := range [][2]string{
+		{`"complete":true`, `"complete":false,"complete":true`},
+		{`"complete":true`, `"complete":false,"Complete":true`},
+		{`"complete":true`, `"complete":null`},
+		{`"value":2`, `"value":3,"value":2`},
+		{`"demo.a"`, `" "`},
+		{`"demo.a"`, "\"\xff\""},
+	} {
+		if _, err := Read([]byte(strings.Replace(src, change[0], change[1], 1))); err == nil {
+			t.Errorf("accepted %q", change)
+		}
+	}
+}

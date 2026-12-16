@@ -5,6 +5,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/s4na/japanese2lean/internal/strictjson"
 	"github.com/s4na/japanese2lean/kernel"
 )
 
@@ -47,11 +48,11 @@ type Observation map[string]any
 
 func Observations(data []byte) ([]Observation, error) {
 	var rows []Observation
-	if err := decode(data, &rows); err != nil {
+	if err := strictjson.Decode(data, &rows); err != nil {
 		return nil, err
 	}
 	for i, row := range rows {
-		if name, _ := row["operation"].(string); strings.TrimSpace(name) == "" {
+		if name, _ := row["operation"].(string); !validOperation(name) {
 			return nil, fmt.Errorf("%d件目に operation が必要です", i+1)
 		}
 	}
@@ -61,7 +62,7 @@ func Observations(data []byte) ([]Observation, error) {
 func lookup(row Observation, path string) any {
 	var v any
 	if s, ok := strings.CutPrefix(path, "="); ok {
-		if decode([]byte(s), &v) != nil {
+		if strictjson.Decode([]byte(s), &v) != nil {
 			return nil
 		}
 		return v
@@ -90,7 +91,7 @@ func (p *Plan) Audit(rows []Observation, inventory []string, plan bool) (Report,
 		found[op] = true
 	}
 	for _, op := range append(append([]string{}, p.Operations...), inventory...) {
-		if op == "" || op == "*" {
+		if !validOperation(op) {
 			return r, fmt.Errorf("操作名を確認してください")
 		}
 		names[op] = true
@@ -98,7 +99,7 @@ func (p *Plan) Audit(rows []Observation, inventory []string, plan bool) (Report,
 	byName := map[string][]int{}
 	for i, row := range rows {
 		op, _ := row["operation"].(string)
-		if op == "" || op == "*" {
+		if !validOperation(op) {
 			return r, fmt.Errorf("操作名が不正です")
 		}
 		names[op] = true
