@@ -1,0 +1,7 @@
+{
+  "format_version":"1.2",
+  "complete":true,
+  "resource_changes":[
+    {"address":"demo_storage.files","type":"demo_storage","change":{"actions":["create"],"before":null,"after":{"capacity":50,"used":12,"reserved":8,"free":30},"after_unknown":{"id":true}}}
+  ]
+}

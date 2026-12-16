@@ -1,0 +1,8 @@
+{
+  "imports":["std:infrastructure/cloud"],
+  "checks":[
+    {"operation":"*","property":"基盤.削除保護","args":{"保護対象":"=true","削除":"deleted"}},
+    {"operation":"aws_s3_bucket.archive","property":"クラウド.AWSの環境タグ","args":{"タグ":"after.tags","環境":"=\"test\""}},
+    {"operation":"cloudflare_dns_record.site","property":"クラウド.CloudflareのDNS更新","args":{"下限":"=60","TTL":"after.ttl","上限":"=600"}}
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "imports":["std:stdlib/base"],
+  "sources":["../../tests/demo-go-app/privacy/post-view.js"],
+  "checks":[
+    {"operation":"../../tests/demo-go-app/privacy/post-view.js#postView","property":"基本.観測の一致","args":{"変更前":"expected","変更後":"displayed"}}
+  ]
+}

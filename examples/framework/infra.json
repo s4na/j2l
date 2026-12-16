@@ -1,0 +1,7 @@
+{
+  "imports":["std:infrastructure/resources"],
+  "checks":[
+    {"operation":"*","property":"基盤.削除保護","args":{"保護対象":"=true","削除":"deleted"}},
+    {"operation":"demo_storage.files","property":"基盤.容量","args":{"上限":"after.capacity","使用中":"after.used","予約済み":"after.reserved","空き":"after.free"}}
+  ]
+}

@@ -1,0 +1,5 @@
+[
+  {"operation":"編集","user":{"id":"a","authenticated":true},"owner":true,"delegated":false,"tenant":"x","memberships":[{"利用者":"a","組織":"x"}],"session":{"start":1,"end":10,"revoked":false},"now":9,"allowed":true},
+  {"operation":"編集","user":{"id":"b","authenticated":true},"owner":false,"delegated":false,"tenant":"x","memberships":[{"利用者":"b","組織":"y"}],"session":{"start":1,"end":10,"revoked":false},"now":10,"allowed":false},
+  {"operation":"ログアウト","session":{"state":"失効"},"allowed":false}
+]

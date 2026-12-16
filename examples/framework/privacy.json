@@ -1,0 +1,7 @@
+{
+  "imports":["std:web/access"],
+  "operations":["Goの投稿","Railsの投稿"],
+  "checks":[
+    {"operation":"*","property":"Web.機密情報","args":{"変更前":"before","変更後":"after"}}
+  ]
+}

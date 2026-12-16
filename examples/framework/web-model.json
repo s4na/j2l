@@ -1,0 +1,7 @@
+{
+  "imports":["std:web/access"],
+  "model":"セッション.jpl",
+  "checks":[
+    {"operation":"不変","property":"Web.認証","args":{"認証済み":"認証済み","許可":"編集許可"}}
+  ]
+}

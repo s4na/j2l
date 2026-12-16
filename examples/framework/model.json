@@ -1,0 +1,10 @@
+{
+  "imports": ["販売.jpllib", "std:database/transaction"],
+  "model": "../../systems/販売.jpl",
+  "checks": [
+    {"operation":"不変","property":"観察会.残席","args":{"販売済み":"販売済","在庫":"在庫"}},
+    {"operation":"購入","property":"観察会.購入","args":{"購入前":"変更前.在庫","購入後":"在庫"}},
+    {"operation":"購入（取消）","property":"DB.ロールバック","args":{"変更前":"変更前.在庫","変更後":"在庫"}},
+    {"operation":"キャンセル（取消）","property":"DB.ロールバック","args":{"変更前":"変更前.販売済","変更後":"販売済"}}
+  ]
+}

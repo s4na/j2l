@@ -20,15 +20,22 @@ func main() {
 }
 
 func usage() int {
-	fmt.Fprintln(os.Stderr, "使い方  jpl (check|html|explore|quint) FILE | jpl verify FILE [tlc|apalache|veil|all] | jpl cases FILE ACTION [INT...] | jpl lint FILE... | jpl fmt [-w|-check] FILE...")
+	fmt.Fprintln(os.Stderr, "使い方  jpl (check|html|explore|quint) FILE | jpl verify FILE [tlc|apalache|veil|all] | jpl cases FILE ACTION [INT...] | jpl libraries [FILE...] | jpl inventory PATH... | jpl expand PLAN | jpl audit PLAN [--events FILE | --terraform FILE] [--json] | jpl lint FILE... | jpl fmt [-w|-check] FILE...")
 	return 2
 }
 
 func run(core string, args []string) int {
+	if len(args) > 0 && args[0] == "libraries" {
+		return catalog(args[1:])
+	}
 	if len(args) < 2 {
 		return usage()
 	}
 	switch args[0] {
+	case "audit", "expand":
+		return audit(core, args)
+	case "inventory":
+		return inventoryCLI(core, args[1:])
 	case "verify":
 		return verify(core, args[1:])
 	case "check", "html", "cases", "explore", "quint":
@@ -91,6 +98,10 @@ func process(core string, paths []string, mode string) int {
 			continue
 		}
 		src := string(data)
+		if filepath.Ext(path) == ".jpllib" {
+			status = max(status, libraryFile(path, src, mode))
+			continue
+		}
 		msg, err := validate(core, src)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "%s: %v\n", path, err)

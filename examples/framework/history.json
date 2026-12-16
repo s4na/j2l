@@ -1,0 +1,7 @@
+{
+  "imports":["std:web/access","std:commerce/sales"],
+  "checks":[
+    {"operation":"セッションの照合","property":"Web.利用履歴","args":{"発行":"issued","失効":"revoked","操作":"requests"}},
+    {"operation":"決済の照合","property":"販売.返金履歴","args":{"入金":"payments","返金":"refunds"}}
+  ]
+}

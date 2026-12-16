@@ -1,0 +1,10 @@
+{
+  "imports": ["std:web/access"],
+  "operations":["編集","ログアウト"],
+  "checks":[
+    {"operation":"編集","property":"Web.保護対象の操作","args":{"認証済み":"user.authenticated","本人":"owner","委任済み":"delegated","許可":"allowed"}},
+    {"operation":"編集","property":"Web.セッション","args":{"発行時刻":"session.start","期限":"session.end","現在":"now","失効済み":"session.revoked","許可":"allowed"}},
+    {"operation":"編集","property":"Web.組織の分離","args":{"人":"user.id","組織":"tenant","所属一覧":"memberships","許可":"allowed"}},
+    {"operation":"ログアウト","property":"Web.ログアウト","args":{"現在の状態":"session.state","許可":"allowed"}}
+  ]
+}

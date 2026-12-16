@@ -1,0 +1,8 @@
+{
+  "format_version":"1.2",
+  "complete":true,
+  "resource_changes":[
+    {"address":"aws_s3_bucket.archive","type":"aws_s3_bucket","change":{"actions":["update"],"after":{"tags":{"Environment":"test"}}}},
+    {"address":"cloudflare_dns_record.site","type":"cloudflare_dns_record","change":{"actions":["update"],"after":{"ttl":300}}}
+  ]
+}

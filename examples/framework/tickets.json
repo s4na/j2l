@@ -1,0 +1,7 @@
+{
+  "imports":["販売.jpllib"],
+  "operations":["注文の保存状態"],
+  "checks":[
+    {"operation":"注文の保存状態","property":"観察会.残席","args":{"販売済み":"orders.sold","在庫":"inventory.stock"}}
+  ]
+}
