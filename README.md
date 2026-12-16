@@ -357,6 +357,14 @@ Go の CLI は同じディレクトリの Lean 製の `jpl-core` を呼び出し
 
 内部の条件式の評価と論理的な意味の対応は [Lean で証明](Japanese2Lean/Semantics.lean)しています。[共通エンジンと Go・TypeScript・Ruby の連携計画](docs/roadmap.md) に、今後の検証範囲と実装を照合する手順をまとめています。
 
+## 日本語の仕様を推敲するスキル
+
+[同梱スキルの使い方](.agents/skills/jpl-japanese-writing/README.md)を参照してください。
+
 ## ライセンス
 
-[MIT License](LICENSE)
+japanese2lean 本体には、[MIT License](LICENSE)（Copyright © 2026 s4na）が適用されます。
+
+**同梱のスキル `jpl-japanese-writing`（`.agents/skills/jpl-japanese-writing/` 以下）は、本体の MIT License の適用対象外です。**
+
+スキルの作成にあたり、[freee Developers Hub の記事「製品マニュアルの書き方をAIに教えたら、読みやすい文章を書くようになった話」](https://developers.freee.co.jp/entry/freee-qa-advent-calendar2026-day9)を参考にしました。この記事も本体の MIT License の適用対象外です。

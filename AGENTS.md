@@ -1,6 +1,6 @@
 # japanese2lean の作業方針
 
-japanese2lean は MIT ライセンスで公開している OSS です。初めてリポジトリを訪れた人が、公開情報だけで変更の意図を理解し、手元で動作を確認できるようにしてください。
+japanese2lean 本体は MIT ライセンスで公開している OSS です。同梱の [jpl-japanese-writing](.agents/skills/jpl-japanese-writing/README.md#ライセンス) はこのライセンスの対象外です。初めてリポジトリを訪れた人が、公開情報だけで変更の意図を理解し、手元で動作を確認できるようにしてください。
 
 ## 公開する内容
 
