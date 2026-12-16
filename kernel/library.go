@@ -317,7 +317,7 @@ func (c *compiler) expand(d *definition, args []*node, out *Contract) *node {
 	hasGuarantee := false
 	for _, line := range d.body {
 		c.loc = line.location
-		expr, err := parser.ParseExpr(line.text)
+		expr, err := parser.ParseExpr(expandImplications(line.text, c.loc))
 		if err != nil {
 			fail("%s 式を確認してください %v", c.loc, err)
 		}

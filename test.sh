@@ -78,6 +78,17 @@ cat > "$dir/logic" <<'SPEC'
   許可 = 1 ならば 管理者 または 編集者
 SPEC
 expect 0 "$dir/logic" 証明済み
+sed 's/ ならば /ならば、/g' "$dir/logic" > "$dir/implication"
+expect 0 "$dir/implication" 証明済み
+sed 's/管理者ならば、許可 = 1/管理者ならば、許可 = 0/' "$dir/implication" > "$dir/reversed"
+expect 1 "$dir/reversed" 反例あり
+sed 's/管理者ならば、/管理者ならば、所有者ならば、/' "$dir/implication" > "$dir/chained"
+expect 2 "$dir/chained" 'ならば'
+# Existing names containing the punctuation still denote a single input.
+sed 's/管理者/管理者ならば、本人/g' "$dir/logic" > "$dir/name-with-comma"
+expect 0 "$dir/name-with-comma" 証明済み
+sed 's/ ならば /ならば、/g' systems/投稿の公開範囲.jpl > "$dir/visibility"
+expect 0 "$dir/visibility" '8状態 28遷移'
 sed 's/^操作/前提\
   管理者\
   否定 管理者\
