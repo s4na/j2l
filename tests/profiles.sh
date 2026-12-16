@@ -47,3 +47,26 @@ expect_failure 1 std:text --events - <<'JSON'
 [{"operation":"表示","expected":"note","displayed":"private-value","children":0}]
 JSON
 if grep -Fq 'private-value' "$tmp/report"; then exit 1; fi
+
+bin/jpl audit std:security --events examples/profiles/security.json
+# A consistent but unregistered statement must fail even when both samples match.
+sed 's/"shape":"order-by-id"/"shape":"different"/g' examples/profiles/security.json > "$tmp/changed"
+expect_failure 1 std:security --events "$tmp/changed"
+jq -e '.counts["違反"] == 2 and .counts["未確認"] == null' "$tmp/report"
+jq 'map(select(.operation != "応答"))' examples/profiles/security.json > "$tmp/missing"
+expect_failure 1 std:security --events "$tmp/missing"
+jq -e '.results | any(.operation == "応答" and .status == "未確認")' "$tmp/report"
+
+# A missing comparison must not hide a separate violation in the same audit.
+jq 'map(select(.sample != "B")) | (.[] | select(.operation == "応答")).authenticated = false' examples/profiles/security.json > "$tmp/mixed"
+expect_failure 1 std:security --events "$tmp/mixed"
+jq -e '
+  .counts["違反"] == 1 and .counts["未確認"] == 1 and
+  any(.results[]; .property == "SQL.文の一致" and .status == "未確認" and .row == 1) and
+  any(.results[]; .property == "Web.保護対象の操作" and .status == "違反" and .row == 2)
+' "$tmp/report"
+
+bin/jpl audit std:rails --events examples/profiles/rails.json
+jq 'map(select(.operation == "更新"))' examples/profiles/rails.json > "$tmp/update-only"
+expect_failure 1 std:rails --events "$tmp/update-only"
+jq -e '.counts["違反"] == null and any(.results[]; .operation == "一覧" and .status == "未確認")' "$tmp/report"

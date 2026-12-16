@@ -69,3 +69,12 @@ for change in 's/"test"/"other"/' 's/"ttl":300/"ttl":601/' 's/"update"/"create",
   sed "$change" "$dir/cloud-plan.json" > "$tmp/cloud"
   reject 違反 "$dir/cloud.json" --terraform "$tmp/cloud"
 done
+
+# The same concept checks observations and constrains the independent sales model.
+bin/jpl audit "$dir/予約.jpllib" --events "$dir/reservations.json"
+bin/jpl audit "$dir/reservation-model.json"
+sed 's/販売枚数 + 残席数 == 定員/販売枚数 + 残席数 < 定員/' "$dir/予約.jpllib" > "$tmp/予約.jpllib"
+cp systems/販売.jpl "$tmp/販売.jpl"
+jq '.model = "販売.jpl"' "$dir/reservation-model.json" > "$tmp/model.json"
+reject 反例あり "$tmp/model.json"
+reject 違反 "$tmp/予約.jpllib" --events "$dir/reservations.json"

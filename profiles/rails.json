@@ -1,0 +1,33 @@
+{
+  "imports": ["std:rails/records"],
+  "checks": [
+    {
+      "operation": "更新",
+      "property": "Rails.更新項目",
+      "args": {
+        "更新できる項目":"allowedFields", "受け付けた項目":"permittedFields", "変更した項目":"changedFields"
+      }
+    },
+    {
+      "operation": "更新",
+      "property": "Rails.保存結果",
+      "args": {
+        "保存に成功":"saved", "成功応答":"successResponse", "保存後の値が有効":"validAfter",
+        "変更した項目":"changedFields"
+      }
+    },
+    {
+      "operation": "一覧",
+      "property": "Rails.一覧の公開範囲",
+      "args": {
+        "閲覧できるID":"allowedIds", "返したID":"returnedIds",
+        "閲覧できる項目":"allowedFields", "返した項目":"fields"
+      }
+    },
+    {
+      "operation": "一覧",
+      "property": "Rails.一覧のSQL回数",
+      "args": {"実行回数":"queries", "上限回数":"maxQueries"}
+    }
+  ]
+}

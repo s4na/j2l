@@ -22,6 +22,8 @@ bin/jpl libraries std:web/access
 | [std:security/sql](security/sql.jpllib) | `SQL.文の一致` | 入力例を変えても SQL 文の識別子と引数の数が変わらない |
 | [std:security/output](security/output.jpllib) | `出力.閲覧範囲` | 読めない対象や項目を返していない |
 | [std:security/write](security/write.jpllib) | `書込.更新範囲` | 許可していない項目が追加・変更・削除されていない |
+| [std:rails/records](rails/records.jpllib) | `Rails.更新項目` と `Rails.保存結果` | 入力と保存先の変更が許可した項目に収まり、保存結果が応答と一致する |
+| [std:rails/records](rails/records.jpllib) | `Rails.一覧の公開範囲` と `Rails.一覧のSQL回数` | 返した行と項目が閲覧範囲に収まり、SQL の実行回数が指定した上限を超えない |
 | [std:concurrency/updates](concurrency/updates.jpllib) | `並行.追加の整合性` | 並行して受理した要求の ID と新たに保存した ID が重複なく一致する |
 | [std:database/transaction](database/transaction.jpllib) | `DB.一括更新` | 成功時は期待した値が残り、失敗時は変更前の値が残る。3つの写像がすべて空なら違反 |
 | [std:database/transaction](database/transaction.jpllib) | `DB.更新記録` と `DB.更新の連続性` | 各回の保存結果を調べ、連番と前後の状態がつながることを確かめる |

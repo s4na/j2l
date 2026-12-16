@@ -41,6 +41,42 @@ bin/jpl audit examples/framework/history.json --events examples/framework/histor
 
 販売や返金の条件は [sales.jpllib](../examples/framework/sales.jpllib)、環境タグや TTL の条件は [cloud.jpllib](../examples/framework/cloud.jpllib) にあります。どちらもアプリが明示的に読み込む例です。
 
+### 概念と制約を書く
+
+[予約の例](../examples/framework/予約.jpllib)では、チケットの残席数に加えて、注文を取り消せる人も定義します。
+
+```text
+ライブラリ 予約
+識別子 会員ID
+
+概念 注文の取り消し
+  属性 購入者 会員ID
+  属性 操作者 会員ID
+  属性 取り消しを許可 真偽値
+  制約 取り消しを許可ならば、操作者 == 購入者
+```
+
+「取り消しを許可したなら、操作者は購入者本人」という条件です。取り消し期限を過ぎた本人の要求を拒否しても、この制約には違反しません。
+
+`Aならば、B` では、読点の前に条件、後にそのとき満たすべき内容を書きます。両方とも真偽値です。条件が真で、後ろの式が偽のときだけ違反になります。
+
+`.jpllib` では、`A || Bならば、C && D` は `(A || B)ならば、(C && D)` と同じ意味です。条件を重ねる場合は `Aならば、(Bならば、C)` のように括弧で範囲を示します。従来の `ならば(A, B)` も使えます。
+
+- `概念` ごとに `属性 名前 型` を1行ずつ書きます。属性名に `operation` は使えません。
+- 属性の後に `制約` または `適用` を1つ以上書きます。`制約` は真偽値の式で、すべて満たす必要があります。`適用` ではほかの性質や概念を呼び出せます。属性の宣言順に値を渡します。
+- `jpl audit FILE.jpllib --events FILE.json` では、記録の `operation` を概念名、ほかのキーを属性名に合わせます。指定したファイルで宣言したすべての概念が対象です。読み込んだファイルの概念や補助用の性質に、別の記録は不要です。
+- 条件に反する記録は「違反」、概念の記録がない場合、属性の欠落・型違い、未定義の操作は「未確認」です。どちらも終了コードは 1 です。定義の誤りや概念がないファイルは終了コード 2 です。
+
+記録と属性の名前が違う場合や、一部だけを調べる場合は、[検査計画](#アプリの項目を対応付ける)の `property` に `予約.注文の取り消し` のように指定します。Go からは `framework.LoadConcepts` で記録用の計画を読み込めます。
+
+```sh
+bin/jpl audit examples/framework/予約.jpllib --events examples/framework/reservations.json
+bin/jpl expand examples/framework/reservation-model.json
+bin/jpl audit examples/framework/reservation-model.json
+```
+
+[モデル用の計画](../examples/framework/reservation-model.json)では、定員を3枚とする性質から `予約.チケット` を呼び出します。制約は証明する条件に追加されます。会員IDを比較する取り消しの条件は実行記録で照合し、このモデルの証明には含めません。
+
 ### 自分の性質を書く
 
 次は [観察会の例](../examples/framework/販売.jpllib) の抜粋です。定員は3人で、販売済みの人数と残席の合計が定員に一致することを調べます。

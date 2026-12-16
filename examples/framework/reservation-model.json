@@ -1,0 +1,7 @@
+{
+  "imports": ["予約.jpllib"],
+  "model": "../../systems/販売.jpl",
+  "checks": [
+    {"operation":"不変","property":"予約.定員3枚の販売","args":{"販売枚数":"販売済","残席数":"在庫"}}
+  ]
+}

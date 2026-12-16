@@ -35,6 +35,8 @@ JSON
 | [std:response](response.json)・[入力例](../examples/profiles/response.json) | `present` が真なら `allowed` も真で、`fields` が `allowedFields` の範囲内。応答に対象が含まれない場合は `fields` が空 |
 | [std:write](write.json)・[入力例](../examples/profiles/write.json) | 文字列の写像 `before` と `after` の間で、追加・削除・変更があった項目はすべて `allowedFields` に含まれる |
 | [std:privacy](privacy.json)・[入力例](../examples/profiles/privacy.json) | 非公開の値だけを変えた2回の実行で、他人から見える結果 `before` と `after` が一致する。文字列や比較用のハッシュを渡す |
+| [std:security](security.json)・[入力例](../examples/profiles/security.json) | SQL の引数化、本人または委任先への応答、テキスト表示をまとめて検査する。下記参照 |
+| [std:rails](rails.json)・[入力例](../examples/profiles/rails.json) | Rails で受け付けた項目、DB の変更、保存の成否、一覧の行と項目、SQL の実行回数を検査する |
 | [std:sql](sql.json)・[入力例](../examples/profiles/sql.json) | 入力例のラベル `sample`、SQL 文の識別子 `shape`、引数の数 `bindings`、調べたい値を引数として渡したかを示す `bound` を使う。下記参照 |
 | [std:text](text.json)・[入力例](../examples/profiles/text.json) | 文字列専用の表示先で、元の文字列 `expected` と DOM の `displayed` が一致し、子要素数 `children` が 0 |
 | [std:atomicity](atomicity.json)・[入力例](../examples/profiles/atomicity.json) | `success` が真なら `after` が `expected` と、偽なら `before` と一致する。3つの状態は整数の写像で、すべて空なら違反 |
@@ -64,6 +66,53 @@ bin/jpl audit std:redelivery --events examples/profiles/redelivery.json
 
 `stream` と `requestId` には前後に空白のない、空でない文字列を使います。`std:retry` では同じ操作の全件で `requestId` を省略できます。1件でも指定したら全件で必要です。
 
+### SQLと応答と画面表示をまとめて調べる
+
+```sh
+bin/jpl audit std:security --events examples/profiles/security.json --json
+```
+
+[入力例](../examples/profiles/security.json)のように、次の3種類の記録を同じ配列に入れます。いずれかを省くと「未確認」になります。検査項目を絞るには `std:sql`、`std:access`、`std:response`、`std:text` などを個別に使います。
+
+| `operation` | 何を確かめるか |
+|---|---|
+| `SQL` | 同じ検索を表す `query` ごとに `std:sql` と同じ比較をする。さらに、毎回の `shape` と `bindings` が、あらかじめ決めた `expectedShape` と `expectedBindings` に一致することを求める |
+| `応答` | 本人か委任先に限定した応答を扱う。`allowed` が真なら `authenticated` が真で、`owner` または `delegated` が真であることを求める。`present`、`allowedFields`、`fields` は `std:response` と同じ条件で調べる |
+| `テキスト表示` | `std:text` と同じ条件で、文字列専用の領域に余計な要素がなく、元の文字列がそのまま表示されることを調べる |
+
+SQL インジェクション対策の確認には、入力値を引数として渡す検索を使います。検索ごとに異なる入力で2件以上記録してください。列名や並び順を切り替える場合は、許可する文ごとに `query` を分けます。入力例の2件とも `shape` だけを同じ別の値に変えると、入力間の比較には合格しますが、登録した文との照合で2件とも違反になります。
+
+期待値は、テスト側でレビュー済みの SQL 文と引数の数から決めます。実際に発行された文から期待値も作ると、意図しない文への変更を検出できません。[Go のテスト](../tests/demo-go-app/sql_bindings_test.go)では、テストに固定した SQL 文の SHA-256 と引数の数を `SQL.登録した文の実行` に渡して、ドライバーで観測した値と照合しています。
+
+`std:security` は渡された記録を検査します。記録自体の正しさ、未記録の検索、セッションの期限、HTML を許可した領域の安全性は確認しません。成功しても、アプリ全体に SQL インジェクションや XSS がないとは断定できません。
+
+次のテストでは、注文 ID を SQL 文に直接書いた場合や、別の ID を引数に渡した場合に、SQLite の検索が成功しても違反が報告されることを確かめます。応答とテキスト表示にはテスト用の記録を使い、委任先への返却やタグを文字として表示する場合は違反にならないことも確認します。
+
+```sh
+go test -count=1 -v -run '^TestSecurity' ./profiles ./tests/demo-go-app
+```
+
+### Railsの更新と一覧を調べる
+
+1件を同期的に更新する操作と、全行で同じ項目を公開する一覧を対象にします。[入力例](../examples/profiles/rails.json)のように `更新` と `一覧` の両方を記録します。どちらかが欠けると「未確認」になります。片方だけ使うときは、[検査計画](rails.json)から必要な `checks` を選びます。
+
+```sh
+bin/jpl audit std:rails --events examples/profiles/rails.json --json
+```
+
+| 操作 | テスト側で決める条件 | 実装から記録する値 |
+|---|---|---|
+| 更新 | `allowedFields` は利用者が更新できる項目名 | `permittedFields` は Strong Parameters を通ったキー、`changedFields` は保存前と `reload` 後で値が変わった項目名 |
+| 更新 | 保存に成功した場合だけ成功応答を返す | `saved` は保存の戻り値、`successResponse` は応答が成功か、`validAfter` は再読込後の `valid?` の結果。保存成功後は値が有効で、失敗後は変更がないことも調べる |
+| 一覧 | `allowedIds` は閲覧できるレコードの ID、`allowedFields` は返してよい項目名 | `returnedIds` は応答内の全行の ID、`fields` は全行の項目名を重複なく集めた配列 |
+| 一覧 | `maxQueries` は一覧の SQL 実行回数の上限 | `queries` は一覧を取得して JSON を返すまでの SQL 実行回数 |
+
+許可範囲はテストの権限表や作成したレコードから決めます。ID はテスト用の空でない文字列にそろえ、本文やメモの値は渡しません。自動更新される `updated_at` などを検査対象から外す場合は、あらかじめ対象の列を決めて差分を取ります。
+
+[Rails のテスト](../tests/demo-rails-app/records_test.rb)では、著者欄に元と同じ値を送っても、本文以外の入力を受け付けると違反になります。一覧は3件を1回の SQL で取得できる例です。ID ごとに取得し直すと4回になり、上限を超えます。回数だけで原因を N+1 と断定することはできません。
+
+この検査で分かるのは記録した入力、保存先、応答の範囲です。ネストした項目を検査するには、入力と許可範囲の両方で同じ形式のパスを記録してください。未実行のコードは検査されません。
+
 ### SQL の引数を確かめる
 
 ```sh
@@ -78,7 +127,9 @@ bin/jpl audit std:sql --events examples/profiles/sql.json --json
 
 ## 検査漏れを CI で見つける
 
-標準の計画は、渡されたすべての操作に適用されます。記録のない操作も検査対象に含めるには、次のいずれかを指定します。
+`operation` に固定の操作名を指定した計画は、`--source` で関数名と直接照合できません。例えば `std:rails` の「更新」「一覧」や `std:security` の「SQL」「応答」「テキスト表示」が該当します。関数ごとに検査する場合は、[独自の計画](#自分のアプリに合わせる)に書き出し、`sources` と各条件の `operation` にパスと対応する関数名を指定してください。
+
+すべての `operation` が `*` の標準の計画は、渡されたすべての操作に適用されます。記録のない操作も検査対象に含めるには、次のいずれかを指定します。
 
 - `--require 操作名` を繰り返すと、必須の操作ごとに記録があるか確認できます。
 - `--source パス` を繰り返すと、[ソースから抽出した関数](../docs/framework.md#検査漏れを調べる)と照合できます。標準の計画で使う場合、`operation` には同じ場所から実行した `bin/jpl inventory パス` の出力を使います。関数の実行と記録の収集はアプリ側で行います。検査条件を共有する関数が入ったファイルを選んでください。

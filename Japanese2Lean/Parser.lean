@@ -88,7 +88,7 @@ private def chain (read : String → Result (Node .boolean)) (sep : String)
   for part in rest do p := join p (← read (trim part))
   return p
 
-private def predicate (s : Spec) (src : String) : Result (Node .boolean) := do
+private def readPredicate (s : Spec) (src : String) : Result (Node .boolean) := do
   let single := fun (part : String) => do
     if part.startsWith "否定 " then
       return Node.neg (← comparison s (trim (part.drop 3).toString))
@@ -98,6 +98,14 @@ private def predicate (s : Spec) (src : String) : Result (Node .boolean) := do
     let (p,q) ← split src " ならば "
     return .implies (← disjunction p) (← disjunction q)
   disjunction src
+
+private def predicate (s : Spec) (src : String) : Result (Node .boolean) :=
+  -- Preserve previously valid names that contain the punctuation itself.
+  match readPredicate s src with
+  | .error msg =>
+    if src.contains "ならば、" then readPredicate s (src.replace "ならば、" " ならば ")
+    else .error msg
+  | .ok p => .ok p
 
 def condition (s : Spec) (n : Nat) (src : String) : Result Condition := do
   return ⟨n, src, ← predicate s src⟩
