@@ -24,21 +24,27 @@ createEffect(() => {
   }));
 });
 
+// Preserve the ID across an ambiguous network failure in this page.
+let pending: { qty: string; id: string } | undefined;
 async function update(qty?: string) {
   if (busy()) return;
   setBusy(true);
   setMessage("");
   try {
+    if (qty && !pending) pending = { qty, id: crypto.randomUUID() };
     const response = qty
-      ? await fetch("/api/orders?qty=" + qty, { method: "POST", headers: { "Content-Type": "application/json" } })
+      ? await fetch("/api/orders?qty=" + qty, { method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": pending!.id } })
       : await fetch("/api/orders");
     if (!response.ok && response.status !== 409) throw Error();
     setSnapshot(await response.json());
+    pending = undefined;
     if (qty) setMessage(response.status === 409 ? "在庫が足りません" : "購入しました");
   } catch {
-    setMessage("処理できませんでした。再読み込みしてください。");
+    setMessage(qty ? "結果を確認できません。同じ注文を再送してください。" : "再読み込みしてください。");
   } finally {
     setBusy(false);
+    quantity.disabled = !!pending || !snapshot();
+    submit.textContent = pending ? "再送する" : "購入する";
   }
 }
 

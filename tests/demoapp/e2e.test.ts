@@ -1,3 +1,4 @@
+import { DatabaseSync } from "node:sqlite";
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
@@ -116,8 +117,13 @@ test("全8履歴 × 4枚数で応答・画面・保存内容・再読み込み�
           for (const n of history.orders) state = await step(page, state, n);
           assert.deepEqual(state, history);
           const next = await step(page, state, qty);
-          if (next.orders.length) {
-            assert.deepEqual(JSON.parse(await readFile(file, "utf8")), next);
+          const db = new DatabaseSync(file, { readOnly: true });
+          try {
+            assert.equal(db.prepare("SELECT stock FROM inventory").get()?.stock, next.stock);
+            const rows = db.prepare("SELECT qty FROM orders WHERE cancelled=0 ORDER BY rowid").all();
+            assert.deepEqual(rows.map(row => row.qty), next.orders);
+          } finally {
+            db.close();
           }
           await page.reload();
           await inspect(page, next);
@@ -175,7 +181,8 @@ test("成功・在庫不足・再購入の後もサーバー再起動で注文�
 
 test("応答だけ正しく保存が一手遅れる実装を再起動で検出する", async () => {
   const source = await readFile("main.go", "utf8");
-  const mutant = source.replace("s.save(next)", "s.save(s.current)");
+  const mutant = source.replace("return next, status, tx.Commit()",
+    "if next.Stock == 0 { return next, status, tx.Rollback() }; return next, status, tx.Commit()");
   assert.notEqual(source, mutant);
   const modified = join(dir, "mutant.go");
   const overlay = join(dir, "overlay.json");
@@ -184,4 +191,26 @@ test("応答だけ正しく保存が一手遅れる実装を再起動で検出�
   await writeFile(overlay, JSON.stringify({ replace: { [resolve("main.go")]: modified } }));
   execFileSync("go", ["build", "-buildvcs=false", "-overlay", overlay, "-o", exe, "."]);
   await assert.rejects(restart(join(dir, "broken"), exe), /再起動後の注文が一致しません/);
+});
+
+test("コミット後に応答を失っても同じ注文IDで再試行できる", async () => {
+  await serve(join(dir, "retry"), async url => {
+    const page = await browser.newPage();
+    try {
+      await page.goto(url);
+      await inspect(page, initial);
+      await page.route("**/api/orders?qty=1", async route => {
+        const response = await route.fetch();
+        assert.equal(response.status(), 201);
+        await route.abort();
+      }, { times: 1 });
+      await page.getByRole("button", { name: "購入する" }).click();
+      await page.getByRole("button", { name: "再送する" }).click();
+      await inspect(page, { stock: 2, orders: [1] });
+      await page.reload();
+      await inspect(page, { stock: 2, orders: [1] });
+    } finally {
+      await page.close();
+    }
+  });
 });
