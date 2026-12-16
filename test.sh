@@ -102,6 +102,9 @@ cmp "$dir/unit" "$dir/original"
 grep -q 異なる単位 "$dir/out"
 $bin lint systems/*.jpl
 $bin fmt -check systems/*.jpl
+expect 0 systems/投稿の公開範囲.jpl '8状態 28遷移'
+sed 's/更新 共有相手が読める = 一般の人が読める/更新 共有相手が読める = 共有相手が読める/' systems/投稿の公開範囲.jpl > "$dir/leak"
+expect 1 "$dir/leak" '初期 → チームに共有 → 共有相手がチームを抜ける'
 expect 0 systems/販売.jpl '4状態 12遷移'
 expect 0 systems/再試行.jpl '全到達状態で確認'
 expect 1 tests/models/race.jpl 'Aが確認 → Bが確認 → Aが確定 → Bが確定'

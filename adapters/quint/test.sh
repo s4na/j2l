@@ -9,6 +9,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
 # Exercise the user-facing path, including Lean and the selected backend.
+bin/jpl verify systems/投稿の公開範囲.jpl "$backend"
 bin/jpl verify systems/販売.jpl "$backend"
 bin/jpl verify systems/再試行.jpl "$backend"
 bin/jpl verify tests/models/operators.jpl "$backend"
@@ -32,6 +33,8 @@ counterexample() {
 }
 
 counterexample tests/models/race.jpl
+sed 's/更新 共有相手が読める = 一般の人が読める/更新 共有相手が読める = 共有相手が読める/' systems/投稿の公開範囲.jpl > "$tmp/leak.jpl"
+counterexample "$tmp/leak.jpl"
 sed 's/ロールバック後 在庫 = 変更前.在庫/ロールバック後 在庫 = 変更前.在庫 + 1/' systems/販売.jpl > "$tmp/bad.jpl"
 counterexample "$tmp/bad.jpl"
 if [ "$backend" != apalache ]; then
