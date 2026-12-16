@@ -6,7 +6,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"io"
 	"reflect"
 	"strings"
 	"unicode/utf8"
@@ -24,13 +23,15 @@ func decode(data []byte, dst any, project bool) error {
 	if !utf8.Valid(data) {
 		return fmt.Errorf("JSON は UTF-8 で指定してください")
 	}
+	// Token does not apply the decoder's nesting limit across calls. Bound
+	// recursion before walking keys, and reject trailing data in the same pass.
+	if !json.Valid(data) {
+		return fmt.Errorf("JSON の構文か入れ子の深さを確認してください")
+	}
 	d := json.NewDecoder(bytes.NewReader(data))
 	d.UseNumber()
 	if err := check(d, reflect.TypeOf(dst).Elem(), project); err != nil {
 		return err
-	}
-	if _, err := d.Token(); err != io.EOF {
-		return fmt.Errorf("JSON の末尾に余分なデータがあります")
 	}
 	d = json.NewDecoder(bytes.NewReader(data))
 	d.UseNumber()

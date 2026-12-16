@@ -13,7 +13,12 @@ import (
 	"github.com/s4na/japanese2lean/libraries"
 )
 
+// ScopeCompare compares each later observation with the first one for the
+// same operation, even when records for different operations are interleaved.
+const ScopeCompare = "compare"
+
 type Binding struct {
+	Scope     string            `json:"scope,omitempty"`
 	Operation string            `json:"operation"`
 	Property  string            `json:"property"`
 	Args      map[string]string `json:"args"`
@@ -102,6 +107,10 @@ func (p *Plan) bind(lib kernel.Library) error {
 		if len(b.Args) != len(b.contract.Params) {
 			return fmt.Errorf("%s 引数の数が違います", b.Property)
 		}
+		if b.Scope != "" && (b.Scope != ScopeCompare || p.Model != "") {
+			return fmt.Errorf("checks[%d] 実行記録の比較にだけ scope に compare を指定できます", i)
+		}
+		first, current := false, false
 		dynamic := false
 		for _, f := range b.contract.Params {
 			path := b.Args[f.Name]
@@ -113,11 +122,24 @@ func (p *Plan) bind(lib kernel.Library) error {
 				continue
 			}
 			dynamic = true
+			if b.Scope == ScopeCompare {
+				switch {
+				case strings.HasPrefix(path, "first."):
+					first = true
+				case strings.HasPrefix(path, "current."):
+					current = true
+				default:
+					return fmt.Errorf("%s 引数 %s には first. か current. が必要です", b.Property, f.Name)
+				}
+			}
 			for _, part := range strings.Split(path, ".") {
 				if !validName(part) {
 					return fmt.Errorf("%s 引数 %s の項目名を確認してください", b.Property, f.Name)
 				}
 			}
+		}
+		if b.Scope == ScopeCompare && (!first || !current) {
+			return fmt.Errorf("%s には first と current の両方が必要です", b.Property)
 		}
 		if !dynamic {
 			return fmt.Errorf("%s に観測する項目が必要です", b.Property)

@@ -143,6 +143,10 @@ func (c *compiler) call(v *ast.CallExpr, env map[string]*node, out *Contract) *n
 		a := args[0]
 		k, t := inner(a.typ)
 		switch name {
+		case "キー一覧":
+			if k == "写像" && len(args) == 1 {
+				return operation(name, "列[文字列]", args...)
+			}
 		case "件数":
 			if k != "" && len(args) == 1 {
 				return operation(name, "整数", args...)

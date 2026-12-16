@@ -13,6 +13,7 @@ type Result struct {
 	Operation string           `json:"operation"`
 	Property  string           `json:"property,omitempty"`
 	Status    string           `json:"status"`
+	Baseline  int              `json:"baseline,omitempty"`
 	Row       int              `json:"row,omitempty"`
 	Reason    string           `json:"reason,omitempty"`
 	Findings  []kernel.Finding `json:"findings,omitempty"`
@@ -136,12 +137,27 @@ func (p *Plan) Audit(rows []Observation, inventory []string, plan bool) (Report,
 				passed = false
 				continue
 			}
-			for _, i := range byName[op] {
+			indices := byName[op]
+			if b.Scope == ScopeCompare {
+				if len(indices) < 2 {
+					r.add(Result{Operation: op, Property: b.Property, Status: Unknown, Reason: "同じ操作の記録が2件以上必要です"})
+					passed = false
+					continue
+				}
+				indices = indices[1:]
+			}
+			for _, i := range indices {
 				item := Result{Operation: op, Property: b.Property, Row: i + 1, Status: Confirmed}
 				if plan {
 					item.Status = Planned
 				}
-				issues, err := b.check(rows[i])
+				row := rows[i]
+				if b.Scope == ScopeCompare {
+					first := byName[op][0]
+					item.Baseline = first + 1
+					row = Observation{"first": map[string]any(rows[first]), "current": map[string]any(rows[i])}
+				}
+				issues, err := b.check(row)
 				if len(issues) > 0 {
 					item.Status = Violation
 					item.Findings = issues

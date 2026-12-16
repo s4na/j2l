@@ -36,7 +36,7 @@ func (s *Schema) convert(t string, x any) any {
 			}
 		}
 	case t == "文字列" || s.aliases[t] == "識別子" || s.enums[t] != nil:
-		if v, ok := x.(string); ok && (s.enums[t] == nil || s.enums[t][v]) && (s.aliases[t] != "識別子" || v != "") {
+		if v, ok := x.(string); ok && (s.enums[t] == nil || s.enums[t][v]) && (s.aliases[t] != "識別子" || strings.TrimSpace(v) != "") {
 			return v
 		}
 	case t == "真偽値":
@@ -122,6 +122,14 @@ func (e *evaluation) eval(n *node) any {
 		return !a.(bool)
 	case "neg":
 		return new(big.Int).Neg(a.(*big.Int))
+	case "キー一覧":
+		m := a.(map[string]any)
+		keys := make([]any, 0, len(m))
+		for key := range m {
+			keys = append(keys, key)
+		}
+		sort.Slice(keys, func(i, j int) bool { return keys[i].(string) < keys[j].(string) })
+		return keys
 	case "件数":
 		if m, ok := a.(map[string]any); ok {
 			return big.NewInt(int64(len(m)))

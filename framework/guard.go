@@ -30,6 +30,9 @@ func (p *Plan) Guard() (*Guard, error) {
 	}
 	checks := slices.Clone(p.Checks)
 	for i, b := range checks {
+		if b.Scope != "" {
+			return nil, fmt.Errorf("%s は複数の記録を使うため Audit で検査してください", b.Property)
+		}
 		if b.contract == nil {
 			return nil, fmt.Errorf("性質を読み込んでください")
 		}
