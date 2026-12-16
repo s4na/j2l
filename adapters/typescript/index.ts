@@ -1,17 +1,6 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import ts from "typescript";
-
-type Kind = "bool" | "int";
-type Args<K extends readonly Kind[]> = {
-  -readonly [I in keyof K]: K[I] extends "bool" ? boolean : number
-};
-interface Suite {
-  version: number;
-  action: string;
-  inputs: { kind: Kind }[];
-  cases: { args: string[]; expected: string }[];
-}
+import { loadCases, type Args, type Kind } from "./cases.ts";
+export { loadCases };
 
 const comparisons = new Set([
   "==", "===", "!=", "!==", "<", "<=", ">", ">=",
@@ -46,39 +35,17 @@ function boundaries(fn: Function): string[] {
   return [...hints];
 }
 
-function integer(raw: string): number {
-  if (typeof raw !== "string" || !/^-?\d+$/.test(raw) || !Number.isSafeInteger(Number(raw))) {
-    throw RangeError("安全な整数ではありません " + raw);
-  }
-  return Number(raw);
-}
-
 /** Run a trusted callable against the verified specification, in input order. */
 export async function check<const K extends readonly Kind[]>(
   binary: string, spec: string, action: string, kinds: K,
   fn: (...args: Args<K>) => number | Promise<number>,
 ): Promise<number> {
-  const { stdout } = await promisify(execFile)(binary,
-    ["cases", spec, action, ...boundaries(fn)], { maxBuffer: 16 * 1024 * 1024 });
-  const suite: Suite = JSON.parse(stdout);
-  if (suite.version !== 1 || suite.action !== action || !Array.isArray(suite.cases) ||
-      !suite.cases.length || suite.inputs.length !== kinds.length ||
-      suite.inputs.some((x, i) => x.kind !== kinds[i])) {
-    throw Error("ケース形式、件数または引数型が不正です");
-  }
-  for (const { args, expected } of suite.cases) {
-    if (args.length !== kinds.length) throw Error("引数の数が不正です");
-    const values = args.map((raw, i) => {
-      const n = integer(raw);
-      if (kinds[i] === "int") return n;
-      if (n !== 0 && n !== 1) throw Error("真偽値が不正です");
-      return n === 1;
-    }) as Args<K>;
-    const want = integer(expected);
+  const rows = await loadCases(binary, spec, action, kinds, boundaries(fn));
+  for (const { args: values, expected: want } of rows) {
     const got = await fn(...values);
     if (!Number.isSafeInteger(got) || got !== want) {
       throw Error(action + " " + JSON.stringify(values) + ": 期待値 " + want + "、実測値 " + got);
     }
   }
-  return suite.cases.length;
+  return rows.length;
 }
