@@ -19,6 +19,7 @@ import (
 	"time"
 
 	_ "github.com/mattn/go-sqlite3"
+	"github.com/s4na/japanese2lean/framework"
 )
 
 type integer struct {
@@ -184,7 +185,7 @@ func (a *app) race(t *testing.T, first, second string, s step) string {
 	return win.id
 }
 
-func (a *app) verify(t *testing.T, s step, orders map[string]bool) {
+func (a *app) verify(t *testing.T, s step, orders map[string]bool) framework.Observation {
 	t.Helper()
 	a.request("GET", "").check(t, 200, s)
 	var stock int
@@ -196,6 +197,7 @@ func (a *app) verify(t *testing.T, s step, orders map[string]bool) {
 		t.Fatal(err)
 	}
 	defer rows.Close()
+	sold := 0
 	got := map[string]bool{}
 	for rows.Next() {
 		var id string
@@ -207,6 +209,9 @@ func (a *app) verify(t *testing.T, s step, orders map[string]bool) {
 		if qty != 1 {
 			t.Fatalf("order %s qty=%d", id, qty)
 		}
+		if !cancelled {
+			sold += qty
+		}
 		got[id] = cancelled
 	}
 	if err = rows.Err(); err != nil {
@@ -215,6 +220,7 @@ func (a *app) verify(t *testing.T, s step, orders map[string]bool) {
 	if !maps.Equal(got, orders) {
 		t.Fatalf("expected cancellations %v, persisted %v", orders, got)
 	}
+	return framework.Observation{"operation": "注文の保存状態", "inventory": map[string]any{"stock": stock}, "orders": map[string]any{"sold": sold}}
 }
 
 func TestQuintReplay(t *testing.T) {
@@ -223,12 +229,16 @@ func TestQuintReplay(t *testing.T) {
 		t.Fatal("run bash tests/replay/test.sh from the repository root")
 	}
 	states := trace(t, dir)
+	plan, err := framework.Load("../../examples/framework/tickets.json")
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, lang := range []string{"go", "rails"} {
 		t.Run(lang, func(t *testing.T) {
 			a := start(t, dir, lang)
 			orders := map[string]bool{}
 			var active []string
-			a.verify(t, states[0], orders)
+			observations := []framework.Observation{a.verify(t, states[0], orders)}
 			races, duplicates, rollbacks := 0, 0, 0
 			for i, s := range states[1:] {
 				t.Logf("step %d %s → stock=%s sold=%s", i+1, s.Action, s.Stock.Value, s.Sold.Value)
@@ -268,7 +278,11 @@ func TestQuintReplay(t *testing.T) {
 				default:
 					t.Fatal("unknown action", s.Action)
 				}
-				a.verify(t, s, orders)
+				observations = append(observations, a.verify(t, s, orders))
+			}
+			report, err := plan.Audit(observations, nil, false)
+			if err != nil || !report.OK() || report.Counts[framework.Confirmed] != len(states) {
+				t.Fatalf("inventory contract: %v %+v", err, report)
 			}
 			t.Logf("80 steps, 12 transitions, %d last-ticket races, %d duplicate races, %d rollbacks", races, duplicates, rollbacks)
 		})

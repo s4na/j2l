@@ -5,7 +5,7 @@ export PATH="$PWD/adapters/quint/node_modules/.bin:$PATH" NO_COLOR=1
 tmp=$(mktemp -d)
 tmp=$(cd "$tmp" && pwd)
 trap 'rm -rf "$tmp"' EXIT
-cp systems/販売.jpl "$tmp/input.jpl"
+bin/jpl expand examples/framework/model.json > "$tmp/input.jpl"
 bin/jpl check "$tmp/input.jpl"
 bin/jpl quint "$tmp/input.jpl" > "$tmp/jpl.qnt"
 (

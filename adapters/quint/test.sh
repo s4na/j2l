@@ -10,7 +10,8 @@ trap 'rm -rf "$tmp"' EXIT
 
 # Exercise the user-facing path, including Lean and the selected backend.
 bin/jpl verify systems/投稿の公開範囲.jpl "$backend"
-bin/jpl verify systems/販売.jpl "$backend"
+bin/jpl expand examples/framework/model.json > "$tmp/sales.jpl"
+bin/jpl verify "$tmp/sales.jpl" "$backend"
 bin/jpl verify systems/再試行.jpl "$backend"
 bin/jpl verify tests/models/operators.jpl "$backend"
 

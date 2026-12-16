@@ -41,6 +41,14 @@ assert.equal(visited.size, edges.length);
 assert.equal(paths.length, 67);
 const body = { body: "星の写真" };
 const full = { ...body, memo: "撮影地点のメモ" };
+function verifyContract(plan, rows) {
+  const report = JSON.parse(execFileSync("../../bin/jpl",
+    ["audit", "../../examples/framework/" + plan + ".json", "--events", "-", "--json"],
+    {input: JSON.stringify(rows)}));
+  assert.equal(report.checked, report.operations);
+  assert.equal(report.counts["実行確認"], rows.length);
+}
+
 const readers = ["owner", "peer", "other", "guest"];
 function expected(state, reader, post) {
   const visible = reader === "owner" || state[reader === "peer" ? 2 : 3] === "1";
@@ -171,7 +179,12 @@ test("Solid 閲覧者の切り替えと公開取り消し後の表示", async t 
   }
   const text = item => item ? [item.body, item.memo].filter(Boolean).join(" / ") : "";
   const expected = rows.map(([before, after]) => [text(before), "", text(after), text(after)]);
-  assert.deepEqual(await render(browser, source, rows), expected);
+  const actual = await render(browser, source, rows);
+  verifyContract("solid", actual.map((row, i) => ({
+    operation: "../../tests/demo-go-app/privacy/post-view.js#postView",
+    expected: expected[i][3], displayed: row[3],
+  })));
+  assert.deepEqual(actual, expected);
   const [initial] = rows;
   assert.deepEqual(initial, [full, null]);
   await t.test("古い応答を採用すると非公開の本文とメモが再表示される", async () => {
@@ -205,16 +218,23 @@ test("Go と Rails の応答を Solid で文字列のまま表示する", async 
 });
 
 test("投稿者のメモだけを変えても、ほかの人の一覧と詳細は変わらない", () => {
+  const observations = [];
   for (const [lang, source] of [["Go", go], ["Rails", ruby]]) {
     const changed = execute(lang, source, { ...full, memo: literal.memo });
     for (const [i, row] of changed.entries()) {
       assert.equal(row.owner.detail.memo, literal.memo);
       for (const reader of ["peer", "other", "guest"]) {
+        observations.push({
+          operation: lang + "の投稿",
+          before: JSON.stringify(baseline[lang][i][reader]),
+          after: JSON.stringify(row[reader]),
+        });
         assert.deepEqual(row[reader], baseline[lang][i][reader],
           [lang, ...paths[i].steps, reader].join(" → "));
       }
     }
   }
+  verifyContract("privacy", observations);
 });
 
 test("jpl html は仕様名と元の仕様を文字列として表示する", async t => {

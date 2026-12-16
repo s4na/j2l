@@ -114,3 +114,19 @@ func TestRetryAndCancel(t *testing.T) {
 		}
 	}
 }
+
+func TestGuardRollsBack(t *testing.T) {
+	s := newShop(t)
+	// Simulate a second writer in the same transaction changing the stock twice.
+	_, err := s.db.Exec("CREATE TRIGGER decrement_twice AFTER INSERT ON orders BEGIN UPDATE inventory SET stock=stock-1; END")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err = s.apply("POST", "a", 1); err == nil || !strings.Contains(err.Error(), "保証違反") {
+		t.Fatalf("guard did not refuse invalid state: %v", err)
+	}
+	got, _, err := s.apply("GET", "", 0)
+	if err != nil || got.Stock != 3 || len(got.Orders) != 0 {
+		t.Fatal(got, err)
+	}
+}

@@ -12,15 +12,25 @@ import (
 	"strconv"
 
 	_ "github.com/mattn/go-sqlite3"
+	"github.com/s4na/japanese2lean/framework"
 )
 
 type state struct {
 	Stock  int   `json:"stock"`
 	Orders []int `json:"orders"`
 }
-type shop struct{ db *sql.DB }
+type shop struct {
+	db    *sql.DB
+	guard *framework.Guard
+}
 
 func openShop(path string) (*shop, error) {
+	guard, err := framework.NewGuard([]string{"std:commerce/sales"}, []framework.Binding{
+		{Operation: "注文の保存状態", Property: "販売.在庫", Args: map[string]string{"定員": "=3", "販売済み": "sold", "在庫": "stock"}},
+	})
+	if err != nil {
+		return nil, err
+	}
 	db, err := sql.Open("sqlite3", path+"?_txlock=immediate&_busy_timeout=5000")
 	if err != nil {
 		return nil, err
@@ -35,7 +45,7 @@ func openShop(path string) (*shop, error) {
 		db.Close()
 		return nil, err
 	}
-	return &shop{db}, nil
+	return &shop{db, guard}, nil
 }
 
 func snapshot(tx *sql.Tx) (state, error) {
@@ -115,6 +125,13 @@ func (s *shop) apply(method, id string, qty int) (state, int, error) {
 	}
 	next, err := snapshot(tx)
 	if err != nil {
+		return state{}, 0, err
+	}
+	sold := 0
+	for _, qty := range next.Orders {
+		sold += qty
+	}
+	if err := s.guard.Validate(framework.Observation{"operation": "注文の保存状態", "stock": next.Stock, "sold": sold}); err != nil {
 		return state{}, 0, err
 	}
 	return next, status, tx.Commit()
