@@ -4,15 +4,17 @@ require "test_helper"
 # requests. Each case starts at the same fixture in its own savepoint.
 class JplRefinementTest < ActionDispatch::IntegrationTest
   STATES = %w[open closed postponed].freeze
-  ACTIONS = %w[完了する 再開する].freeze
+  ACTIONS = %w[完了する 再開する 保留にする].freeze
   CANCEL = "（取消）"
-  COUNTERS = %w[完了履歴 再開履歴 履歴合計].freeze
+  COUNTERS = %w[完了履歴 再開履歴 保留履歴 履歴合計].freeze
+  PREPARE = {"closed" => "完了する", "postponed" => "保留にする"}.freeze
+  TRACES = {"closed" => "close-postpone.json", "postponed" => "double-postpone.json"}.freeze
 
   test "each extracted transition agrees with HTTP, the card view and stored effects" do
     machine = JSON.parse(File.read(ENV.fetch("JPL_MACHINE")))
     @states = machine.fetch("states")
     assert_equal STATES.sort, @states.keys.sort
-    assert_equal "postponed", machine.fetch("initial")
+    assert_equal "open", machine.fetch("initial")
     assert_equal COUNTERS.sort, machine.fetch("counters").sort
 
     rows = machine.fetch("transitions")
@@ -30,11 +32,10 @@ class JplRefinementTest < ActionDispatch::IntegrationTest
       transitions.each do |(from, operation), row|
         @scenario = "from=#{from} operation=#{operation} past=#{past}"
         ActiveRecord::Base.transaction(requires_new: true) do
-          assert_equal original, counters, @scenario
-          assert_state("open")
+          initial = assert_state("open")
+          assert_equal original, initial.slice(*COUNTERS), @scenario
           prepare(from, past)
-          assert_state(from)
-          before = counters
+          before = assert_state(from)
           action = operation.delete_suffix(CANCEL)
           ActiveRecord::Base.transaction(requires_new: true) do
             perform_action(action)
@@ -44,13 +45,16 @@ class JplRefinementTest < ActionDispatch::IntegrationTest
               raise ActiveRecord::Rollback
             end
           end
-          assert_effects(row, before)
+          after = assert_effects(row, before)
+          if !past && operation == "保留にする" && TRACES.key?(from) && ENV["JPL_OBSERVATIONS"]
+            record_trace(from, operation, original, initial, before, after)
+          end
           checked += 1
           raise ActiveRecord::Rollback
         end
       end
     end
-    assert_equal 24, checked
+    assert_equal 36, checked
     puts "JPL_REFINEMENT rows=#{checked}"
   end
 
@@ -59,17 +63,12 @@ class JplRefinementTest < ActionDispatch::IntegrationTest
   def prepare(from, past)
     if past
       before = counters
-      ACTIONS.each { |action| perform_action(action) }
-      assert_equal({"完了履歴" => 1, "再開履歴" => 1, "履歴合計" => 2}, delta(before), @scenario)
+      perform_action("完了する")
+      perform_action("再開する")
+      assert_equal({"完了履歴" => 1, "再開履歴" => 1, "保留履歴" => 0, "履歴合計" => 2}, delta(before), @scenario)
       assert_state("open")
     end
-    case from
-    when "closed"
-      perform_action("完了する")
-    when "postponed"
-      post card_not_now_path(@card), as: :json
-      assert_response :no_content, @scenario
-    end
+    perform_action(PREPARE.fetch(from)) unless from == "open"
   end
 
   def perform_action(action)
@@ -78,6 +77,8 @@ class JplRefinementTest < ActionDispatch::IntegrationTest
       post card_closure_path(@card), as: :json
     when "再開する"
       delete card_closure_path(@card), as: :json
+    when "保留にする"
+      post card_not_now_path(@card), as: :json
     else
       flunk @scenario
     end
@@ -85,8 +86,20 @@ class JplRefinementTest < ActionDispatch::IntegrationTest
   end
 
   def assert_effects(row, before)
-    assert_state(row.fetch("to"))
-    assert_equal row.fetch("delta"), delta(before), @scenario
+    after = assert_state(row.fetch("to"))
+    assert_equal row.fetch("delta"), delta(before, after), @scenario
+    after
+  end
+
+  def record_trace(from, operation, original, initial, before, after)
+    # The model counts changes since the start, not the fixture's pre-existing events.
+    relative = ->(state) { state.merge(delta(original, state)) }
+    steps = [
+      {operation: PREPARE.fetch(from), after: relative.call(before)},
+      {operation: operation, after: relative.call(after)}
+    ]
+    path = File.join(ENV.fetch("JPL_OBSERVATIONS"), TRACES.fetch(from))
+    File.write(path, JSON.generate(initial: relative.call(initial), steps: steps))
   end
 
   def assert_state(name)
@@ -96,21 +109,26 @@ class JplRefinementTest < ActionDispatch::IntegrationTest
     assert_equal @card.id, body.fetch("id"), @scenario
     postponed = Card::NotNow.where(card: @card).count
     assert_equal name == "postponed" ? 1 : 0, postponed, @scenario
-    assert_equal name == "postponed", body.fetch("postponed"), @scenario
+    shown_postponed = body.fetch("postponed")
+    assert_equal name == "postponed", shown_postponed, @scenario
     closed = Closure.where(card: @card).count
     assert_equal name == "closed" ? 1 : 0, closed, @scenario
-    shown = body.fetch("closed")
-    assert_equal name == "closed", shown, @scenario
-    assert_equal @states.fetch(name), {"完了" => closed, "完了表示" => shown ? 1 : 0}, @scenario
+    shown_closed = body.fetch("closed")
+    assert_equal name == "closed", shown_closed, @scenario
+    observed = {"完了" => closed, "完了表示" => shown_closed ? 1 : 0,
+                "保留" => postponed, "保留表示" => shown_postponed ? 1 : 0}
+    assert_equal @states.fetch(name), observed, @scenario
+    observed.merge(counters)
   end
 
   def counters
     events = Event.where(eventable: @card)
     {"完了履歴" => events.where(action: "card_closed").count,
-     "再開履歴" => events.where(action: "card_reopened").count, "履歴合計" => events.count}
+     "再開履歴" => events.where(action: "card_reopened").count,
+     "保留履歴" => events.where(action: "card_postponed").count, "履歴合計" => events.count}
   end
 
-  def delta(before)
-    counters.to_h { |name, value| [name, value - before.fetch(name)] }
+  def delta(before, after = counters)
+    COUNTERS.to_h { |name| [name, after.fetch(name) - before.fetch(name)] }
   end
 end

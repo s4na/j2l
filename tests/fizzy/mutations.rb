@@ -102,7 +102,8 @@ def measure(label, baseline = nil, wanted = nil)
 end
 
 baseline = measure("baseline").fetch(:traces)
-RefinementCheck.check("baseline", live: true)
+RefinementCheck.check("baseline", projection: true)
+RefinementCheck.check("baseline", model: :lifecycle, differences: RefinementCheck::ORIGINAL, live: true)
 # The same four changes to card history also have witnesses in the
 # extracted machine. The other models have no source extractor.
 witnesses = {
@@ -113,7 +114,7 @@ witnesses = {
 }
 results = CHANGES.map do |label, file, line, old, replacement, expected|
   change_token(file, line, old, replacement) do
-    RefinementCheck.check(label, difference: witnesses.fetch(label)) if expected.first == "history"
+    RefinementCheck.check(label, differences: [witnesses.fetch(label)]) if expected.first == "history"
     measure(label, baseline, expected)
   end
 end
@@ -121,13 +122,21 @@ end
 # then check the source and independently reproduce the extracted behavior.
 change_token(CLOSEABLE, 32, "closed?", "closed? || postponed?") do
   measure("postponed-guard", baseline)
-  RefinementCheck.check("postponed-guard", difference: witnesses.fetch("close-guard"), live: true)
+  RefinementCheck.check("postponed-guard", differences: [witnesses.fetch("close-guard")])
+  lost_close = ["postponed", %w[保留にする 完了する], "完了", 1, 0]
+  RefinementCheck.check("postponed-guard", model: :lifecycle, live: true,
+    differences: [RefinementCheck::REOPEN_TWICE, lost_close, RefinementCheck::LOST_POSTPONEMENT])
+end
+# Test the association-cache hypothesis in the disposable source tree.
+change_token("app/models/card/postponable.rb", 34, "reopen", "reload\n      reopen") do
+  RefinementCheck.check("reload", model: :lifecycle, live: true, projection: true)
 end
 change_token(CLOSEABLE, 32, "closed?", "closed? || archived?") { RefinementCheck.reject_unknown }
 # Evaluate both boolean operands without short-circuiting. Their truth table is unchanged.
 change_token("app/models/card.rb", 83, "||", "|") { measure("eager-or-control", baseline) }
 measure("restored", baseline)
 RefinementCheck.check("restored")
+RefinementCheck.check("restored", model: :lifecycle, differences: RefinementCheck::ORIGINAL)
 puts "従来の7件の集計（保留中のカードは別に検査）"
 {existing: "既存の3テスト", snapshot: "記録の比較", replay: "Lean の操作列照合"}.each do |kind, label|
   puts "#{label}で検出 #{results.count { |r| r.fetch(kind) }}/#{results.size}"

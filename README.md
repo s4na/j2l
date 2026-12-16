@@ -316,7 +316,7 @@ bin/jpl replay systems/販売.jpl bin/trace.json
 
 `bin/jpl refine MODEL MACHINE.json` は、実装の遷移表と仕様を照合します。表が実装を正しく表すという条件のもとで、どの操作を何回繰り返しても、各操作の直後に仕様が定めた値と一致することを証明します。[入力例と判定の読み方](docs/refinement.md) を参照してください。
 
-[Fizzy の検証](tests/fizzy/README.md) では、Ruby の構文からカードの遷移表を作ります。保留中のカードだけ完了できないように実装を変えると、従来の18操作はすべて `replay` で一致します。`refine` は保留中から完了するときの不一致を検出します。表を作る処理や Rails の動作には、別途、実際のリクエストと DB を使ったテストを行います。
+[Fizzy の検証](tests/fizzy/README.md) では、Ruby の構文からカードの遷移表を作ります。[完了と再開の仕様](tests/fizzy/history.jpl) は条件付きで証明できました。[保留を含む仕様](tests/fizzy/lifecycle.jpl) では「完了する → 保留にする」と「保留にする → 保留にする」で、検証用に定めた仕様と異なる振る舞いがありました。どちらも固定したリビジョンの Rails で実行し、DB と応答で再現を確認します。
 
 ## Go と TypeScript の実装を試す
 

@@ -4,16 +4,18 @@ require "digest"
 require "json"
 require "ripper"
 
-# Read syntax only. Card associations are fresh, the card is published and
-# each track_event appends one record. Persistence succeeds on commit. A
-# rollback discards all writes. Routing, callbacks, caching and concurrent
-# changes are outside this projection of a single card.
+# Read syntax only. Each operation and subsequent JSON read starts with a
+# fresh published card. Each track_event appends one record. Persistence
+# succeeds on commit, and rollback discards all writes. Routing, callbacks,
+# response caching and concurrent changes are outside this projection.
 class CardExtractor
   class Unsupported < StandardError; end
 
   MODEL = "app/models/card/closeable.rb"
   POSTPONABLE = "app/models/card/postponable.rb"
   CONTROLLER = "app/controllers/cards/closures_controller.rb"
+  TRIAGE = "app/models/card/triageable.rb"
+  NOT_NOWS = "app/controllers/cards/not_nows_controller.rb"
   VIEW = "app/views/cards/_card.json.jbuilder"
 
   # Fingerprint the surrounding syntax *after* removing only the nodes
@@ -25,6 +27,12 @@ class CardExtractor
     CONTROLLER => "4e1e4598261b8f1012291daa98b1eaf34808ac3068a60653fa18fed880b47ff8",
     VIEW => "c95dc986cf8e0ff873aebc8be5839febd7a6d904f5d38f6dc81270643773f89b"
   }.freeze
+  LIFECYCLE = SURROUNDINGS.merge(
+    POSTPONABLE => "e975b0c995b71fa5c3b0184211a23f179633c7ab47d3b0ab945d0753ea091f82",
+    TRIAGE => "756e1b18da521fe848d14e7cef4f35bfda3eed40a24ab9131cb839c3cf80646b",
+    NOT_NOWS => "843f85ede30bbc3d14d5868302d62728a937a38c3dcb0931e7909fcb0d0a17f9",
+    VIEW => "9a89ee8609d009a97009420a846c226e78f5363d390f1f4df7ef90db886b6502"
+  ).freeze
 
   STATES = {
     "postponed" => {"closure" => false, "not_now" => true},
@@ -33,33 +41,49 @@ class CardExtractor
   }.freeze
   OPERATIONS = {"create" => "完了する", "destroy" => "再開する"}.freeze
   EVENTS = {"closed" => "完了履歴", "reopened" => "再開履歴"}.freeze
-  COUNTERS = [*EVENTS.values, "履歴合計"].freeze
+  def initialize(lifecycle: false)
+    @lifecycle = lifecycle
+    @events = lifecycle ? EVENTS.merge("postponed" => "保留履歴") : EVENTS
+    @counters = [*@events.values, "履歴合計"]
+  end
 
   def extract
-    methods = model_methods(MODEL, %w[closed? open? close reopen])
-    methods.merge!(model_methods(POSTPONABLE, %w[postponed?]))
-    dispatch = controller_calls
+    @methods = model_methods(MODEL, %w[closed? open? close reopen])
+    @actions = @methods.slice("close", "reopen").transform_values { |body| [transaction(body)] }
+    dispatch = controller_calls(CONTROLLER, OPERATIONS)
+    if @lifecycle
+      load_postpone
+      dispatch.merge!(controller_calls(NOT_NOWS, "create" => "保留にする"))
+    else
+      @methods.merge!(model_methods(POSTPONABLE, %w[postponed?]))
+    end
     display = projection
-    actions = methods.slice("close", "reopen").transform_values { |body| transaction(body) }
     states = {}
     transitions = []
     STATES.each do |name, storage|
-      facts = storage.merge("published?" => true)
-      %w[closed? open? postponed?].each do |predicate|
-        facts[predicate] = evaluate(only(methods.fetch(predicate), predicate), facts)
+      facts = predicates(storage)
+      states[name] = {"完了" => storage["closure"] ? 1 : 0, "完了表示" => facts.fetch(display.fetch("完了表示")) ? 1 : 0}
+      if @lifecycle
+        states[name]["保留"] = storage["not_now"] ? 1 : 0
+        states[name]["保留表示"] = facts.fetch(display.fetch("保留表示")) ? 1 : 0
       end
-      states[name] = {"完了" => storage["closure"] ? 1 : 0, "完了表示" => facts.fetch(display) ? 1 : 0}
-      OPERATIONS.each do |endpoint, operation|
-        guard, condition, effects = actions.fetch(dispatch.fetch(endpoint))
-        enabled = evaluate(condition, facts) == (guard == :if)
-        transitions << transition(name, operation, enabled ? effects : [])
+      dispatch.each do |operation, action|
+        transitions << transition(name, operation, @actions.fetch(action))
         transitions << transition(name, "#{operation}（取消）", [])
       end
     end
-    {initial: "postponed", states: states, counters: COUNTERS, transitions: transitions}
+    {initial: @lifecycle ? "open" : "postponed", states: states, counters: @counters, transitions: transitions}
   end
 
   private
+
+  def predicates(storage)
+    facts = storage.merge("published?" => true)
+    %w[closed? open? postponed?].each do |predicate|
+      facts[predicate] = evaluate(only(@methods.fetch(predicate), predicate), facts)
+    end
+    facts
+  end
 
   def normalize(node)
     return node unless node.is_a?(Array)
@@ -72,7 +96,7 @@ class CardExtractor
     raise Unsupported, "invalid Ruby in #{path}" unless tree
     result = yield tree
     fingerprint = Digest::SHA256.hexdigest(JSON.generate(tree))
-    unless fingerprint == SURROUNDINGS.fetch(path)
+    unless fingerprint == (@lifecycle ? LIFECYCLE : SURROUNDINGS).fetch(path)
       raise Unsupported, "unexpected surrounding syntax in #{path} (#{fingerprint})"
     end
     result
@@ -83,14 +107,17 @@ class CardExtractor
     nodes.first
   end
 
-  def method_body(tree, name)
+  def definition(tree, name)
     case tree
     in [:program, [[:class | :module, *, [:bodystmt, members, nil, nil, nil]]]]
       definitions = members.select { |member| member[0] == :def && member[1] == name }
-      body = only(definitions, name).last
-      return body[1] if body in [:bodystmt, Array, nil, nil, nil]
+      return only(definitions, name)
     end
-    raise Unsupported, "unexpected body for #{name}"
+  end
+
+  def method_body(tree, name)
+    definition(tree, name).last => [:bodystmt, Array => statements, nil, nil, nil]
+    statements
   end
 
   def model_methods(path, names)
@@ -102,14 +129,17 @@ class CardExtractor
     end
   end
 
-  def controller_calls
-    parse(CONTROLLER) do |tree|
-      OPERATIONS.keys.to_h do |name|
+  def controller_calls(path, operations)
+    parse(path) do |tree|
+      operations.to_h do |name, operation|
         calls = method_body(tree, name).select do |statement|
-          statement in [:call, [:var_ref, "@card"], ".", "close" | "reopen"]
+          statement in [:call, [:var_ref, "@card"], ".", "close" | "reopen" | "postpone"]
         end
         call = only(calls, "card dispatch in #{name}")
-        [name, call.pop]
+        target = call.pop
+        raise Unsupported, "unknown card action" unless %w[close reopen].include?(target) ||
+          (@lifecycle && target == "postpone")
+        [operation, target]
       end
     end
   end
@@ -117,10 +147,14 @@ class CardExtractor
   def projection
     parse(VIEW) do |tree|
       tree => [:program, [[:method_add_block, _, [:do_block, nil, [:bodystmt, statements, nil, nil, nil]]]]]
-      fields = statements.select { |s| s in [:command_call, [:vcall, "json"], ".", "closed", _] }
-      args = only(fields, "closed field").pop
-      args => [:args_add_block, [[:call, [:vcall, "card"], ".", "closed?" | "postponed?" => predicate]], false]
-      predicate
+      names = {"完了表示" => "closed"}
+      names["保留表示"] = "postponed" if @lifecycle
+      names.transform_values do |name|
+        fields = statements.select { |s| s in [:command_call, [:vcall, "json"], ".", ^name, _] }
+        args = only(fields, "#{name} field").pop
+        args => [:args_add_block, [[:call, [:vcall, "card"], ".", "closed?" | "postponed?" => predicate]], false]
+        predicate
+      end
     end
   end
 
@@ -145,9 +179,66 @@ class CardExtractor
 
   def transaction(body)
     body => [[:if | :unless => guard, condition, [block], nil]]
+    [guard, condition, statements([block]).map { |statement| effect(statement) }]
+  end
+
+  def statements(body)
+    body => [block]
     block => [:method_add_block, [:method_add_arg, [:fcall, "transaction"], []],
       [:do_block, nil, [:bodystmt, statements, nil, nil, nil]]]
-    [guard, condition, statements.map { |statement| effect(statement) }]
+    statements
+  end
+
+  # Keep the nested call graph, arguments and transaction boundaries in
+  # the fingerprint. Only the event name, event calls, predicate and one
+  # explicit reload between triage and reopen can vary.
+  def load_postpone
+    parse(TRIAGE) do |tree|
+      body = statements(method_body(tree, "send_back_to_triage"))
+      @actions["send_back_to_triage"] = body.map { |s| nested_effect(s) }
+    end
+    parse(POSTPONABLE) do |tree|
+      predicate = method_body(tree, "postponed?")
+      @methods["postponed?"] = predicate.shift(predicate.size)
+      params = definition(tree, "postpone")[2]
+      params => [:paren, [:params, nil, nil, nil, nil,
+        [_, ["event_name:", [:symbol_literal, [:symbol, String] => symbol]]], nil, nil]]
+      event = @events.fetch(symbol.pop) { raise Unsupported, "unknown postpone event" }
+      @actions["resume"] = statements(method_body(tree, "resume")).map { |s| nested_effect(s) }
+      body = statements(method_body(tree, "postpone"))
+      reload = body[1] == [:vcall, "reload"] && body[2] == [:vcall, "reopen"]
+      body.delete_at(1) if reload
+      @actions["postpone"] = body.map { |s| event_call?(s) ? [:event, event] : nested_effect(s) }
+      @actions["postpone"].insert(1, [:reload]) if reload
+      body.delete_if { |s| event_call?(s) }
+    end
+  end
+
+  def event_call?(statement)
+    statement in [:command, "track_event", [:args_add_block, [[:var_ref, "event_name"],
+      [:bare_assoc_hash, [[:assoc_new, "creator:", [:var_ref, "user"]]]]], false]]
+  end
+
+  def nested_effect(statement)
+    case statement
+    in [:vcall, "reopen" | "resume" => name]
+      [:call, name]
+    in [:method_add_arg, [:fcall, "send_back_to_triage"], [:arg_paren,
+        [:args_add_block, [[:bare_assoc_hash, [[:assoc_new, "skip_event:", [:var_ref, "true"]]]]], false]]]
+      [:call, "send_back_to_triage"]
+    in [:unless_mod, condition, [:method_add_arg, [:fcall, "create_not_now!"], [:arg_paren,
+        [:args_add_block, [[:bare_assoc_hash, [[:assoc_new, "user:", [:var_ref, "user"]]]]], false]]]]
+      [:unless, condition, [[:create, "not_now"]]]
+    in [:unless_mod, [:var_ref, "skip_event"], [:command, "track_event", _]]
+      # The only accepted caller above explicitly skips this event.
+      [:skip]
+    in [:call, [:vcall, "activity_spike"], "&.", "destroy"] |
+       [:command, "update!", [:args_add_block, [[:bare_assoc_hash, [[:assoc_new, "column:", [:var_ref, "nil"]]]]], false]]
+      # Neither the activity spike nor the board column is observed.
+      [:skip]
+    else
+      effect(statement)
+    end
   end
 
   def effect(statement)
@@ -159,7 +250,7 @@ class CardExtractor
       [:create, "closure"]
     in [:command, "track_event", [:args_add_block, [[:symbol_literal, [:symbol, name]],
         [:bare_assoc_hash, [[:assoc_new, "creator:", [:var_ref, "user"]]]]], false]]
-      [:event, EVENTS.fetch(name) { raise Unsupported, "unknown event #{name}" }]
+      [:event, @events.fetch(name) { raise Unsupported, "unknown event #{name}" }]
     else
       raise Unsupported, "unsupported transaction statement"
     end
@@ -167,23 +258,41 @@ class CardExtractor
 
   def transition(from, operation, effects)
     storage = STATES.fetch(from).dup
-    delta = COUNTERS.to_h { |counter| [counter, 0] }
-    effects.each do |kind, target|
-      case kind
-      when :remove then storage[target] = false
-      when :create then storage[target] = true
-      when :event
+    associations = storage.dup
+    delta = @counters.to_h { |counter| [counter, 0] }
+    apply(effects, storage, associations, delta)
+    to = STATES.key(storage) || raise(Unsupported, "card cannot be both postponed and closed")
+    {from: from, operation: operation, to: to, delta: delta}
+  end
+
+  # For these has_one calls, destroy removes the row but leaves the loaded
+  # target present on this card instance. Nested calls test that same target
+  # until reload or the next request. Only persisted rows determine the next state.
+  def apply(effects, storage, associations, delta)
+    effects.each do |instruction|
+      case instruction
+      in [:if | :unless => guard, condition, nested]
+        if evaluate(condition, predicates(associations)) == (guard == :if)
+          apply(nested, storage, associations, delta)
+        end
+      in [:call, method] then apply(@actions.fetch(method), storage, associations, delta)
+      in [:skip] then next
+      in [:reload] then associations.replace(storage)
+      in [:remove, target] then storage[target] = false
+      in [:create, target]
+        storage[target] = true
+        associations[target] = true
+      in [:event, target]
         delta[target] += 1
         delta["履歴合計"] += 1
       end
     end
-    to = STATES.key(storage) || raise(Unsupported, "card cannot be both postponed and closed")
-    {from: from, operation: operation, to: to, delta: delta}
   end
 end
 
 begin
-  puts JSON.generate(CardExtractor.new.extract)
+  raise CardExtractor::Unsupported, "usage: extract.rb [--lifecycle]" unless ARGV.empty? || ARGV == ["--lifecycle"]
+  puts JSON.generate(CardExtractor.new(lifecycle: !ARGV.empty?).extract)
 rescue CardExtractor::Unsupported, SystemCallError, EncodingError, ArgumentError => e
   warn "Unsupported Fizzy source: #{e.message}"
   exit 2
