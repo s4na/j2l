@@ -38,11 +38,11 @@ private def block (heading body : String) :=
   s!"<section><h2>{heading}</h2>{body}</section>"
 
 private def exampleRow (s : Spec) (xs : Env) : List String := Id.run do
-  let inputs := (s.inputs.zip xs).map fun (i,v) => s!"{v}{i.unit}"
+  let inputs := (s.inputs.zip xs).map fun (i,v) => i.display v
   let valid := s.accepts xs
   let actions := s.actions.map fun (_,e,_) =>
-    if valid then s!"{Expr.eval e xs}{(unitOf e).toOption.getD ""}" else "—"
-  let label := if !(s.inputs.zip xs).all (fun (i,x) => i.lower.all (· ≤ x)) then "入力範囲外"
+    if valid then s!"{Expr.eval e xs}{e.unit.getD ""}" else "—"
+  let label := if !(s.inputs.zip xs).all (fun (i,x) => i.accepts x) then "入力範囲外"
     else if !valid then "前提を満たさない"
     else if s.claims.all (·.eval xs) then "保証成立" else "反例"
   return inputs ++ actions ++ [label]
@@ -52,7 +52,21 @@ private def examples (s : Spec) (r : Report) : String := Id.run do
   let counters := r.results.filterMap fun (_,v) => match v with
     | .counter xs => some xs
     | _ => none
-  let selected := (counters ++ ((rows.filter s.accepts).take 5) ++
+  let valid := rows.filter s.accepts
+  -- Show both values of each flag when available, even if rows start with the same flag.
+  let variations := s.inputs.zipIdx.flatMap fun (x,i) =>
+    if x.flag then [0, 1].filterMap fun v => valid.find? (fun xs => xs[i]? == some v)
+    else []
+  -- Pair numeric boundaries with flag variations so a discount is visible on both sides.
+  let boundaries := ((s.actions.flatMap fun (_,e,_) => e.tree.literals).eraseDups.take 2)
+    |>.flatMap fun n => [n-1, n, n+1]
+  let paired := (variations.eraseDups.take 4).flatMap fun xs =>
+    boundaries.filterMap fun n => do
+      let i := s.inputs.findIdx fun x => !x.flag
+      if i ≥ xs.length then none else
+        let candidate := xs.set i n
+        if s.accepts candidate then some candidate else none
+  let selected := (counters ++ paired ++ variations ++ valid.take 5 ++
     ((rows.filter fun xs => !s.accepts xs).take 4)).eraseDups
   let names := s.inputs.map (·.name) ++ s.actions.map (·.1) ++ ["判定"]
   return table names (selected.map (exampleRow s))
@@ -66,7 +80,7 @@ def render (s : Spec) (r : Report) (source : String) : String := Id.run do
     s!"<header><small>japanese2lean　／　仕様の検証結果</small><h1>{title}</h1>" ++
     s!"<b class={cls}>{r.status}</b></header>"
   let inputs := s.inputs.zipIdx.map fun (x,i) =>
-    [x.name, (x.lower.map (fun n => s!"{n}以上の整数")).getD "整数", x.unit, s!"x{i}"]
+    [x.name, if x.flag then "真偽値（偽 = 0、真 = 1）" else (x.lower.map (fun n => s!"{n}以上の整数")).getD "整数", x.unit, s!"x{i}"]
   html := html ++ block "入力" (table ["項目", "範囲", "単位", "Lean"] inputs)
   let conditions := s.assumptions.map fun c => s!"<p>{esc c.source}</p>"
   html := html ++ block "前提" (if conditions.isEmpty then "入力の範囲以外に条件はありません。"

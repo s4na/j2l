@@ -1,29 +1,37 @@
 import Japanese2Lean.Parser
+import Japanese2Lean.Semantics
 
 namespace Jpl
 
 -- Only decimal numbers, generated identifiers and fixed syntax reach Lean.
-private def formula (e : Expr) : String :=
-  e.foldl (fun acc (plus, term) =>
-    let t := match term with
-      | .lit k => s!"({k})"
-      | .input i .. => s!"x{i}"
-    acc ++ (if plus then " + " else " - ") ++ t) "(0 : Int)"
+private def symbol : Op → String
+  | .ge => "≥"
+  | .le => "≤"
+  | .gt => ">"
+  | .lt => "<"
+  | .eq => "="
+  | .ne => "≠"
 
-private def proposition (c : Condition) : String :=
-  let op := match c.op with
-    | .ge => "≥"
-    | .le => "≤"
-    | .gt => ">"
-    | .lt => "<"
-    | .eq => "="
-    | .ne => "≠"
-  s!"{formula c.lhs} {op} {formula c.rhs}"
+private def formula {α : Kind} : Node α → String
+  | .lit n => s!"({n} : Int)"
+  | .input i => s!"x{i}"
+  | .flag i => s!"(x{i} = 1)"
+  | .add a b => s!"({formula a} + {formula b})"
+  | .sub a b => s!"({formula a} - {formula b})"
+  | .cmp op a b => s!"({formula a} {symbol op} {formula b})"
+  | .both a b => s!"({formula a} ∧ {formula b})"
+  | .either a b => s!"({formula a} ∨ {formula b})"
+  | .implies a b => s!"({formula a} → {formula b})"
+  | .neg a => s!"(¬ {formula a})"
+  | .choose p a b => s!"(if {formula p} then {formula a} else {formula b})"
+
+private def proposition (c : Condition) := formula c.tree
 
 def proof (s : Spec) (goal : Option Condition) : String := Id.run do
   let mut code := "example"
   for (x,i) in s.inputs.zipIdx do
     code := code ++ s!"\n    (x{i} : Int)"
+    if x.flag then code := code ++ s!" (_f{i} : x{i} = 0 ∨ x{i} = 1)"
     if let some n := x.lower then code := code ++ s!" (_b{i} : x{i} ≥ ({n}))"
   for (c,i) in s.assumptions.zipIdx do
     code := code ++ s!"\n    (_h{i} : {proposition c})"
@@ -36,25 +44,21 @@ private def prove (code : String) : IO Bool := do
     return false
   throw (IO.userError ("Lean の実行に失敗しました\n" ++ r.stdout ++ r.stderr))
 
-private def literals (c : Condition) : List Int :=
-  (c.lhs ++ c.rhs).filterMap fun (_, t) => match t with
-    | .lit n => some n
-    | _ => none
-
 -- Bound the whole search, including specs with many inputs.
 def samples (s : Spec) : List Env := Id.run do
   let seeds := (s.inputs.filterMap (·.lower)) ++
-    ((s.assumptions ++ s.claims).flatMap literals) ++ [0, 1, 2, 3, 10]
+    (s.actions.flatMap fun (_,e,_) => e.tree.literals) ++
+    ((s.assumptions ++ s.claims).flatMap fun c => c.tree.literals) ++ [0, 1, 2, 3, 10]
   let values := (seeds.flatMap fun n => [n, n-1, n+1]).eraseDups
   let mut rows : List Env := [[]]
   for x in s.inputs do
-    let vs := ((x.lower.toList ++ values).eraseDups.take 32)
+    let vs := if x.flag then [0, 1] else ((x.lower.toList ++ values).eraseDups.take 32)
     rows := (rows.take ((4096 + vs.length - 1) / vs.length) |>.flatMap fun row =>
       vs.map fun v => row ++ [v]).take 4096
   -- A truncated Cartesian product can leave the first inputs fixed at their lower bounds.
   if rows.length == 4096 then
     let diagonal := (values.take 32).map fun n =>
-      s.inputs.map fun x => max n (x.lower.getD n)
+      s.inputs.map fun x => if x.flag then n % 2 else max n (x.lower.getD n)
     return diagonal ++ rows.take (4096 - diagonal.length)
   return rows
 
@@ -95,7 +99,7 @@ def verify (s : Spec) : IO Report := do
   return ⟨valid.head?, false, results⟩
 
 def valuesAt (s : Spec) (xs : Env) : List String :=
-  ((s.inputs.zip xs).map fun (x,v) => s!"{x.name} = {v}{x.unit}") ++
-  (s.actions.map fun (name,e,_) => s!"{name} = {Expr.eval e xs}{(unitOf e).toOption.getD ""}")
+  ((s.inputs.zip xs).map fun (x,v) => s!"{x.name} = {x.display v}") ++
+  (s.actions.map fun (name,e,_) => s!"{name} = {Expr.eval e xs}{e.unit.getD ""}")
 
 end Jpl
