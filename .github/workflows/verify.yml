@@ -91,3 +91,9 @@ jobs:
         run: |
           go vet -tags quint ./tests/replay
           bash tests/replay/test.sh
+      - name: Check post visibility and run privacy mutations in Go, Rails and Solid
+        if: matrix.backend == 'tlc'
+        working-directory: tests/demo-go-app
+        run: |
+          npm ci --ignore-scripts
+          node --test privacy/privacy.test.mjs
