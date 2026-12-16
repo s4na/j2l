@@ -1,10 +1,14 @@
-.PHONY: build test
+.PHONY: build test lint
 
 build:
 	lake build
 	go build -o bin/jpl ./cmd/jpl
 	cp .lake/build/bin/jpl bin/jpl-core
 
-test: build
+lint:
+	bash scripts/lint-lines.sh
+
+test: lint build
+	bash tests/lint-lines.sh
 	go test -count=1 -v ./...
 	bash test.sh

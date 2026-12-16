@@ -3,6 +3,16 @@ on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Check the repository file length limit
+        run: make lint
+      - name: Test the 1000-line boundary
+        run: bash tests/lint-lines.sh
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 15
