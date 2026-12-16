@@ -50,6 +50,39 @@ sed 's/年齢制限/<script>/' "$age" > "$dir/markup"
 grep -Fq '&lt;script&gt;' "$dir/report"
 if grep -Fq '<script>' "$dir/report"; then exit 1; fi
 for n in 17 18 19; do grep -q ">${n}歳<" "$dir/report"; done
+discount=examples/会員割引.jpl
+sed 's/10000以上 なら /10000より大きい なら /' "$discount" > "$dir/off"
+expect 1 "$dir/off" '会員 = 真、購入金額 = 10000円、割引額 = 0'
+sed 's/購入金額 - 割引額/購入金額 - 会員/' "$discount" > "$dir/type"
+expect 2 "$dir/type" '整数として使えません'
+if $bin lint "$dir/type" 2> "$dir/out"; then exit 1; fi
+grep -q '真偽値' "$dir/out"
+sed 's/それ以外 0//' "$discount" > "$dir/branch"
+expect 2 "$dir/branch" 'それ以外'
+cat > "$dir/logic" <<'SPEC'
+仕様「権限」
+入力
+  管理者 は 真偽値
+  編集者 は 真偽値
+  所有者 は 真偽値
+操作
+  許可 = もし 管理者 または 編集者 かつ 所有者 なら 1 それ以外 0
+保証
+  管理者 ならば 許可 = 1
+  否定 管理者 かつ 否定 所有者 ならば 許可 = 0
+  許可 = 1 ならば 管理者 または 編集者
+SPEC
+expect 0 "$dir/logic" 証明済み
+sed 's/^操作/前提\
+  管理者\
+  否定 管理者\
+操作/' "$dir/logic" > "$dir/contradiction"
+expect 1 "$dir/contradiction" 前提矛盾
+$bin html "$discount" > "$dir/discount.html"
+grep -q '>真<' "$dir/discount.html"
+grep -q '>偽<' "$dir/discount.html"
+grep -Fq '<td>真</td><td>10000円</td><td>1000</td><td>9000円</td>' "$dir/discount.html"
+grep -Fq '<td>偽</td><td>10000円</td><td>0</td><td>10000円</td>' "$dir/discount.html"
 $bin lint examples/*.jpl
 $bin fmt -check examples/*.jpl
 sed 's/^  *//' "$age" > "$dir/raw"
