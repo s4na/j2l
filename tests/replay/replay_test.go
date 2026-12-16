@@ -117,8 +117,12 @@ type response struct {
 }
 
 func (a *app) request(method, id string) response {
+	return a.requestWithBody(method, id, "")
+}
+
+func (a *app) requestWithBody(method, id, body string) response {
 	r := response{id: id}
-	req, err := http.NewRequest(method, a.url, nil)
+	req, err := http.NewRequest(method, a.url, strings.NewReader(body))
 	if err != nil {
 		r.err = err
 		return r
