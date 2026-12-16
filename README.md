@@ -4,7 +4,7 @@
 
 ## 試し方
 
-[Lean と Lake](https://lean-lang.org/install/) と Go 1.22 以上、make を使います。Lean のバージョンは `lean-toolchain` で指定しています。検証時にも `lean` コマンドが必要です。リポジトリの直下で実行してください。
+[Lean と Lake](https://lean-lang.org/install/) と Go 1.22 以上、make を使います。Lean のバージョンは `lean-toolchain` で指定しています。SQLite デモを含む `make test` には CGO と C コンパイラーも必要です。検証時にも `lean` コマンドが必要です。リポジトリの直下で実行してください。
 
 ```sh
 make build
@@ -14,6 +14,114 @@ make test
 ```
 
 ブラウザで `ticket.html` を開くと、入力条件、操作、保証ごとの判定、具体例、Lean の検証式を確認できます。
+
+## 利用の流れ
+
+一度の計算を確認するときは `仕様`、購入やキャンセルを繰り返した後の状態を確認するときは `システム` を書きます。まず `check` で仕様を検証し、その後で実装を動かして結果を照合します。
+
+```mermaid
+sequenceDiagram
+    actor User as 仕様を書く人
+    participant CLI as jpl
+    participant Engine as Lean 共通エンジン
+    participant Test as 各言語のテスト
+    participant App as 対象アプリ
+    User->>CLI: .jpl を作成して fmt と lint
+    CLI->>Engine: 構文・名前・型を検査
+    Engine-->>User: 診断結果を CLI で表示
+    User->>CLI: check で保証を検証
+    CLI->>Engine: 反例を探索し、命題を証明
+    alt 反例あり、未証明、探索未完了
+        Engine-->>User: 入力や操作列、未確認の理由を表示
+        User->>User: 前提と保証を見直す
+    else 検証に成功
+        User->>Test: make test またはデモの npm test
+        Test->>CLI: cases または explore
+        CLI->>Engine: 対象の仕様を再検証
+        Engine-->>Test: CLI 経由で入力・操作列と期待値を JSON で返す
+        loop ケースごと
+            Test->>App: 関数呼び出し、ブラウザ操作、DB 更新
+            App-->>Test: 戻り値、画面、保存した状態
+            Test->>Test: 期待値と実測値を照合
+        end
+        Test-->>User: 一致した件数または失敗したケースを報告
+    end
+```
+
+例えば「購入後に売り越さない」を調べる場合は、[販売モデル](systems/販売.jpl) を開いて初期在庫と不変条件を確認します。次のコマンドでモデルを検証し、最後に実際の SQLite に対して同じ操作列を実行できます。
+
+```sh
+make build
+bin/jpl fmt -check systems/販売.jpl
+bin/jpl lint systems/販売.jpl
+bin/jpl check systems/販売.jpl
+bin/jpl explore systems/販売.jpl
+go test -count=1 -v ./tests/demoapp -run TestReplay
+```
+
+## アーキテクチャ
+
+```mermaid
+flowchart TB
+    File["日本語の .jpl"] --> CLI["bin/jpl ・ Go CLI"]
+    CLI -->|"検査・証明"| Core["bin/jpl-core ・ Main.lean"]
+    CLI --> Format["Go ・ 整形と重複検査"]
+    subgraph LeanCore["共通エンジン"]
+        Core --> Parser["Parser / Model ・ 型付きの式"]
+        Parser --> Spec["仕様 ・ Verifier"]
+        Parser --> Machine["システム ・ Machine / Explore"]
+        Spec -->|"保証ごとの命題"| Lean["Lean 4 ・ omega"]
+        Machine -->|"到達可能性の帰納法と事後条件"| Lean
+        Machine --> Graph["幅優先探索・循環検査"]
+        Spec --> Html["HTML レポート"]
+        Spec --> Cases["cases ・ 入力と期待値"]
+        Graph --> Paths["explore ・ 操作列と期待状態"]
+    end
+    Cases --> Go["adapters/goimpl"]
+    Cases --> TS["adapters/typescript"]
+    Go --> Func["実際の Go / TS 関数"]
+    TS --> Func
+    TS --> Browser["Playwright ・ Chrome と Solid"]
+    Paths --> Replay["Go ・ TestReplay"]
+    Browser --> API["デモの Go HTTP API"]
+    API --> Tx["在庫と注文の更新処理"]
+    Replay --> Tx
+    Tx --> DB[(SQLite)]
+```
+
+| 変更したい箇所 | 最初に読むファイル |
+|---|---|
+| コマンド、整形、検査 | [Go CLI](cmd/jpl/main.go)、[Lean の入口](Main.lean) |
+| 日本語の式と型、評価 | [Parser](Japanese2Lean/Parser.lean)、[Model](Japanese2Lean/Model.lean)、[条件式の証明](Japanese2Lean/Semantics.lean) |
+| 単独の仕様の証明、具体例 | [Verifier](Japanese2Lean/Verifier.lean)、[Cases](Japanese2Lean/Cases.lean) |
+| 状態遷移と帰納法、反例と活性 | [Machine](Japanese2Lean/Machine.lean)、[Explore](Japanese2Lean/Explore.lean) |
+| 実装との照合 | [Go](adapters/goimpl)、[TypeScript](adapters/typescript)、[SQLite](tests/demoapp/main_test.go)、[ブラウザ](tests/demoapp/e2e.test.ts) |
+
+## 複数の操作にまたがる保証
+
+```text
+システム「販売」
+  初期 在庫 = 3
+  初期 販売済 = 0
+  不変 在庫 は 0以上
+  不変 在庫 + 販売済 = 3
+
+  トランザクション「購入」
+    前提 在庫 は 1以上
+    更新 在庫 = 在庫 - 1
+    更新 販売済 = 販売済 + 1
+    確定後 在庫 = 変更前.在庫 - 1
+    ロールバック後 販売済 = 変更前.販売済
+```
+
+- `初期` で整数の状態を宣言し、`不変` に初期状態とすべての操作後に成立すべき条件を書きます。Lean は到達可能な状態を帰納的に定義し、初期状態と各遷移について証明します。
+- `操作「名前」` は前提を満たすときに実行できます。すべての `更新` の右辺は変更前の状態で評価します。指定しない項目はそのまま残ります。
+- `トランザクション` には更新をまとめて確定する遷移と、元の状態に戻る遷移があります。`確定後` と `ロールバック後` では `変更前.在庫` と `在庫` を比較できます。ロールバックはモデルの規則です。実際の DB の挙動は SQL エラーを起こすテストで別途確認します。
+- [再試行モデル](systems/再試行.jpl) の `常にいずれ 応答済 = 1` は、どの到達状態からも全経路で現在または将来に応答済みになることを要求します。条件を満たさずに循環する経路を探索し、停止状態は同じ状態に留まるものと扱います。再試行がいつか必ず成功するという公平性は仮定しません。
+- `explore` は各到達状態への最短経路の一つに、次の遷移を一つ加えた操作列を出力します。`state` の値は初期宣言順です。販売モデルでは在庫、販売済みの順に並び、4 状態から 12 遷移を検査できます。
+- `check` と `explore` は 512 状態を超えると探索未完了、実行できる状態がない操作は到達不能として終了コード 1 を返します。現時点で `html` と `cases` は単独の仕様専用です。
+
+並行実行を調べるには、他の処理が割り込める箇所で操作を区切ります。`bin/jpl check tests/models/race.jpl` は意図的に失敗する例です。在庫確認と確定を分けたため、A と B がそれぞれ確認してから両方が確定する順序で売り越します。実装のスレッドを自動的に列挙する機能はありません。
 
 ## Go と TypeScript の実装を試す
 
