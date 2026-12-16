@@ -100,8 +100,8 @@ private theorem equal_db (s dst : Control) (a : Action)
     rw [step_frame _ _ _ _ hw]
     simp [Control.db, known.1.1, known.1.2]
 
-/-- Every checked action, on any prior history, agrees on the full persisted
-    state and on every event counter. The application may load and destroy
+/-- Every checked action, on any prior history, agrees on the persisted
+    association flags and event counts. An operation may load and destroy
     associated objects before it reaches its final decision. -/
 theorem action_correct {p : Program} {t : Table} (ok : checkTable p t = true)
     {s : Control} (hs : s ∈ t.states) {a : Action} (ha : a ∈ p.actions) (past : List String) :
@@ -123,7 +123,7 @@ theorem action_correct {p : Program} {t : Table} (ok : checkTable p t = true)
 
 abbrev Snapshot := List Bool × List Nat
 
-/-- Direct execution reads the DB and the actual event log afresh at every
+/-- Direct execution reads association flags and the modeled event log at each
     request boundary, including the initial state. -/
 def execute (p : Program) (db : Flags) (past : List String) : List Action → List Snapshot
   | [] => [(p.fields.map (fun pred => readFresh pred db), counts p past)]

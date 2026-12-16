@@ -104,6 +104,10 @@ sequenceDiagram
         Engine-->>Test: 一致、最初の不一致、またはエラー
     end
     opt 実装から遷移表を作れる場合
+        opt Fizzy の検証
+            Test->>Engine: Ruby から取り出した命令列と遷移表を渡す
+            Engine-->>Test: 関連のキャッシュを考慮して全行を照合
+        end
         Test->>CLI: refine にモデルと実装の遷移表を渡す
         CLI->>Engine: 全状態の各操作と任意の件数について照合
         Engine-->>Test: 条件付きで証明済み、不一致、未証明、またはエラー
@@ -194,6 +198,7 @@ flowchart TB
     end
     Implementation["実装のソース"] --> Extract["アプリごとの構文解析"]
     Extract -->|"遷移表"| Refine
+    Extract -->|"Fizzy の命令列と遷移表"| Assoc["AssociationTable ・ 関連と履歴を照合"]
     Machine --> Export["Quint.lean ・ .qnt の生成"]
     Export --> Quint["Quint CLI"]
     Quint --> TLC["TLC ・ 到達状態の列挙"]
@@ -316,7 +321,7 @@ bin/jpl replay systems/販売.jpl bin/trace.json
 
 `bin/jpl refine MODEL MACHINE.json` は、実装の遷移表と仕様を照合します。表が実装を正しく表すという条件のもとで、どの操作を何回繰り返しても、各操作の直後に仕様が定めた値と一致することを証明します。[入力例と判定の読み方](docs/refinement.md) を参照してください。
 
-[Fizzy の検証](tests/fizzy/README.md) では、Ruby の構文からカードの遷移表を作ります。[完了と再開の仕様](tests/fizzy/history.jpl) は条件付きで証明できました。[保留を含む仕様](tests/fizzy/lifecycle.jpl) では「完了する → 保留にする」と「保留にする → 保留にする」で、検証用に定めた仕様と異なる振る舞いがありました。どちらも固定したリビジョンの Rails で実行し、DB と応答で再現を確認します。
+[Fizzy の検証](tests/fizzy/README.md) では、Ruby の構文からカードの操作を命令列と遷移表の2通りで取り出します。[Lean の検査器](Japanese2Lean/AssociationTable.lean) は、関連を削除しても同じリクエスト内に参照が残る動きを含め、命令列と表が各手で一致するかを調べます。[完了と再開の仕様](tests/fizzy/history.jpl) は条件付きで証明できました。[保留を含む仕様](tests/fizzy/lifecycle.jpl) では「完了する → 保留にする」と「保留にする → 保留にする」で、検証用に定めた仕様と異なる振る舞いがありました。どちらも固定したリビジョンの Rails で実行し、DB と応答で再現を確認します。
 
 ## Go と TypeScript の実装を試す
 
