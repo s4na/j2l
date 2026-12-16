@@ -31,6 +31,7 @@ func TestProfiles(t *testing.T) {
 			`"after":{"id":"b"}`, `"after":{}`, `"after":{"id":"a","role":"x"}`, `"allowedFields":[]`},
 		"retry":     {`"retry":3`, `"commits":2`},
 		"atomicity": {`"after":{"a":0,"b":0}`, `"success":true`},
+		"integrity": {`"distinctKeys":2`, `"linkedRows":2`, `"rows":-1,"distinctKeys":-1,"linkedRows":-1`},
 		"concurrency": {
 			`"after":4`, `"committed":["b"]`, `"attempts":["b","b"]`, `"accepted":["a","a"],"committed":["a","a"],"after":6`},
 		"security": {`"expectedShape":"other"`, `"expectedBindings":2`, `"bound":false`, `"sample":"B"`},
@@ -96,6 +97,9 @@ func TestProfiles(t *testing.T) {
 			}
 			if name == "security" {
 				checkRow("SQL", `"query":"別の検索"`, framework.Unknown)
+			}
+			if name == "integrity" {
+				check(`"rows":0,"distinctKeys":0,"linkedRows":0`, framework.Confirmed)
 			}
 			if name == "rails" {
 				check(`"saved":false,"successResponse":false,"changedFields":[]`, framework.Confirmed)

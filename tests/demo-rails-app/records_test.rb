@@ -4,11 +4,20 @@ require "tmpdir"
 
 # This controller is only dispatched in-process. No routes are added to the app.
 Dir.mktmpdir do |dir|
-  ENV.delete("DATABASE_URL")
-  ENV["RAILS_ENV"] = "test"
-  ENV["TICKET_DB"] = File.join(dir, "records.sqlite")
-  system("bin/rails", "db:migrate", out: File::NULL, exception: true)
-  require_relative "config/environment"
+  if ARGV == ["--database"]
+    require_relative "../database/connect"
+    ActiveRecord::Base.lease_connection.create_table(:posts, temporary: true) do |t|
+      t.string :author, :body, :memo, null: false
+      t.string :visibility, null: false, default: "private"
+      t.boolean :trashed, null: false, default: false
+    end
+  else
+    ENV.delete("DATABASE_URL")
+    ENV["RAILS_ENV"] = "test"
+    ENV["TICKET_DB"] = File.join(dir, "records.sqlite")
+    system("bin/rails", "db:migrate", out: File::NULL, exception: true)
+    require_relative "config/environment"
+  end
   require "rack/mock"
 
   class Post < ActiveRecord::Base
