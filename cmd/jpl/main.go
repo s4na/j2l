@@ -23,7 +23,7 @@ func main() {
 }
 
 func usage() int {
-	fmt.Fprintln(os.Stderr, "使い方  jpl (check|html|explore|induct|quint) FILE | jpl replay MODEL TRACE.json | jpl verify FILE [tlc|apalache|veil|all] | jpl cases FILE ACTION [INT...] | jpl libraries [FILE...] | jpl profiles [std:NAME] | jpl inventory PATH... | jpl expand PLAN | jpl audit (PLAN|std:NAME) [--events FILE | --terraform FILE] [--require OP] [--source PATH] [--json] | jpl lint FILE... | jpl fmt [-w|-check] FILE...")
+	fmt.Fprintln(os.Stderr, "使い方  jpl (check|html|explore|induct|quint) FILE | jpl replay MODEL TRACE.json | jpl refine MODEL MACHINE.json | jpl verify FILE [tlc|apalache|veil|all] | jpl cases FILE ACTION [INT...] | jpl libraries [FILE...] | jpl profiles [std:NAME] | jpl inventory PATH... | jpl expand PLAN | jpl audit (PLAN|std:NAME) [--events FILE | --terraform FILE] [--require OP] [--source PATH] [--json] | jpl lint FILE... | jpl fmt [-w|-check] FILE...")
 	return 2
 }
 
@@ -44,9 +44,9 @@ func run(core string, args []string) int {
 		return inventoryCLI(core, args[1:])
 	case "verify":
 		return verify(core, args[1:])
-	case "check", "html", "cases", "explore", "quint", "induct", "replay":
-		var trace []byte
-		if args[0] == "replay" {
+	case "check", "html", "cases", "explore", "quint", "induct", "replay", "refine":
+		var input []byte
+		if args[0] == "replay" || args[0] == "refine" {
 			if len(args) != 3 {
 				return usage()
 			}
@@ -59,11 +59,11 @@ func run(core string, args []string) int {
 				fmt.Fprintln(os.Stderr, err)
 				return 2
 			}
-			trace = data
+			input = data
 			args = args[:2]
 		}
 		cmd := exec.Command(core, args...)
-		cmd.Stdin = bytes.NewReader(trace)
+		cmd.Stdin = bytes.NewReader(input)
 		cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 		if err := cmd.Run(); err != nil {
 			var exit *exec.ExitError

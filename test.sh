@@ -130,4 +130,5 @@ bash tests/profiles.sh
 bash tests/trace-replay.sh
 bash tests/engine-soundness.sh
 bash tests/induction.sh
+bash tests/refinement.sh
 echo 'すべてのテストに成功しました。'

@@ -2,6 +2,7 @@ import Japanese2Lean.Quint
 import Japanese2Lean.Explore
 import Japanese2Lean.Induct
 import Japanese2Lean.Replay
+import Japanese2Lean.RefineCommand
 import Japanese2Lean.Html
 import Japanese2Lean.Cases
 
@@ -15,11 +16,14 @@ private def run (args : List String) : IO UInt32 := do
       IO.eprintln msg
       return 1
     return 0
-  if let ["replay", file] := args then
-    let m ← IO.ofExcept (Machine.parseModel (← IO.FS.readFile file))
-    let (ok, result) ← IO.ofExcept (Machine.replay m (← (← IO.getStdin).readToEnd))
-    IO.println result.compress
-    return if ok then 0 else 1
+  if let [mode, file] := args then
+    if mode == "replay" || mode == "refine" then
+      let m ← IO.ofExcept (Machine.parseModel (← IO.FS.readFile file))
+      let input ← (← IO.getStdin).readToEnd
+      let (ok, result) ← if mode == "refine" then Refinement.refine m input
+                         else IO.ofExcept (Machine.replay m input)
+      IO.println result.compress
+      return if ok then 0 else 1
   if let ["quint", file] := args then
     let m ← IO.ofExcept (Machine.parseModel (← IO.FS.readFile file))
     IO.print (Machine.quintSource m)
