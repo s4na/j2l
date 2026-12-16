@@ -75,6 +75,7 @@ def render (s : Spec) (r : Report) (source : String) : String := Id.run do
   let title := esc s.title
   let cls := if r.success then "ok" else "warn"
   let mut html := "<!doctype html><html lang=ja><meta charset=utf-8>" ++
+    "<meta http-equiv=Content-Security-Policy content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">" ++
     "<meta name=viewport content='width=device-width, initial-scale=1'>" ++
     s!"<title>{title} ｜ japanese2lean</title><style>{style}</style><body>" ++
     s!"<header><small>japanese2lean　／　仕様の検証結果</small><h1>{title}</h1>" ++

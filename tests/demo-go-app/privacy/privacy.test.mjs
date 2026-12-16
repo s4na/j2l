@@ -216,3 +216,20 @@ test("投稿者のメモだけを変えても、ほかの人の一覧と詳細�
     }
   }
 });
+
+test("jpl html は仕様名と元の仕様を文字列として表示する", async t => {
+  const file = join(tmp, "report.jpl");
+  const spec = read("../../examples/年齢制限.jpl").replace("年齢制限", literal.body);
+  writeFileSync(file, spec);
+  const html = execFileSync("../../bin/jpl", ["html", file], {encoding: "utf8"});
+  const browser = await chromium.launch({ channel: "chrome" });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  await page.route("**/*", route => route.abort());
+  await page.setContent(html);
+  const policy = await page.locator('head meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
+  assert.equal(policy, "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'");
+  assert.equal(await page.locator("h1").textContent(), literal.body);
+  assert.equal(await page.locator("pre").last().textContent(), spec);
+  assert.equal(await page.locator("h1 *, pre *, script").count(), 0);
+});
