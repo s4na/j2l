@@ -222,6 +222,21 @@ node --test privacy/privacy.test.mjs
 
 架空の投稿 1 件を使い、閲覧者の役割をテストから渡します。Rails は一時的な SQLite を使います。HTTP 認証、実際の組織への所属確認、外部キャッシュ、添付ファイルの配信は対象外です。8 件は手作業で選んだ例で、LLM が書いた任意のコードでの検出率は分かりません。
 
+### 入力した文字列の扱いを検査する
+
+GitHub Actions の `Quint / tlc` ジョブで、次の回帰テストも実行します。上の販売 API と投稿のテストと同じ手順で再現できます。
+
+| 対象 | テストで確かめること |
+|---|---|
+| [Go と Rails の注文 API](tests/replay/input_test.go) | 引用符、`%`、`_` を含む注文 ID をそのまま SQLite に保存し、再送とキャンセルが別の注文に影響しない。JSON 本文に注文 ID、在庫数、キャンセル状態を指定しても上書きされない。 |
+| [投稿の一覧と詳細](tests/demo-go-app/privacy/privacy.test.mjs) | 投稿者用メモだけを書き換え、本人には変更が反映されても、ほかの 3 人に返す JSON は全 67 履歴で変わらない。 |
+| [Solid の表示](tests/demo-go-app/privacy/post-view.js) | HTML タグや文字参照に似た入力が、元の文字列のまま Chrome に表示される。閲覧者の切り替え中も余分な要素が作られない。 |
+| [検証レポート](Japanese2Lean/Html.lean) | `jpl html` が仕様名と元の仕様をテキストとして表示し、スクリプトや外部リソースの読み込みを制限する [Content Security Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP) を出力する。 |
+
+注文 ID は [Go の SQL 引数](https://go.dev/doc/database/sql-injection) と Rails の Active Record の検索条件に渡します。Solid の表示には [テキスト用の出力先](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html) として `textContent` を使います。これらのテストが確認するのは指定した入力と処理経路です。任意の実装に SQL インジェクションやクロスサイトスクリプティング（XSS）がないことを証明する機能はありません。
+
+投稿デモを直接起動する場合、テスト用の標準入力は従来の操作列の配列から、操作列を `paths`、本文とメモを `post` に持つ JSON に変わりました。例えば `[[]]` は `{"paths":[[]],"post":{"body":"星の写真","memo":"撮影地点のメモ"}}` と書きます。
+
 ## 仕様の検査と整形
 
 ```sh
