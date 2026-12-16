@@ -16,14 +16,13 @@ type view struct {
 	Detail *post  `json:"detail"`
 }
 
-func render(scope, reader string, member bool) view {
+func render(item post, scope, reader string, member bool) view {
 	result := view{List: []post{}}
 	owner := reader == "owner"
 	shared := scope == "team" && reader == "peer" && member
 	if !owner && scope != "public" && !shared {
 		return result
 	}
-	item := post{Body: "星の写真", Memo: "撮影地点のメモ"}
 	if !owner {
 		item.Memo = ""
 	}
@@ -32,7 +31,7 @@ func render(scope, reader string, member bool) view {
 	return result
 }
 
-func run(events []string) map[string]view {
+func run(item post, events []string) map[string]view {
 	scope, member := "private", true
 	for _, event := range events {
 		switch event {
@@ -54,19 +53,22 @@ func run(events []string) map[string]view {
 	}
 	out := map[string]view{}
 	for _, reader := range []string{"owner", "peer", "other", "guest"} {
-		out[reader] = render(scope, reader, member)
+		out[reader] = render(item, scope, reader, member)
 	}
 	return out
 }
 
 func main() {
-	var paths [][]string
-	if err := json.NewDecoder(os.Stdin).Decode(&paths); err != nil {
+	var input struct {
+		Paths [][]string `json:"paths"`
+		Post  post       `json:"post"`
+	}
+	if err := json.NewDecoder(os.Stdin).Decode(&input); err != nil {
 		panic(err)
 	}
 	var output []map[string]view
-	for _, events := range paths {
-		output = append(output, run(events))
+	for _, events := range input.Paths {
+		output = append(output, run(input.Post, events))
 	}
 	if err := json.NewEncoder(os.Stdout).Encode(output); err != nil {
 		panic(err)

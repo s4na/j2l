@@ -12,7 +12,7 @@ after(() => rmSync(tmp, { recursive: true, force: true }));
 const read = path => readFileSync(path, "utf8");
 const rails = "../demo-rails-app";
 const env = { ...process.env, RAILS_ENV: "test", TICKET_DB: join(tmp, "test.sqlite") };
-const runRails = (...args) => execFileSync("bundle", ["exec", ...args], { cwd: rails, env, input });
+const runRails = (input, ...args) => execFileSync("bundle", ["exec", ...args], { cwd: rails, env, input });
 
 // explore returns a shortest prefix plus one edge. Extend through the graph
 // to keep different histories that reach the same state (e.g. trash after publish).
@@ -39,29 +39,30 @@ for (const {steps, state} of paths) {
 }
 assert.equal(visited.size, edges.length);
 assert.equal(paths.length, 67);
-const input = JSON.stringify(paths.map(p => p.steps));
+const body = { body: "星の写真" };
+const full = { ...body, memo: "撮影地点のメモ" };
 const readers = ["owner", "peer", "other", "guest"];
-function expected(state, reader) {
+function expected(state, reader, post) {
   const visible = reader === "owner" || state[reader === "peer" ? 2 : 3] === "1";
-  const item = { body: "星の写真" };
-  if (reader === "owner") item.memo = "撮影地点のメモ";
+  const item = reader === "owner" ? post : { body: post.body };
   return { list: visible ? [item] : [], detail: visible ? item : null };
 }
 
-function execute(lang, source) {
+function execute(lang, source, post = full) {
+  const input = JSON.stringify({paths: paths.map(p => p.steps), post});
   const file = join(tmp, lang === "Go" ? "main.go" : "privacy.rb");
   writeFileSync(file, source);
-  const data = lang === "Go" ? execFileSync("go", ["run", file], {input}) : runRails("ruby", file);
+  const data = lang === "Go" ? execFileSync("go", ["run", file], {input}) : runRails(input, "ruby", file);
   const results = JSON.parse(data);
   assert.equal(results.length, paths.length);
   return results;
 }
 
-function differences(results) {
+function differences(results, post = full) {
   const issues = [];
   paths.forEach(({ steps, state }, i) => {
     for (const reader of readers) {
-      const want = expected(state, reader);
+      const want = expected(state, reader, post);
       for (const field of ["list", "detail"]) {
         const got = results[i][reader][field];
         if (!isDeepStrictEqual(got, want[field])) {
@@ -80,7 +81,7 @@ function change(source, from, to) {
 
 const go = read("privacy/main.go");
 const ruby = read(rails + "/privacy.rb");
-runRails("bin/rails", "db:migrate");
+runRails(undefined, "bin/rails", "db:migrate");
 const baseline = { Go: execute("Go", go), Rails: execute("Rails", ruby) };
 for (const [lang, data] of Object.entries(baseline)) {
   test(lang + " 公開範囲と応答が一致する " + paths.length + "履歴 × 4人 × 一覧と詳細", () => {
@@ -89,11 +90,9 @@ for (const [lang, data] of Object.entries(baseline)) {
 }
 
 // Require the exact forbidden projection. Crashes and unrelated mismatches do not count.
-const body = { body: "星の写真" };
-const full = { ...body, memo: "撮影地点のメモ" };
 const defects = [
   ["Go", "初期値が公開", '"private", true', '"public", true', [], "guest", "list", [body]],
-  ["Go", "公開時にメモも返す", 'item.Memo = ""', 'item.Memo = "撮影地点のメモ"', ["一般公開"], "guest", "detail", full],
+  ["Go", "公開時にメモも返す", 'item.Memo = ""', '', ["一般公開"], "guest", "detail", full],
   ["Go", "公開を取り消しても公開のまま", 'case "本人だけに戻す", "復元":', 'case "本人だけに戻す":\n continue\n case "復元":', ["一般公開","本人だけに戻す"], "guest", "detail", body],
   ["Rails", "詳細だけ閲覧条件を通さない", "scope.find_by", "Post.find_by", [], "other", "detail", body],
   ["Rails", "チームを抜けても読める", 'reader == "peer" && member', 'reader == "peer"', ["チームに共有","共有相手がチームを抜ける"], "peer", "list", [body]],
@@ -128,19 +127,23 @@ async function render(browser, source, transitions) {
       const { postView } = await import("/view.js");
       const element = document.querySelector("article");
       const refresh = postView(element);
+      const readText = () => {
+        if (element.childElementCount !== 0) throw Error("投稿の文字列が要素になりました");
+        return element.textContent;
+      };
       const outputs = [];
       for (const [before, after] of pairs) {
         await refresh(() => before);
-        const original = element.textContent;
+        const original = readText();
         let finish;
         const stale = refresh(() => new Promise(resolve => { finish = resolve; }));
         const switching = refresh(() => after);
-        const pending = element.textContent;
+        const pending = readText();
         await switching;
-        const current = element.textContent;
+        const current = readText();
         finish(before);
         await stale;
-        outputs.push([original, pending, current, element.textContent]);
+        outputs.push([original, pending, current, readText()]);
       }
       return outputs;
     }, transitions);
@@ -179,4 +182,37 @@ test("Solid 閲覧者の切り替えと公開取り消し後の表示", async t 
     const broken = change(source, "setPost(null);", "");
     assert.deepEqual(await render(browser, broken, [initial]), [[text(full), text(full), "", ""]]);
   });
+});
+
+const literal = {
+  body: "O'Brien の <b>星</b> と 50%_off &amp; \"月\"",
+  memo: "本人用 <i>メモ</i> & '記録'",
+};
+
+test("Go と Rails の応答を Solid で文字列のまま表示する", async t => {
+  const browser = await chromium.launch({ channel: "chrome" });
+  t.after(() => browser.close());
+  for (const [lang, source] of [["Go", go], ["Rails", ruby]]) {
+    const data = execute(lang, source, literal);
+    assert.deepEqual(differences(data, literal).slice(0, 1), [], lang);
+    const rows = data.map(({owner, guest}) => [owner.detail, guest.detail]);
+    const want = paths.map(({state}) => {
+      const visible = state[3] === "1" ? literal.body : "";
+      return [literal.body + " / " + literal.memo, "", visible, visible];
+    });
+    assert.deepEqual(await render(browser, read("privacy/post-view.js"), rows), want, lang);
+  }
+});
+
+test("投稿者のメモだけを変えても、ほかの人の一覧と詳細は変わらない", () => {
+  for (const [lang, source] of [["Go", go], ["Rails", ruby]]) {
+    const changed = execute(lang, source, { ...full, memo: literal.memo });
+    for (const [i, row] of changed.entries()) {
+      assert.equal(row.owner.detail.memo, literal.memo);
+      for (const reader of ["peer", "other", "guest"]) {
+        assert.deepEqual(row[reader], baseline[lang][i][reader],
+          [lang, ...paths[i].steps, reader].join(" → "));
+      }
+    }
+  }
 });

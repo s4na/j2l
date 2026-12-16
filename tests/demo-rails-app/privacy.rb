@@ -15,8 +15,8 @@ class Post < ActiveRecord::Base
   end
 end
 
-def replay(events)
-  post = Post.create!(author: "owner", body: "星の写真", memo: "撮影地点のメモ")
+def replay(events, content)
+  post = Post.create!(author: "owner", body: content.fetch("body"), memo: content.fetch("memo"))
   member = true
   events.each do |event|
     case event
@@ -39,10 +39,11 @@ def replay(events)
   end
 end
 
-results = JSON.parse($stdin.read).map do |events|
+input = JSON.parse($stdin.read)
+results = input.fetch("paths").map do |events|
   result = nil
   Post.transaction do
-    result = replay(events)
+    result = replay(events, input.fetch("post"))
     raise ActiveRecord::Rollback
   end
   result
