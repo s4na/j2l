@@ -63,7 +63,7 @@ bin/jpl fmt -check systems/販売.jpl
 bin/jpl lint systems/販売.jpl
 bin/jpl check systems/販売.jpl
 bin/jpl explore systems/販売.jpl
-go test -count=1 -v ./tests/demoapp -run TestReplay
+go test -count=1 -v ./tests/demo-go-app -run TestReplay
 ```
 
 ## アーキテクチャ
@@ -107,7 +107,7 @@ flowchart TB
 | 日本語の式と型、評価 | [Parser](Japanese2Lean/Parser.lean)、[Model](Japanese2Lean/Model.lean)、[条件式の証明](Japanese2Lean/Semantics.lean) |
 | 単独の仕様の証明、具体例 | [Verifier](Japanese2Lean/Verifier.lean)、[Cases](Japanese2Lean/Cases.lean) |
 | 状態遷移と帰納法、反例と活性 | [Machine](Japanese2Lean/Machine.lean)、[Explore](Japanese2Lean/Explore.lean) |
-| 実装との照合 | [Go](adapters/goimpl)、[TypeScript](adapters/typescript)、[SQLite](tests/demoapp/main_test.go)、[ブラウザ](tests/demoapp/e2e.test.ts) |
+| 実装との照合 | [Go](adapters/goimpl)、[TypeScript](adapters/typescript)、[SQLite](tests/demo-go-app/main_test.go)、[ブラウザ](tests/demo-go-app/e2e.test.ts) |
 
 ## Lean と Quint で同じモデルを検証する
 
@@ -164,7 +164,7 @@ GitHub Actions と同じ環境で試すには Node.js 24、npm、JDK 21、Git、
 
 [Go](adapters/goimpl) と [TypeScript](adapters/typescript) のライブラリは、関数の比較式からテスト入力の候補を抽出し、実際の戻り値を仕様の計算結果と照合します。Solid のシグナルを使う例もあります。実装について確認できるのは実行したケースの範囲です。[実行手順と検証範囲](docs/runtime.md) を参照してください。
 
-[チケット販売デモ](tests/demoapp) では、Chrome から Solid の画面を操作して Go の API に注文を送ります。全 8 通りの購入履歴と次の購入枚数を組み合わせた 32 通りに加え、同時購入と再起動後の復元も検査します。
+[チケット販売デモ](tests/demo-go-app) では、Chrome から Solid の画面を操作して Go の API に注文を送ります。全 8 通りの購入履歴と次の購入枚数を組み合わせた 32 通りに加え、同時購入と再起動後の復元も検査します。
 
 ## 仕様の検査と整形
 

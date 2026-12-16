@@ -32,7 +32,7 @@ jobs:
           npm ci --ignore-scripts
           npm test
       - name: Ticket demo in Chrome with the real Go API
-        working-directory: tests/demoapp
+        working-directory: tests/demo-go-app
         run: |
           google-chrome --version
           npm ci --ignore-scripts

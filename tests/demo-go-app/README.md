@@ -8,7 +8,7 @@
 
 ```sh
 make build
-cd tests/demoapp
+cd tests/demo-go-app
 npm ci --ignore-scripts
 npm run build
 npm test
