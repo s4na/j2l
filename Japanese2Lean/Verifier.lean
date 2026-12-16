@@ -51,6 +51,11 @@ def samples (s : Spec) : List Env := Id.run do
     let vs := ((x.lower.toList ++ values).eraseDups.take 32)
     rows := (rows.take ((4096 + vs.length - 1) / vs.length) |>.flatMap fun row =>
       vs.map fun v => row ++ [v]).take 4096
+  -- A truncated Cartesian product can leave the first inputs fixed at their lower bounds.
+  if rows.length == 4096 then
+    let diagonal := (values.take 32).map fun n =>
+      s.inputs.map fun x => max n (x.lower.getD n)
+    return diagonal ++ rows.take (4096 - diagonal.length)
   return rows
 
 inductive Verdict where
