@@ -1,0 +1,9 @@
+name = "japanese2lean"
+defaultTargets = ["jpl"]
+
+[[lean_lib]]
+name = "Japanese2Lean"
+
+[[lean_exe]]
+name = "jpl"
+root = "Main"
