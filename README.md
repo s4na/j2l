@@ -15,6 +15,19 @@ make test
 
 ブラウザで `ticket.html` を開くと、入力条件、操作、保証ごとの判定、具体例、Lean の検証式を確認できます。
 
+## 共通の性質を使う
+
+[検証フレームワークと性質のライブラリ](docs/framework.md) を使うと、認証、在庫、返金などの条件を複数のアプリで共有できます。たとえば、ログアウト後の編集許可をモデルで検証し、実行記録では失効時刻と利用者も調べられます。
+
+```sh
+bin/jpl libraries
+bin/jpl audit examples/framework/web-model.json
+bin/jpl audit examples/framework/history.json --events examples/framework/history-events.json
+bin/jpl audit examples/framework/cloud.json --terraform examples/framework/cloud-plan.json
+```
+
+モデルの証明、実行記録との照合、変更計画の検査は別々に判定します。検査対象に記録がないときは「未確認」として CI を失敗させます。
+
 ## 利用の流れ
 
 一度の計算を確認するときは `仕様`、購入やキャンセルを繰り返した後の状態を確認するときは `システム` を書きます。まず `check` で仕様を検証し、その後で実装を動かして結果を照合します。
@@ -27,6 +40,14 @@ sequenceDiagram
     participant Q as Quint
     participant Test as 各言語のテスト
     participant App as 対象アプリ
+    opt 共通の性質を使う
+        User->>CLI: .jpllib と検査計画を選ぶ
+        CLI->>CLI: expand で条件を .jpl に追加
+        Test->>App: 対象の操作を実行
+        App-->>Test: 応答・保存結果・表示
+        Test->>CLI: audit に実行記録を渡す
+        CLI-->>User: 照合結果と未確認の操作
+    end
     User->>CLI: .jpl を作成して fmt と lint
     CLI->>Engine: 構文・名前・型を検査
     Engine-->>User: 診断結果を CLI で表示
@@ -82,6 +103,13 @@ go test -count=1 -v ./tests/demo-go-app -run TestReplay
 ```mermaid
 flowchart TB
     File["日本語の .jpl"] --> CLI["bin/jpl ・ Go CLI"]
+    Lib["libraries ・ 分野別の .jpllib"] --> Kernel["kernel ・ 型検査と性質の合成"]
+    Kernel --> FW["framework ・ 操作と性質の対応付け"]
+    Plan["検査計画 JSON"] --> FW
+    Source["関数一覧・実行記録・Terraform の変更計画"] --> FW
+    FW -->|"expand ・ 条件を追加"| File
+    FW --> Audit["audit ・ 照合結果と未確認の操作"]
+    FW --> Guard["Guard ・ 保存直前の検査"]
     CLI -->|"検査・証明"| Core["bin/jpl-core ・ Main.lean"]
     CLI --> Format["Go ・ 整形と重複検査"]
     subgraph LeanCore["共通エンジン"]
