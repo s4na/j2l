@@ -100,7 +100,9 @@ bin/jpl inventory tests/demo-rails-app/app/models/order.rb
 bin/jpl inventory tests/demo-go-app/privacy/post-view.js
 ```
 
-Go は関数とメソッド、Ruby は Ripper が読めるメソッド定義、JS と TS は直接 export した関数、関数を代入した変数、クラスのメソッドが対象です。Ruby には Ruby 本体、JS と TS には Node.js と [TypeScript アダプター](../adapters/typescript) の依存が必要です。ディレクトリ指定時は対応する拡張子を再帰的に調べ、`.git`、`.lake`、`node_modules`、`dist`、`vendor` は除きます。
+Go は本体のある関数とメソッド、JS と TS は直接 export した関数、関数を代入した変数、クラスのメソッドを調べます。JS と TS には Node.js と [TypeScript アダプター](../adapters/typescript) の依存が必要です。ディレクトリ指定時は対応する拡張子を再帰的に調べ、`.git`、`.lake`、`node_modules`、`dist`、`vendor` は除きます。
+
+Ruby はアプリを起動せず、Ruby 本体に付属する Ripper で [`def` を抽出します](../adapters/inventory/ruby.rb)。上の例ではクラスメソッドを `Order.cancel` と表示します。インスタンスメソッドなら `Order#cancel` です。同じファイルで同名の定義が重なるときは `@行:列` を付けます。定義先を特定できない場合や、対象の定義がないファイルは `#?` で示します。構文エラーの場合は解析を中止します。
 
 [Solid の計画](../examples/framework/solid.json) のように `sources` を指定すると、操作名は計画からの相対パスと関数名を `#` でつないだものになります。定義が増えて記録がない場合、記録と定義が一致しない場合、関数を一つも抽出できなかったファイルは未確認です。動的に作るメソッド、経路の網羅性、記録がその関数から出たことまでは確認できません。テスト側で実際の呼び出しと結果の収集を担当します。
 

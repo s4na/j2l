@@ -16,9 +16,6 @@ import (
 	"strings"
 )
 
-//go:embed ruby.rb
-var ruby string
-
 //go:embed typescript.mjs
 var typescript string
 
@@ -48,8 +45,6 @@ func symbols(file, root string) ([]string, error) {
 			out = append(out, name)
 		}
 		return out, nil
-	case ".rb":
-		cmd = exec.Command("ruby", "--disable-gems", "-e", ruby, "--", file)
 	case ".ts", ".tsx", ".js", ".mjs", ".jsx":
 		cmd = exec.Command("node", "--input-type=module", "-e", typescript, "--", "inventory", file)
 		cmd.Dir = filepath.Join(root, "adapters", "inventory")
@@ -58,7 +53,7 @@ func symbols(file, root string) ([]string, error) {
 	}
 	data, err := cmd.Output()
 	if err != nil {
-		return nil, fmt.Errorf("%s を解析できません。Ruby または adapters/typescript の依存を確認してください %w", file, err)
+		return nil, fmt.Errorf("%s を解析できません。adapters/typescript の依存を確認してください %w", file, err)
 	}
 	var out []string
 	if err = json.Unmarshal(data, &out); err != nil {
@@ -67,10 +62,8 @@ func symbols(file, root string) ([]string, error) {
 	return out, nil
 }
 
-// Paths may name a single file or a directory. Keys use paths relative to the plan.
-func Scan(dir, root string, paths []string) ([]string, error) {
-	var out []string
-	seen := map[string]bool{}
+func sourceFiles(dir string, paths []string) ([]string, error) {
+	var files []string
 	for _, path := range paths {
 		input, err := filepath.Abs(filepath.Join(dir, path))
 		if err != nil {
@@ -79,7 +72,7 @@ func Scan(dir, root string, paths []string) ([]string, error) {
 		if filepath.IsAbs(path) {
 			input = path
 		}
-		before := len(out)
+		before := len(files)
 		err = filepath.WalkDir(input, func(file string, entry os.DirEntry, err error) error {
 			if err != nil {
 				return err
@@ -101,36 +94,66 @@ func Scan(dir, root string, paths []string) ([]string, error) {
 			if entry.Type()&os.ModeSymlink != 0 {
 				return fmt.Errorf("シンボリックリンクを解析できません %s", file)
 			}
-			names, err := symbols(file, root)
-			if err != nil {
-				return err
+			if !entry.Type().IsRegular() {
+				return fmt.Errorf("通常ファイルを指定してください %s", file)
 			}
-			base, err := filepath.Abs(dir)
-			if err != nil {
-				return err
-			}
-			rel, err := filepath.Rel(base, file)
-			if err != nil {
-				return err
-			}
-			if len(names) == 0 {
-				names = []string{"?"}
-			}
-			for _, name := range names {
-				key := filepath.ToSlash(rel) + "#" + name
-				if seen[key] {
-					return fmt.Errorf("操作名が重複しています %s", key)
-				}
-				seen[key] = true
-				out = append(out, key)
-			}
+			files = append(files, file)
 			return nil
 		})
 		if err != nil {
 			return nil, err
 		}
-		if len(out) == before {
+		if len(files) == before {
 			return nil, fmt.Errorf("対象ファイルがありません %s", path)
+		}
+	}
+	return files, nil
+}
+
+// Paths may name a single file or a directory. Keys use paths relative to the plan.
+func Scan(dir, root string, paths []string) ([]string, error) {
+	base, err := filepath.Abs(dir)
+	if err != nil {
+		return nil, err
+	}
+	files, err := sourceFiles(base, paths)
+	if err != nil {
+		return nil, err
+	}
+	var rb []string
+	for _, file := range files {
+		if filepath.Ext(file) == ".rb" {
+			rb = append(rb, file)
+		}
+	}
+	methods, err := rubySymbols(rb)
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	seen := map[string]bool{}
+	for _, file := range files {
+		names, ok := methods[file]
+		if !ok {
+			names, err = symbols(file, root)
+			if err != nil {
+				return nil, err
+			}
+		}
+		rel, err := filepath.Rel(base, file)
+		if err != nil {
+			return nil, err
+		}
+		if len(names) == 0 {
+			names = []string{"?"}
+		}
+		for _, name := range names {
+			key := filepath.ToSlash(rel) + "#" + name
+			if seen[key] {
+				return nil, fmt.Errorf("操作名が重複しています %s", key)
+			}
+			seen[key] = true
+			out = append(out, key)
 		}
 	}
 	sort.Strings(out)
