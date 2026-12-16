@@ -1,0 +1,33 @@
+name: Verify specifications and implementations
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.25.x'
+          cache: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          auto-config: 'false'
+          build: 'true'
+          use-github-cache: 'false'
+      - name: DSL, Lean proofs and Go runtime comparisons
+        run: |
+          make test
+          go vet ./...
+      - name: TypeScript and Solid runtime comparisons
+        working-directory: adapters/typescript
+        run: |
+          npm ci --ignore-scripts
+          npm test
