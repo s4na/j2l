@@ -15,6 +15,10 @@ make test
 
 ブラウザで `ticket.html` を開くと、入力条件、操作、保証ごとの判定、具体例、Lean の検証式を確認できます。
 
+## Go と TypeScript の実装を試す
+
+[Go](adapters/goimpl) と [TypeScript](adapters/typescript) のライブラリは、関数の比較式からテスト入力の候補を抽出し、実際の戻り値を仕様の計算結果と照合します。Solid のシグナルを使う例もあります。実装について確認できるのは実行したケースの範囲です。[実行手順と検証範囲](docs/runtime.md) を参照してください。
+
 ## 仕様の検査と整形
 
 ```sh
