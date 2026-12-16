@@ -7,7 +7,7 @@
 | やりたいこと | 最初に見る場所 |
 |---|---|
 | 日本語で仕様を書いて試す | [計算の例](examples/チケット購入.jpl) と [購入やキャンセルを繰り返す状態モデル](systems/) |
-| 利用者の権限で返す項目を変える | [カードの管理用メモ](examples/field-visibility/)で、権限の全組み合わせと、メモの内容が別の項目に混じらないことを検証する |
+| 利用者の権限で返す項目を変える | [カードの管理用メモ](examples/field-visibility/)で、`std:response` と `std:privacy` を使い、余分な項目とタイトルに混じったメモを検出する |
 | Web アプリのテスト結果を検査する | [標準の検査計画](profiles/README.md) から目的に合うものを選ぶ。[実行記録の例](examples/profiles/) で試せる |
 | 認証や一括更新などの条件を使う | [性質のライブラリ](libraries/README.md) で条件を選び、アプリ固有のルールを追加する |
 | 仕様と実装を照合する | [japanese2lean の使い方](examples/)で標準の検査計画を試し、[検証フレームワーク](framework/README.md)でアプリの項目名に合わせる |
@@ -21,7 +21,7 @@
 
 ## 試し方
 
-[Lean と Lake](https://lean-lang.org/install/) と Go 1.22 以上、make を使います。Lean のバージョンは `lean-toolchain` で指定しています。SQLite デモを含む `make test` には CGO と C コンパイラーも必要です。検証時にも `lean` コマンドが必要です。リポジトリの直下で実行してください。
+[Lean と Lake](https://lean-lang.org/install/) と Go 1.22 以上、make を使います。Lean のバージョンは `lean-toolchain` で指定しています。`make test` には、SQLite デモ用の CGO と C コンパイラー、管理用メモの例で使う jq も必要です。検証時にも `lean` コマンドが必要です。リポジトリの直下で実行してください。
 
 ```sh
 make build

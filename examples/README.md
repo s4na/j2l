@@ -33,4 +33,4 @@ bin/jpl audit examples/framework/model.json
 |---|---|
 | `bin/jpl check examples/チケット購入.jpl` | [日本語の仕様](チケット購入.jpl)に入力、前提、購入後の計算、保証を書く |
 | `bin/jpl check systems/投稿の公開範囲.jpl` | [状態モデル](../systems/投稿の公開範囲.jpl)に共有や解除の操作を書く |
-| `bash examples/field-visibility/run.sh` | [管理用メモ](field-visibility/)で `jpl check` と `jpl refine-http` を試し、権限の判定ミスと応答に混じった余分な項目を見つける |
+| `bash examples/field-visibility/run.sh` | [管理用メモ](field-visibility/)で HTTP の記録を jq で変換し、`std:response` と `std:privacy` で返却項目と内容を調べる |

@@ -5,25 +5,33 @@ d=examples/field-visibility
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-echo '1. カードを返す条件とメモを返す条件を証明する'
-bin/jpl check "$d/管理用メモ.jpl"
+check_fields() {
+  jq -f "$d/fields.jq" "$1" |
+    bin/jpl audit std:response --events - --require 管理者がカードを読む --require 一般利用者がカードを読む
+}
 
-echo '2. メモを返す条件から管理者の確認を外し、反例を探す'
-sed 's/カードを返す = 1 かつ 管理者 なら/カードを返す = 1 なら/' "$d/管理用メモ.jpl" > "$tmp/変更版.jpl"
-status=0
-bin/jpl check "$tmp/変更版.jpl" > "$tmp/report" || status=$?
-cat "$tmp/report"
-test "$status" = 1
-grep -Fq '反例あり' "$tmp/report"
-grep -E '管理者 = 偽.*メモを返す = 1' "$tmp/report" > /dev/null
+compare_replies() {
+  jq -s -f "$d/privacy.jq" "$1" "$2" |
+    bin/jpl audit std:privacy --events - --require 共有相手への応答
+}
 
-echo '3. Lean で応答を組み立て、管理者と一般利用者の記録に照らす'
-lake env lean --run "$d/Visibility.lean" "$d/trace.json"
+expect_violation() {
+  local property=$1 status=0
+  shift
+  "$@" > "$tmp/result" || status=$?
+  cat "$tmp/result"
+  test "$status" = 1
+  grep -F '違反' "$tmp/result" | grep -Fq "$property"
+}
+
+echo '1. 利用者ごとに返却項目を検査し、HTTP 契約とも照合する'
+check_fields "$d/trace.json"
 bin/jpl refine-http "$d/contract.json" "$d/trace.json"
 
-echo '4. 一般利用者の応答に管理用メモの項目を加える'
-sed 's/"title": "会議の準備"}/"title": "会議の準備", "internal_note": "確認中"}/' \
+echo '2. 共有相手の応答に管理用メモを加える'
+jq '(.exchanges[] | select(.request.actor == 11) | .response.body.json).internal_note = "確認中"' \
   "$d/trace.json" > "$tmp/extra.json"
+expect_violation 出力.閲覧範囲 check_fields "$tmp/extra.json"
 status=0
 bin/jpl refine-http "$d/contract.json" "$tmp/extra.json" > "$tmp/result" || status=$?
 cat "$tmp/result"
@@ -32,8 +40,31 @@ grep -Fq '"operation":"一般利用者がカードを読む"' "$tmp/result"
 grep -Fq '"path":["response","body","json","internal_note"]' "$tmp/result"
 grep -Fq '"reason":"unexpected_key"' "$tmp/result"
 
-echo '5. タイトルにメモを混ぜると、項目名と型の検査は通ってしまう'
-lake env lean --run "$d/Visibility.lean" "$d/trace.json" --wrong-title > "$tmp/title.json"
-grep -Fq '"title":"会議の準備確認中"' "$tmp/title.json"
-bin/jpl refine-http "$d/contract.json" "$tmp/title.json"
-echo 'メモの変更で一般利用者の応答が変わることは、Lean の title_counterexample で確認できます。'
+echo '3. 管理用メモを変更しても共有相手への応答が変わらないことを確かめる'
+jq '(.exchanges[] | select(.request.actor == 10) | .response.body.json).internal_note = "完了"' \
+  "$d/trace.json" > "$tmp/after.json"
+compare_replies "$d/trace.json" "$tmp/after.json"
+
+echo '4. メモをタイトルに混ぜると、項目の検査は通るが応答の比較で違反になる'
+for stage in before after; do
+  input="$d/trace.json"
+  if [ "$stage" = after ]; then input="$tmp/after.json"; fi
+  jq '(.exchanges[] | select(.request.actor == 10) | .response.body.json.internal_note) as $note
+      | (.exchanges[] | select(.request.actor == 11) | .response.body.json.title) += $note' \
+    "$input" > "$tmp/$stage-leak.json"
+  check_fields "$tmp/$stage-leak.json"
+  bin/jpl refine-http "$d/contract.json" "$tmp/$stage-leak.json"
+done
+expect_violation Web.機密情報 compare_replies "$tmp/before-leak.json" "$tmp/after-leak.json"
+
+echo '5. カードを返す条件とメモを返す条件を証明する'
+bin/jpl check "$d/管理用メモ.jpl"
+
+echo '6. メモを返す条件から管理者の確認を外し、反例を探す'
+sed 's/カードを返す = 1 かつ 管理者 なら/カードを返す = 1 なら/' "$d/管理用メモ.jpl" > "$tmp/変更版.jpl"
+status=0
+bin/jpl check "$tmp/変更版.jpl" > "$tmp/report" || status=$?
+cat "$tmp/report"
+test "$status" = 1
+grep -Fq '反例あり' "$tmp/report"
+grep -E '管理者 = 偽.*メモを返す = 1' "$tmp/report" > /dev/null
