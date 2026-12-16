@@ -4,16 +4,32 @@
 
 ## 試し方
 
-[Lean と Lake](https://lean-lang.org/install/) を使います。バージョンは `lean-toolchain` で指定しています。検証時にも `lean` コマンドが必要です。リポジトリの直下で実行してください。
+[Lean と Lake](https://lean-lang.org/install/) と Go 1.22 以上、make を使います。Lean のバージョンは `lean-toolchain` で指定しています。検証時にも `lean` コマンドが必要です。リポジトリの直下で実行してください。
 
 ```sh
-lake build
-.lake/build/bin/jpl check examples/チケット購入.jpl
-.lake/build/bin/jpl html examples/チケット購入.jpl > ticket.html
-bash test.sh
+make build
+bin/jpl check examples/チケット購入.jpl
+bin/jpl html examples/チケット購入.jpl > ticket.html
+make test
 ```
 
 ブラウザで `ticket.html` を開くと、入力条件、操作、保証ごとの判定、具体例、Lean の検証式を確認できます。
+
+## 仕様の検査と整形
+
+```sh
+bin/jpl lint examples/*.jpl
+bin/jpl fmt examples/年齢制限.jpl
+bin/jpl fmt -check examples/*.jpl
+bin/jpl fmt -w examples/*.jpl
+```
+
+- `lint` は Lean のパーサーで構文、名前、単位を検査し、Go で空の見出しと同じ見出し内の重複した前提・保証を検出します。保証を証明するには `check` を使います。
+- `fmt` は見出しを 2 字、項目を 4 字下げ、空白と改行をそろえて標準出力に表示します。コメントは残します。
+- `fmt -check` は整形が必要なファイル名を表示します。`fmt -w` はファイルごとに整形前後の構文を検査し、正常な場合だけ上書きします。
+- `lint` と `fmt` の終了コードは成功時に 0、指摘や整形チェックの差分があれば 1、ファイルの読み書きや実行に失敗した場合は 2 です。
+
+Go の CLI は同じディレクトリの Lean 製の `jpl-core` を呼び出します。配布するときは両方の実行ファイルが必要です。
 
 ## 仕様の書き方
 
@@ -21,7 +37,7 @@ bash test.sh
 仕様「チケット購入」
 
   入力
-    在庫数   は 0以上の整数（枚）
+    在庫数 は 0以上の整数（枚）
     購入枚数 は 1以上の整数（枚）
 
   前提

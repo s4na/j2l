@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set -eu
-lake build
-bin=.lake/build/bin/jpl
+bin=bin/jpl
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
 
@@ -51,4 +50,16 @@ sed 's/年齢制限/<script>/' "$age" > "$dir/markup"
 grep -Fq '&lt;script&gt;' "$dir/report"
 if grep -Fq '<script>' "$dir/report"; then exit 1; fi
 for n in 17 18 19; do grep -q ">${n}歳<" "$dir/report"; done
+$bin lint examples/*.jpl
+$bin fmt -check examples/*.jpl
+sed 's/^  *//' "$age" > "$dir/raw"
+$bin fmt "$dir/raw" | cmp - "$age"
+$bin fmt -check "$dir/raw" > "$dir/out" && exit 1
+grep -Fq "$dir/raw" "$dir/out"
+$bin fmt -w "$dir/raw"
+cmp "$dir/raw" "$age"
+cp "$dir/unit" "$dir/original"
+if $bin fmt -w "$dir/unit" 2> "$dir/out"; then exit 1; fi
+cmp "$dir/unit" "$dir/original"
+grep -q 異なる単位 "$dir/out"
 echo 'すべてのテストに成功しました。'
