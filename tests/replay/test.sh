@@ -18,3 +18,4 @@ bin/jpl quint "$tmp/input.jpl" > "$tmp/jpl.qnt"
 )
 go build -o "$tmp/shop" ./tests/demo-go-app
 REPLAY_DIR="$tmp" go test -tags quint -count=1 -v ./tests/replay
+(cd tests/demo-rails-app && bundle exec ruby sql_bindings_test.rb)
