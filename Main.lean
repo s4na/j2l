@@ -1,3 +1,4 @@
+import Japanese2Lean.Explore
 import Japanese2Lean.Html
 import Japanese2Lean.Cases
 
@@ -6,7 +7,8 @@ open Jpl
 private def run (args : List String) : IO UInt32 := do
   if args == ["parse"] then
     let source ← (← IO.getStdin).readToEnd
-    if let .error msg := parse source then
+    let result := if Machine.isMachine source then (Machine.parseModel source).map (fun _ => ()) else (parse source).map (fun _ => ())
+    if let .error msg := result then
       IO.eprintln msg
       return 1
     return 0
@@ -14,10 +16,14 @@ private def run (args : List String) : IO UInt32 := do
     let s ← IO.ofExcept (parse (← IO.FS.readFile file))
     IO.println (← casesJson s action hints)
     return 0
-  let [cmd, file] := args | throw (IO.userError "使い方  jpl (check|html) ファイル.jpl")
-  unless cmd == "check" || cmd == "html" do
-    throw (IO.userError "使い方  jpl (check|html) ファイル.jpl")
+  let [cmd, file] := args | throw (IO.userError "使い方  jpl (check|html|explore) ファイル.jpl")
+  unless cmd == "check" || cmd == "html" || cmd == "explore" do
+    throw (IO.userError "使い方  jpl (check|html|explore) ファイル.jpl")
   let source ← IO.FS.readFile file
+  if Machine.isMachine source then
+    if cmd == "html" then throw (IO.userError "システムのHTML出力には未対応です")
+    return ← Machine.check (← IO.ofExcept (Machine.parseModel source)) (cmd == "explore")
+  if cmd == "explore" then throw (IO.userError "explore はシステム用です")
   let s ← IO.ofExcept ((parse source).mapError ("仕様エラー　" ++ ·))
   let r ← verify s
   if cmd == "html" then

@@ -10,7 +10,7 @@ private def split (s sep : String) : Result (String × String) :=
   | [a, b] => .ok (trim a, trim b)
   | _ => .error s!"「{sep}」で左右を区切ってください"
 
-private def checkName (s : Spec) (name : String) : Result Unit := do
+def checkName (s : Spec) (name : String) : Result Unit := do
   if name.isEmpty || name.toList.head?.any Char.isDigit ||
       name.toList.any (fun c => c.isWhitespace || "　+-=（）「」<>≤≥".contains c) then
     throw s!"項目名「{name}」を使えません"
@@ -99,10 +99,10 @@ private def predicate (s : Spec) (src : String) : Result (Node .boolean) := do
     return .implies (← disjunction p) (← disjunction q)
   disjunction src
 
-private def condition (s : Spec) (n : Nat) (src : String) : Result Condition := do
+def condition (s : Spec) (n : Nat) (src : String) : Result Condition := do
   return ⟨n, src, ← predicate s src⟩
 
-private def operation (s : Spec) (rhs : String) : Result Expr := do
+def operation (s : Spec) (rhs : String) : Result Expr := do
   unless rhs.startsWith "もし " do return ← expression s rhs
   let (guard, branches) ← split (rhs.drop 3).toString " なら "
   let (yes, no) ← split branches " それ以外 "

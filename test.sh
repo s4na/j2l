@@ -100,4 +100,26 @@ cp "$dir/unit" "$dir/original"
 if $bin fmt -w "$dir/unit" 2> "$dir/out"; then exit 1; fi
 cmp "$dir/unit" "$dir/original"
 grep -q 異なる単位 "$dir/out"
+$bin lint systems/*.jpl
+$bin fmt -check systems/*.jpl
+expect 0 systems/販売.jpl '4状態 12遷移'
+expect 0 systems/再試行.jpl '全到達状態で確認'
+expect 1 tests/models/race.jpl 'Aが確認 → Bが確認 → Aが確定 → Bが確定'
+sed 's/更新 応答済 = 1/更新 応答済 = 0/' systems/再試行.jpl > "$dir/loop"
+expect 1 "$dir/loop" '繰り返し'
+sed 's/ロールバック後 販売済 = 変更前.販売済/ロールバック後 販売済 = 変更前.販売済 + 1/' systems/販売.jpl > "$dir/rollback"
+expect 1 "$dir/rollback" '購入（取消）'
+sed 's/前提 在庫 は 1以上/前提 在庫 は 10以上/' systems/販売.jpl > "$dir/dead"
+expect 1 "$dir/dead" 到達不能
+cat > "$dir/growing" <<'SPEC'
+システム「増加」
+初期 回数 = 0
+不変 回数 は 0以上
+操作「追加」
+更新 回数 = 回数 + 1
+SPEC
+expect 1 "$dir/growing" 探索未完了
+sed 's/更新 回数 = 回数 + 1/更新 回数 = 回数 + 1\
+更新 回数 = 0/' "$dir/growing" > "$dir/duplicate"
+expect 2 "$dir/duplicate" 重複
 echo 'すべてのテストに成功しました。'

@@ -12,7 +12,7 @@ private def symbol : Op → String
   | .eq => "="
   | .ne => "≠"
 
-private def formula {α : Kind} : Node α → String
+def formula {α : Kind} : Node α → String
   | .lit n => s!"({n} : Int)"
   | .input i => s!"x{i}"
   | .flag i => s!"(x{i} = 1)"
@@ -37,7 +37,7 @@ def proof (s : Spec) (goal : Option Condition) : String := Id.run do
     code := code ++ s!"\n    (_h{i} : {proposition c})"
   return code ++ " :\n    " ++ (goal.map proposition).getD "False" ++ " := by\n  omega\n"
 
-private def prove (code : String) : IO Bool := do
+def prove (code : String) : IO Bool := do
   let r ← IO.Process.output {cmd := "lean", args := #["--stdin"]} (some code)
   if r.exitCode == 0 then return true
   if r.stdout.contains "omega could not prove" || r.stdout.contains "omega could not find" then
