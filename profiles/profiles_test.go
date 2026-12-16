@@ -92,9 +92,6 @@ func TestProfiles(t *testing.T) {
 				}
 			}
 			if name == "security" {
-				checkRow("応答", `"owner":false`, framework.Violation)
-				checkRow("応答", `"fields":["memo"]`, framework.Violation)
-				checkRow("テキスト表示", `"children":1`, framework.Violation)
 				checkRow("SQL", `"query":"別の検索"`, framework.Unknown)
 			}
 			if name == "roles" {
@@ -106,6 +103,57 @@ func TestProfiles(t *testing.T) {
 			}
 			if name == "concurrency" {
 				check(`"attempts":[" ","b"]`, framework.Unknown)
+			}
+		})
+	}
+}
+
+func TestSecurityOutput(t *testing.T) {
+	plan, err := profiles.Load("std:security")
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile("../examples/profiles/security.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name, operation string
+		change          framework.Observation
+		violation       string
+	}{
+		{"委任先に返す", "応答", framework.Observation{"owner": false, "delegated": true}, ""},
+		{"権限のない人には返さない", "応答", framework.Observation{"owner": false, "allowed": false, "present": false, "fields": []any{}}, ""},
+		{"未認証で許可", "応答", framework.Observation{"authenticated": false}, "Web.保護対象の操作"},
+		{"本人でも委任先でもない人に許可", "応答", framework.Observation{"owner": false}, "Web.保護対象の操作"},
+		{"拒否したのに返す", "応答", framework.Observation{"allowed": false}, "出力.閲覧範囲"},
+		{"非公開のメモも返す", "応答", framework.Observation{"fields": []any{"id", "title", "memo"}}, "出力.閲覧範囲"},
+		{"タグを文字として表示", "テキスト表示", framework.Observation{"expected": "<b>注文</b>", "displayed": "<b>注文</b>"}, ""},
+		{"文字列が同じでも子要素がある", "テキスト表示", framework.Observation{"children": 1}, "出力.テキスト表示"},
+		{"子要素がなくても文字列が違う", "テキスト表示", framework.Observation{"displayed": "別の注文"}, "出力.テキスト表示"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rows, err := framework.Observations(data)
+			if err != nil {
+				t.Fatal(err)
+			}
+			i := slices.IndexFunc(rows, func(r framework.Observation) bool { return r["operation"] == tc.operation })
+			if i < 0 {
+				t.Fatalf("no example for %s", tc.operation)
+			}
+			maps.Copy(rows[i], tc.change)
+			report, err := plan.Audit(rows, nil, false)
+			if err != nil || report.OK() != (tc.violation == "") || report.Counts[framework.Unknown] != 0 {
+				t.Fatalf("audit: %v, %+v", err, report)
+			}
+			if tc.violation == "" {
+				return
+			}
+			found := slices.ContainsFunc(report.Results, func(r framework.Result) bool {
+				return r.Status == framework.Violation && r.Row == i+1 && r.Property == tc.violation
+			})
+			if !found || report.Counts[framework.Violation] != 1 {
+				t.Fatalf("expected only %s at row %d, got %+v", tc.violation, i+1, report.Results)
 			}
 		})
 	}
