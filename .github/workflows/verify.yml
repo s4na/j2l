@@ -31,3 +31,10 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npm test
+      - name: Ticket demo in Chrome with the real Go API
+        working-directory: tests/demoapp
+        run: |
+          google-chrome --version
+          npm ci --ignore-scripts
+          npm run build
+          npm test
