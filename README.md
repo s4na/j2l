@@ -7,7 +7,7 @@
 | やりたいこと | 最初に見る場所 |
 |---|---|
 | 日本語で仕様を書いて試す | [計算の例](examples/) と [購入やキャンセルを繰り返す状態モデル](systems/) |
-| 認証や返金など、既存の条件を使う | [性質のライブラリ](libraries/README.md) で条件を選び、アプリ固有のルールを追加する |
+| 認証や一括更新などの条件を使う | [性質のライブラリ](libraries/README.md) で条件を選び、アプリ固有のルールを追加する |
 | 仕様と実装を照合する | [検証フレームワーク](framework/README.md) で性質とデータを対応付ける。[検査計画の例](examples/framework/) も参照 |
 | アプリで動きを確かめる | [Go と Solid のデモ](tests/demo-go-app/)、[Rails のデモ](tests/demo-rails-app/)、[Quint の操作列を再生するテスト](tests/replay/) |
 | 外部ツールや言語と連携する | [アダプター](adapters/) で Go、TypeScript、Ruby のソース解析や Terraform の変更計画、[Quint](adapters/quint/) を扱う |
@@ -29,7 +29,7 @@ make test
 
 ## 共通の性質を使う
 
-[検証フレームワークと性質のライブラリ](docs/framework.md) を使うと、認証、在庫、返金などの条件を複数のアプリで共有できます。たとえば、ログアウト後の編集許可をモデルで検証し、実行記録では失効時刻と利用者も調べられます。
+[検証フレームワークと性質のライブラリ](docs/framework.md) を使うと、認証、アクセス制御、一括更新などの条件を複数のアプリで共有できます。たとえば、ログアウト後の編集許可をモデルで検証し、実行記録では失効時刻と利用者も調べられます。
 
 ```sh
 bin/jpl libraries
@@ -39,6 +39,10 @@ bin/jpl audit examples/framework/cloud.json --terraform examples/framework/cloud
 ```
 
 モデルの証明、実行記録との照合、変更計画の検査は別々に判定します。検査対象に記録がないときは「未確認」として CI を失敗させます。
+
+### 販売とクラウドの検査計画を移行する
+
+通貨や返金の規則、環境タグや TTL の基準はアプリごとに決まるため、標準ライブラリから利用例へ移しました。既存の計画では [sales.jpllib](examples/framework/sales.jpllib) または [cloud.jpllib](examples/framework/cloud.jpllib) を読み込み元と同じディレクトリに置き、`imports` や `読込` の `std:commerce/sales` を `sales.jpllib`、`std:infrastructure/cloud` を `cloud.jpllib` に変更してください。性質の名前と引数はそのまま使えます。
 
 ## 利用の流れ
 

@@ -1,5 +1,5 @@
 {
-  "imports":["std:infrastructure/cloud"],
+  "imports":["cloud.jpllib"],
   "checks":[
     {"operation":"*","property":"基盤.削除保護","args":{"保護対象":"=true","削除":"deleted"}},
     {"operation":"aws_s3_bucket.archive","property":"クラウド.AWSの環境タグ","args":{"タグ":"after.tags","環境":"=\"test\""}},

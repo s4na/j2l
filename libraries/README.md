@@ -1,6 +1,6 @@
 # 性質のライブラリ
 
-性質は「どんな値を受け取り、何が成り立つべきか」を表します。たとえば、販売枚数と残席を足すと定員になることを `販売.在庫` として定義しています。入力をどのモデルやアプリから取るかは、[フレームワークの検査計画](../framework/README.md) で指定します。
+標準ライブラリには、複数のアプリに同じ定義で適用できる性質を収めています。たとえば `基本.保存` は、使用済みの量と残りの合計が総量に一致することを調べます。ストレージの使用量と空き容量にも、観察会の販売枚数と残席にも使えます。どのデータを渡すかは [検査計画](../framework/README.md) で指定します。
 
 ## 使いたい性質を探す
 
@@ -9,26 +9,24 @@
 ```sh
 make build
 bin/jpl libraries
-bin/jpl libraries std:commerce/sales
+bin/jpl libraries std:web/access
 ```
 
 | 検査計画の `imports` に書く名前 | 性質の例 | 確認すること |
 |---|---|---|
 | [std:stdlib/base](stdlib/base.jpllib) | `基本.保存` | 使用済みの量と残りが負にならず、合計が総量と一致する |
 | [std:web/access](web/access.jpllib) | `Web.利用履歴` | 許可された操作で、本人に発行された有効なセッションが使われている |
-| [std:commerce/sales](commerce/sales.jpllib) | `販売.返金履歴` | 返金番号が重複せず、決済ごとの返金合計が入金額を超えない |
 | [std:database/transaction](database/transaction.jpllib) | `DB.一括更新` | 成功時は期待した値が残り、失敗時は変更前の値が残る |
 | [std:distributed/events](distributed/events.jpllib) | `非同期.再送` | 再送しても結果が同じで、確定は1回に限られる |
 | [std:infrastructure/resources](infrastructure/resources.jpllib) | `基盤.削除保護` | 保護対象が削除されない |
-| [std:infrastructure/cloud](infrastructure/cloud.jpllib) | `クラウド.CloudflareのDNS更新` | TTL がチームの指定した範囲に収まる |
 
 ## アプリ固有の条件を作る
 
-定員3人の観察会では、[販売.jpllib](../examples/framework/販売.jpllib) で `販売.在庫` の第1引数を 3 に固定しています。
+観察会の定員や返金の単位はアプリ側で決めます。次の例では、観察会の [販売.jpllib](../examples/framework/販売.jpllib) が同じディレクトリの [sales.jpllib](../examples/framework/sales.jpllib) を読み込み、定員を3人に固定しています。
 
 ```text
 ライブラリ 観察会
-読込 std:commerce/sales
+読込 sales.jpllib
 
 性質 残席(販売済み 整数, 在庫 整数)
   適用 販売.在庫(3, 販売済み, 在庫)
@@ -54,3 +52,14 @@ bin/jpl audit examples/framework/model.json
 アプリ独自のファイルは検査計画の `imports` に相対パスで指定できます。編集後の再ビルドは不要です。組み込みの定義は [files.go](files.go) がビルド時に読み込むため、変更したら `make build` を実行してください。
 
 組み込みの性質を追加するときは、[評価のテスト](../kernel/kernel_test.go) や [CLI のテスト](../tests/framework.sh) に、条件を満たす例と違反する例を追加します。値が欠けた場合に「未確認」になることも確認してください。
+
+## 販売とクラウドの検査計画を移行する
+
+販売や特定のクラウドサービスに関する定義は、[利用例](../examples/framework/) に移しました。必要なファイルを検査計画と同じディレクトリにコピーし、`imports` を次のように書き換えてください。性質の名前と引数はそのまま使えます。
+
+| 旧指定 | コピーするファイルと新しい指定 | 検査計画の例 |
+|---|---|---|
+| `std:commerce/sales` | [sales.jpllib](../examples/framework/sales.jpllib) | [決済ごとの返金額を調べる](../examples/framework/history.json) |
+| `std:infrastructure/cloud` | [cloud.jpllib](../examples/framework/cloud.jpllib) | [AWS の環境タグと Cloudflare の TTL を調べる](../examples/framework/cloud.json) |
+
+別の `.jpllib` から `読込` する場合は、そのファイルからの相対パスで指定します。

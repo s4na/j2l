@@ -37,11 +37,11 @@ bin/jpl audit examples/framework/history.json --events examples/framework/histor
 |---|---|
 | [std:stdlib/base](../libraries/stdlib/base.jpllib) | 必要条件、順序、上限、合計の保存、変更前後の一致 |
 | [std:web/access](../libraries/web/access.jpllib) | 認証、本人か委任先か、所属、セッションの期限と失効、非公開情報が他人の応答に影響しないこと |
-| [std:commerce/sales](../libraries/commerce/sales.jpllib) | 仮予約を含む残席、決済額の内訳、返金の重複と決済ごとの上限 |
 | [std:database/transaction](../libraries/database/transaction.jpllib) | ロールバック、一括更新、参照先の存在 |
 | [std:distributed/events](../libraries/distributed/events.jpllib) | 再送時の確定回数、ジョブの完了期限、表示したキャッシュの版 |
 | [std:infrastructure/resources](../libraries/infrastructure/resources.jpllib) | 削除保護、変更範囲、依存先、設定の維持 |
-| [std:infrastructure/cloud](../libraries/infrastructure/cloud.jpllib) | AWS の環境タグと Cloudflare の DNS レコードの TTL に対するチーム独自の条件 |
+
+販売や返金の条件は [sales.jpllib](../examples/framework/sales.jpllib)、環境タグや TTL の条件は [cloud.jpllib](../examples/framework/cloud.jpllib) にあります。どちらもアプリが明示的に読み込む例です。
 
 ### 自分の性質を書く
 
@@ -49,7 +49,7 @@ bin/jpl audit examples/framework/history.json --events examples/framework/histor
 
 ```text
 ライブラリ 観察会
-読込 std:commerce/sales
+読込 sales.jpllib
 
 性質 残席(販売済み 整数, 在庫 整数)
   適用 販売.在庫(3, 販売済み, 在庫)

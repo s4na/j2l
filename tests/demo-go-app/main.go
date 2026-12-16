@@ -25,8 +25,8 @@ type shop struct {
 }
 
 func openShop(path string) (*shop, error) {
-	guard, err := framework.NewGuard([]string{"std:commerce/sales"}, []framework.Binding{
-		{Operation: "注文の保存状態", Property: "販売.在庫", Args: map[string]string{"定員": "=3", "販売済み": "sold", "在庫": "stock"}},
+	guard, err := framework.NewGuard([]string{"std:stdlib/base"}, []framework.Binding{
+		{Operation: "注文の保存状態", Property: "基本.保存", Args: map[string]string{"総量": "=3", "使用済み": "sold", "残り": "stock"}},
 	})
 	if err != nil {
 		return nil, err

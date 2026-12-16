@@ -9,6 +9,12 @@ for file in libraries/*/*.jpllib "$dir"/*.jpllib "$dir"/*.jpl; do
 done
 bin/jpl libraries > "$tmp/list"
 grep -Fq 'Web.認証(' "$tmp/list"
+# Application policies must be loaded explicitly, never as built-ins.
+if grep -Eq '^(販売|クラウド)\.' "$tmp/list"; then exit 1; fi
+for name in commerce/sales infrastructure/cloud; do
+  if bin/jpl libraries "std:$name" 2>"$tmp/error"; then exit 1; fi
+  grep -Fq "$dir/${name##*/}.jpllib" "$tmp/error"
+done
 bin/jpl inventory tests/demo-go-app/main.go > "$tmp/ops"
 grep -Fq 'main.go#shop.apply' "$tmp/ops"
 bin/jpl audit "$dir/model.json"
@@ -45,8 +51,9 @@ cat > "$tmp/input.jpl" <<'SPEC'
 保証
   在庫 は 0以上
 SPEC
+cp "$dir/sales.jpllib" "$tmp/"
 cat > "$tmp/order.json" <<'JSON'
-{"imports":["std:commerce/sales"],"model":"input.jpl","checks":[
+{"imports":["sales.jpllib"],"model":"input.jpl","checks":[
   {"operation":"保証","property":"販売.購入","args":{"購入前":"在庫","枚数":"枚数","購入後":"残り"}}
 ]}
 JSON

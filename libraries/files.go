@@ -18,6 +18,10 @@ func Read(from, path string) (string, string, error) {
 		if !fs.ValidPath(name) {
 			return "", "", fmt.Errorf("ライブラリ名を確認してください")
 		}
+		switch name {
+		case "commerce/sales", "infrastructure/cloud":
+			return "", "", fmt.Errorf("%s は利用例に移しました。examples/framework/%s.jpllib をコピーし、読み込み元からの相対パスで指定してください", path, filepath.Base(name))
+		}
 		data, err := builtin.ReadFile(name + ".jpllib")
 		return path, string(data), err
 	}
