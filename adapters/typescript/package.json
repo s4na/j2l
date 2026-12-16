@@ -1,0 +1,16 @@
+{
+  "name": "@japanese2lean/typescript",
+  "private": true,
+  "type": "module",
+  "exports": "./index.ts",
+  "scripts": {
+    "test": "tsc && node --conditions=browser --test index.test.ts"
+  },
+  "dependencies": {
+    "typescript": "5.9.3"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "solid-js": "1.9.20"
+  }
+}
