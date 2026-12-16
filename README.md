@@ -11,6 +11,7 @@
 | 認証や一括更新などの条件を使う | [性質のライブラリ](libraries/README.md) で条件を選び、アプリ固有のルールを追加する |
 | 仕様と実装を照合する | [検証フレームワーク](framework/README.md) で性質とデータを対応付ける。[検査計画の例](examples/framework/) も参照 |
 | アプリで動きを確かめる | [Go と Solid のデモ](tests/demo-go-app/)、[Rails のデモ](tests/demo-rails-app/)、[Quint の操作列を再生するテスト](tests/replay/) |
+| 実際の Rails アプリで試す | [37signals の Fizzy を使う結合テスト](tests/fizzy/) で、ボードの共有と解除、カードの完了と再開、ロールバックを確認する |
 | 外部ツールや言語と連携する | [アダプター](adapters/) で Go、TypeScript、Ruby のソース解析や Terraform の変更計画、[Quint](adapters/quint/) を扱う |
 | 検証の仕組みを読む | [CLI](cmd/jpl/)、[性質の型検査と評価](kernel/)、[Lean による証明と状態探索](Japanese2Lean/) |
 | 開発に参加する | [作業ルール](AGENTS.md)、[日本語の仕様を推敲するスキル](.agents/skills/jpl-japanese-writing/README.md)、[開発計画](docs/roadmap.md) |
@@ -41,6 +42,14 @@ bin/jpl audit std:response --events examples/profiles/response.json --require �
 
 [標準の検査計画](profiles/README.md) は CLI に組み込まれています。自分のアプリで使うときは、テストから実際の応答、SQL の引数、保存結果などを取得して渡します。検査できる範囲は記録した操作と項目に限られます。
 
+同じ対象に続けて操作するときは、[更新履歴の検査](profiles/README.md#更新と再送を追う)を使えます。たとえばカードの完了時には履歴が残っていても、再開する直前に消えていたら、`std:history` は2つの操作の間で状態が変わったことを報告します。
+
+```sh
+bin/jpl audit std:history --events examples/profiles/history.json --json
+```
+
+[Fizzy の結合テスト](tests/fizzy/)では、[日本語で書いたカードの仕様](tests/fizzy/cards.jpl)から操作列を生成し、Rails の応答と SQLite の保存結果を照合します。Fizzy は検証時だけ一時ディレクトリに取得します。Lean で証明するのはモデルの性質です。アプリについて確認できるのは、実際に試した操作と記録した項目です。
+
 ## 共通の性質を使う
 
 [検証フレームワークと性質のライブラリ](docs/framework.md) を使うと、認証、アクセス制御、一括更新などの条件を複数のアプリで共有できます。たとえば、ログアウト後の編集許可をモデルで検証し、実行記録では失効時刻と利用者も調べられます。
@@ -53,6 +62,12 @@ bin/jpl audit examples/framework/cloud.json --terraform examples/framework/cloud
 ```
 
 モデルの証明、実行記録との照合、変更計画の検査は別々に判定します。検査対象に記録がないときは「未確認」として CI を失敗させます。
+
+### 既存の実行記録を使うときの注意点
+
+- `std:atomicity` で `before`、`after`、`expected` がすべて空の写像なら違反になります。件数が 0 のときも `{"件数":0}` のように観測した値を記録してください。
+- `std:retry` で同じ操作の記録に `requestId` を1件でも含めると、全件に ID が必要です。ID を記録していない場合は従来どおり1件ずつ検査します。
+- Ruby で同じファイルに同名のメソッド定義が複数あるときは、[操作名の末尾に行と列](docs/framework.md)が付きます。以前の操作名を指定している場合は `bin/jpl inventory` の結果と照合してください。
 
 ### 販売とクラウドの検査計画を移行する
 

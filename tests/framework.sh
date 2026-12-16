@@ -3,7 +3,7 @@ set -eu
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 dir=examples/framework
-for file in libraries/*/*.jpllib "$dir"/*.jpllib "$dir"/*.jpl; do
+for file in tests/fizzy/cards.jpl libraries/*/*.jpllib "$dir"/*.jpllib "$dir"/*.jpl; do
   bin/jpl lint "$file"
   bin/jpl fmt -check "$file"
 done
