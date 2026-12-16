@@ -80,3 +80,14 @@ jobs:
             ~/.elan/toolchains/leanprover--lean4---v4.35.0
           key: veil-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('adapters/quint/package-lock.json') }}
       - run: bash adapters/quint/test.sh ${{ matrix.backend }}
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973
+        if: matrix.backend == 'tlc'
+        with:
+          ruby-version: '4.0'
+          working-directory: tests/demo-rails-app
+          bundler-cache: true
+      - name: Replay Quint traces against Go and Rails over HTTP and check SQLite
+        if: matrix.backend == 'tlc'
+        run: |
+          go vet -tags quint ./tests/replay
+          bash tests/replay/test.sh
