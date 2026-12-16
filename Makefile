@@ -6,5 +6,5 @@ build:
 	cp .lake/build/bin/jpl bin/jpl-core
 
 test: build
-	go test ./...
+	go test -count=1 -v ./...
 	bash test.sh
