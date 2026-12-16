@@ -128,4 +128,6 @@ expect 2 "$dir/duplicate" 重複
 bash tests/framework.sh
 bash tests/profiles.sh
 bash tests/trace-replay.sh
+bash tests/engine-soundness.sh
+bash tests/induction.sh
 echo 'すべてのテストに成功しました。'
