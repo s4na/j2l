@@ -75,6 +75,7 @@ private def diff? (m : Machine.Model) (src op : String) (path : List String)
 -- per control state is diagnostic only: it is never a sufficient proof.
 private def witness? (m : Machine.Model) (t : Table m) : Option Json := Id.run do
   let mut queue : Array (String × Env × List String) := #[(t.initial, m.initial, [])]
+  let mut failures := #[]
   let mut seen := [t.initial]
   for i in [:t.states.length] do
     let some (src, before, path) := queue[i]? | break
@@ -83,15 +84,21 @@ private def witness? (m : Machine.Model) (t : Table m) : Option Json := Id.run d
       let edge := link.row.edge
       let nextPath := edge.label :: path
       unless edge.guards.all (·.eval before) do
-        return some <| Json.mkObj [("status", "不一致"), ("from", src), ("operation", edge.label),
+        failures := failures.push <| Json.mkObj [("status", "不一致"), ("from", src), ("operation", edge.label),
           ("steps", toJson nextPath.reverse), ("reason", "前提不成立")]
+        continue
       let expected := edge.next.map (·.eval before)
       let actual := advance link.row before
-      if let some d := diff? m src edge.label nextPath.reverse expected actual then return some d
+      if let some d := diff? m src edge.label nextPath.reverse expected actual then
+        failures := failures.push d
+        continue
       unless seen.contains link.dst do
         seen := link.dst :: seen
         queue := queue.push (link.dst, actual, nextPath)
-  return none
+  let some first := failures[0]? | return none
+  if failures.size == 1 then return some first
+  let .obj obj := first | return some first
+  return some (.obj (obj.insert "additional" (.arr (failures.extract 1 failures.size))))
 
 private def unknown (reason : String) : Json :=
   Json.mkObj [("status", "未証明"), ("reason", reason)]

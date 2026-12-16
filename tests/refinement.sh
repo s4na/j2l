@@ -108,3 +108,13 @@ sed '/トランザクション/a\
 ' "$tmp/model" > "$tmp/guard"
 refine "$tmp/guard" "$tmp/machine" 1 '"status":"不一致"' '"from":"b"' '"reason":"前提不成立"'
 refine tests/models/terminal.jpl "$tmp/machine" 2
+
+# Both committing and cancelling violate the precondition at b.
+refine "$tmp/guard" "$tmp/machine" 1 '"additional":\[\{.*"operation":"交代する（取消）"'
+# No secondary counterexample can start from a prefix that already diverged.
+sed 's/"交代回数":1/"交代回数":2/g' "$tmp/machine" > "$tmp/other"
+refine "$tmp/model" "$tmp/other" 1 '"from":"a"' '"expected":1' '"actual":2'
+if grep -q '"additional"' "$tmp/out"; then
+  cat "$tmp/out" >&2
+  exit 1
+fi
