@@ -9,6 +9,7 @@ on:
       - Japanese2Lean/**
       - Main.lean
       - lean-toolchain
+      - lakefile.toml
       - cmd/jpl/**
       - internal/strictjson/**
       - adapters/inventory/**
@@ -48,7 +49,7 @@ jobs:
           auto-config: 'false'
           build: 'true'
           use-github-cache: 'false'
-      - name: Prove model properties and test mutations in an isolated Rails test database
+      - name: Check association semantics, prove model properties and run Rails mutations
         run: |
           mise exec go@1.25.10 ruby@4.0.9 -- make build
           mise exec go@1.25.10 ruby@4.0.9 -- go test -count=1 ./adapters/inventory

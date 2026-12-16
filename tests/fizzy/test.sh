@@ -11,6 +11,7 @@ trap 'exit 143' TERM
 tmp=$(cd "$tmp" && pwd -P)
 
 cd "$root"
+lake build fizzy_associations
 for model in cards contents edit sharing; do
   "$root/bin/jpl" check "tests/fizzy/$model.jpl"
 done
@@ -74,5 +75,16 @@ environment+=(BUNDLE_LOCAL__RAILS="$tmp/rails")
 isolated bundle install --jobs 4 --retry 3
 
 isolated bundle exec bin/rails db:test:prepare
-isolated JPL_LEAN_BIN="$lean_bin" JPL_BIN="$root/bin/jpl" JPL_TRACES="$tmp/traces.json" JPL_SCRATCH="$tmp" JPL_REVISION="$revision" \
+# Confirm the association-cache assumptions inside the request, independently
+# of the response, table generator and Lean execution model.
+if ! isolated bundle exec bin/rails test "$root/tests/fizzy/association_cache_test.rb" --seed 42 >"$tmp/cache.log" 2>&1; then
+  cat "$tmp/cache.log"
+  exit 1
+fi
+cat "$tmp/cache.log"
+grep -Fxq 'JPL_CACHE associations=2' "$tmp/cache.log"
+grep -Eq '^1 runs, [0-9]+ assertions, 0 failures, 0 errors, 0 skips' "$tmp/cache.log"
+
+isolated JPL_ASSOCIATIONS="$root/.lake/build/bin/fizzy_associations" \
+  JPL_LEAN_BIN="$lean_bin" JPL_BIN="$root/bin/jpl" JPL_TRACES="$tmp/traces.json" JPL_SCRATCH="$tmp" JPL_REVISION="$revision" \
   ruby "$root/tests/fizzy/mutations.rb"

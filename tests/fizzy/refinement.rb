@@ -4,6 +4,7 @@ require "json"
 require "open3"
 require "rbconfig"
 require "tmpdir"
+require_relative "association_check"
 
 module RefinementCheck
   module_function
@@ -19,11 +20,13 @@ module RefinementCheck
   end
 
   def reject_unknown
-    raw, err, status = extract
-    unless status.exitstatus == 2 && raw.empty? && err.include?("unknown predicate")
-      raise "unexpected result for unsupported predicate: #{err}"
+    [[], %w[--program]].each do |options|
+      raw, err, status = extract(*options)
+      unless status.exitstatus == 2 && raw.empty? && err.include?("unknown predicate")
+        raise "unexpected result for unsupported predicate: #{err}"
+      end
     end
-    puts "未対応の条件式では遷移表を出力しません"
+    puts "未対応の条件式では命令列も遷移表も出力しません"
   end
 
   # Only jpl needs Lean. Keep the Rails process on the isolated PATH.
@@ -79,27 +82,34 @@ module RefinementCheck
 
   # Change only the hidden destination on a passing table. The history
   # model observes no difference. The lifecycle model must give a witness.
-  def check_projection(model, raw, dir)
-    table = JSON.parse(raw)
-    row = table.fetch("transitions").find { |t| t.values_at("from", "operation") == ["postponed", "再開する"] }
-    raise "unexpected reopen target" unless row.fetch("to") == "postponed"
-    row["to"] = "open"
-    file = File.join(dir, "projection.json")
-    File.write(file, JSON.generate(table))
+  def check_projection(model, program, machine)
+    file = AssociationCheck.changed(machine, "projection") do |table|
+      row = AssociationCheck.row(table, "postponed", "再開する")
+      raise "unexpected reopen target" unless row.fetch("to") == "postponed"
+      row["to"] = "open"
+    end
+    AssociationCheck.verify("projection #{model}", program, file, expected: 1)
+    puts "projection #{model}  Lean が遷移先の変更を検出"
     witness = ["postponed", %w[保留にする 再開する], "保留", 1, 0]
     compare("projection", model, file, model == :lifecycle ? [witness] : [])
   end
 
-  def check(label, model: :history, differences: [], live: false, projection: false)
-    options = model == :lifecycle ? ["--lifecycle"] : []
+  def extract_to(path, *options)
     raw, err, status = extract(*options)
     raise "extraction failed: #{err}" unless status.success?
+    File.write(path, raw)
+    path
+  end
+
+  def check(label, model: :history, differences: [], live: false, projection: false)
+    options = model == :lifecycle ? ["--lifecycle"] : []
     Dir.mktmpdir do |dir|
-      file = File.join(dir, "machine.json")
-      File.write(file, raw)
+      file = extract_to(File.join(dir, "machine.json"), *options)
+      program = extract_to(File.join(dir, "program.json"), "--program", *options)
+      AssociationCheck.check(label, model, program, file)
       compare(label, model, file, differences)
       observe(label, file, differences) if live
-      check_projection(model, raw, dir) if projection
+      check_projection(model, program, file) if projection
     end
   end
 end

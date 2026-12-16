@@ -41,13 +41,17 @@ class CardExtractor
   }.freeze
   OPERATIONS = {"create" => "完了する", "destroy" => "再開する"}.freeze
   EVENTS = {"closed" => "完了履歴", "reopened" => "再開履歴"}.freeze
+  PREDICATES = %w[closed? open? postponed?].freeze
+
   def initialize(lifecycle: false)
     @lifecycle = lifecycle
     @events = lifecycle ? EVENTS.merge("postponed" => "保留履歴") : EVENTS
     @counters = [*@events.values, "履歴合計"]
   end
 
-  def extract
+  # Both consumers start with the same checked syntax. The program retains
+  # predicate references, control flow and calls for Lean to interpret.
+  def program
     @methods = model_methods(MODEL, %w[closed? open? close reopen])
     @actions = @methods.slice("close", "reopen").transform_values { |body| [transaction(body)] }
     dispatch = controller_calls(CONTROLLER, OPERATIONS)
@@ -57,7 +61,18 @@ class CardExtractor
     else
       @methods.merge!(model_methods(POSTPONABLE, %w[postponed?]))
     end
-    display = projection
+    @predicates = {}
+    PREDICATES.each do |name|
+      @predicates[name] = expression(only(@methods.fetch(name), name), @predicates.keys)
+    end
+    {mode: @lifecycle ? "lifecycle" : "history", predicates: @predicates,
+      actions: @actions, dispatch: dispatch, display: projection}
+  end
+
+  def extract
+    source = program
+    dispatch = source.fetch(:dispatch)
+    display = source.fetch(:display)
     states = {}
     transitions = []
     STATES.each do |name, storage|
@@ -79,8 +94,8 @@ class CardExtractor
 
   def predicates(storage)
     facts = storage.merge("published?" => true)
-    %w[closed? open? postponed?].each do |predicate|
-      facts[predicate] = evaluate(only(@methods.fetch(predicate), predicate), facts)
+    @predicates.each do |name, condition|
+      facts[name] = evaluate(condition, facts)
     end
     facts
   end
@@ -158,8 +173,27 @@ class CardExtractor
     end
   end
 
-  # Evaluate both operands, even when a value is already determined. An
-  # unsupported call hidden in a short-circuit branch must fail extraction.
+  # Validate both operands and reject unresolved references even in guards
+  # that no concrete execution visits. Never fold or inline an expression.
+  def expression(node, available = PREDICATES)
+    case node
+    in [:call, [:vcall, "closure" | "not_now"], ".", "present?"]
+      # Association reads are primitive expressions.
+    in [:method_add_arg, [:fcall, name], []]
+      unless name == "published?" || available.include?(name)
+        raise Unsupported, "unknown predicate #{name}"
+      end
+    in [:unary, :!, argument]
+      expression(argument, available)
+    in [:binary, left, :"&&" | :"||", right]
+      expression(left, available)
+      expression(right, available)
+    else
+      raise Unsupported, "unsupported card predicate"
+    end
+    node
+  end
+
   def evaluate(expression, facts)
     case expression
     in [:call, [:vcall, "closure" | "not_now" => association], ".", "present?"]
@@ -179,7 +213,7 @@ class CardExtractor
 
   def transaction(body)
     body => [[:if | :unless => guard, condition, [block], nil]]
-    [guard, condition, statements([block]).map { |statement| effect(statement) }]
+    [guard, expression(condition), statements([block]).map { |statement| effect(statement) }]
   end
 
   def statements(body)
@@ -228,7 +262,7 @@ class CardExtractor
       [:call, "send_back_to_triage"]
     in [:unless_mod, condition, [:method_add_arg, [:fcall, "create_not_now!"], [:arg_paren,
         [:args_add_block, [[:bare_assoc_hash, [[:assoc_new, "user:", [:var_ref, "user"]]]]], false]]]]
-      [:unless, condition, [[:create, "not_now"]]]
+      [:unless, expression(condition), [[:create, "not_now"]]]
     in [:unless_mod, [:var_ref, "skip_event"], [:command, "track_event", _]]
       # The only accepted caller above explicitly skips this event.
       [:skip]
@@ -291,9 +325,12 @@ class CardExtractor
 end
 
 begin
-  raise CardExtractor::Unsupported, "usage: extract.rb [--lifecycle]" unless ARGV.empty? || ARGV == ["--lifecycle"]
-  puts JSON.generate(CardExtractor.new(lifecycle: !ARGV.empty?).extract)
-rescue CardExtractor::Unsupported, SystemCallError, EncodingError, ArgumentError => e
+  unless ARGV.uniq == ARGV && (ARGV - %w[--lifecycle --program]).empty?
+    raise CardExtractor::Unsupported, "usage: extract.rb [--lifecycle] [--program]"
+  end
+  extractor = CardExtractor.new(lifecycle: ARGV.include?("--lifecycle"))
+  puts JSON.generate(ARGV.include?("--program") ? extractor.program : extractor.extract)
+rescue CardExtractor::Unsupported, SystemCallError, EncodingError, ArgumentError, JSON::NestingError => e
   warn "Unsupported Fizzy source: #{e.message}"
   exit 2
 rescue NoMatchingPatternError

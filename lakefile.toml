@@ -7,3 +7,8 @@ name = "Japanese2Lean"
 [[lean_exe]]
 name = "jpl"
 root = "Main"
+
+[[lean_exe]]
+name = "fizzy_associations"
+srcDir = "tests/fizzy"
+root = "CheckAssociations"
