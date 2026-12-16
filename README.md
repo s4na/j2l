@@ -2,6 +2,18 @@
 
 日本語の決まった文法で業務仕様を書くと、Lean が前提のもとで保証が成立するかを検証します。検証結果と具体例は HTML で共有できます。
 
+## このリポジトリにあるもの
+
+| やりたいこと | 最初に見る場所 |
+|---|---|
+| 日本語で仕様を書いて試す | [計算の例](examples/) と [購入やキャンセルを繰り返す状態モデル](systems/) |
+| 認証や返金など、既存の条件を使う | [性質のライブラリ](libraries/README.md) で条件を選び、アプリ固有のルールを追加する |
+| 仕様と実装を照合する | [検証フレームワーク](framework/README.md) で性質とデータを対応付ける。[検査計画の例](examples/framework/) も参照 |
+| アプリで動きを確かめる | [Go と Solid のデモ](tests/demo-go-app/)、[Rails のデモ](tests/demo-rails-app/)、[Quint の操作列を再生するテスト](tests/replay/) |
+| 外部ツールや言語と連携する | [アダプター](adapters/) で Go、TypeScript、Ruby のソース解析や Terraform の変更計画、[Quint](adapters/quint/) を扱う |
+| 検証の仕組みを読む | [CLI](cmd/jpl/)、[性質の型検査と評価](kernel/)、[Lean による証明と状態探索](Japanese2Lean/) |
+| 開発に参加する | [作業ルール](AGENTS.md)、[日本語の仕様を推敲するスキル](.agents/skills/jpl-japanese-writing/README.md)、[開発計画](docs/roadmap.md) |
+
 ## 試し方
 
 [Lean と Lake](https://lean-lang.org/install/) と Go 1.22 以上、make を使います。Lean のバージョンは `lean-toolchain` で指定しています。SQLite デモを含む `make test` には CGO と C コンパイラーも必要です。検証時にも `lean` コマンドが必要です。リポジトリの直下で実行してください。
@@ -357,9 +369,11 @@ Go の CLI は同じディレクトリの Lean 製の `jpl-core` を呼び出し
 
 内部の条件式の評価と論理的な意味の対応は [Lean で証明](Japanese2Lean/Semantics.lean)しています。[共通エンジンと Go・TypeScript・Ruby の連携計画](docs/roadmap.md) に、今後の検証範囲と実装を照合する手順をまとめています。
 
-## 日本語の仕様を推敲するスキル
+## 変更を検査する
 
-[同梱スキルの使い方](.agents/skills/jpl-japanese-writing/README.md)を参照してください。
+リポジトリ直下で `make lint` を実行すると、Git が追跡する通常ファイルと、無視されていない新規ファイルの行数を検査します。文書やロックファイルも含め、1,000 行以上のファイルがあれば分割してください。末尾に改行がない行も数えます。GitHub Actions の `lint` ジョブも同じ検査を実行します。
+
+DSL の構文は `bin/jpl lint`、整形は `bin/jpl fmt -check` に対象ファイルを渡して確認します。[検査のタイミング](AGENTS.md#整形lintci-の実行タイミング)も参照してください。
 
 ## ライセンス
 
