@@ -3,6 +3,12 @@ import Japanese2Lean.Html
 open Jpl
 
 private def run (args : List String) : IO UInt32 := do
+  if args == ["parse"] then
+    let source ← (← IO.getStdin).readToEnd
+    if let .error msg := parse source then
+      IO.eprintln msg
+      return 1
+    return 0
   let [cmd, file] := args | throw (IO.userError "使い方  jpl (check|html) ファイル.jpl")
   unless cmd == "check" || cmd == "html" do
     throw (IO.userError "使い方  jpl (check|html) ファイル.jpl")
