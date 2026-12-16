@@ -31,6 +31,7 @@ JSON
 | [std:access](access.json)・[入力例](../examples/profiles/access.json) | 保護された操作の `allowed` が真なら `authenticated` が真で、`owner` または `delegated` が真。時刻は `session.start ≤ now < session.end` で `session.revoked` が偽。本人か委任先に限る操作に使う |
 | [std:session](session.json)・[入力例](../examples/profiles/session.json) | 発行履歴 `issued`、失効履歴 `revoked`、操作履歴 `requests` を ID と時刻で照合。許可された操作の本人、期限、失効を調べる。[記録例](../examples/profiles/session.json)を参照 |
 | [std:tenant](tenant.json)・[入力例](../examples/profiles/tenant.json) | `allowed` が真なら、`user.id` と対象の `tenant` の組が `memberships` にある。所属は `{"利用者":"a","組織":"x"}` の配列 |
+| [std:roles](roles.json)・[入力例](../examples/profiles/roles.json) | `user` が `scopes` のいずれかで `roles` のいずれかを持つかを `grants` から求め、許可・拒否の結果 `allowed` と照合する |
 | [std:response](response.json)・[入力例](../examples/profiles/response.json) | `present` が真なら `allowed` も真で、`fields` が `allowedFields` の範囲内。応答に対象が含まれない場合は `fields` が空 |
 | [std:write](write.json)・[入力例](../examples/profiles/write.json) | 文字列の写像 `before` と `after` の間で、追加・削除・変更があった項目はすべて `allowedFields` に含まれる |
 | [std:privacy](privacy.json)・[入力例](../examples/profiles/privacy.json) | 非公開の値だけを変えた2回の実行で、他人から見える結果 `before` と `after` が一致する。文字列や比較用のハッシュを渡す |

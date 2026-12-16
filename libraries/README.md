@@ -18,6 +18,7 @@ bin/jpl libraries std:web/access
 |---|---|---|
 | [std:stdlib/base](stdlib/base.jpllib) | `基本.保存` | 使用済みの量と残りが負にならず、合計が総量と一致する |
 | [std:web/access](web/access.jpllib) | `Web.利用履歴` | 許可された操作で、本人に発行された有効なセッションが使われている |
+| [std:web/roles](web/roles.jpllib) | `権限.役割による判定` | 指定した範囲で対象者が必要な役割のいずれかを持つときに限り、操作を許可する |
 | [std:security/sql](security/sql.jpllib) | `SQL.文の一致` | 入力例を変えても SQL 文の識別子と引数の数が変わらない |
 | [std:security/output](security/output.jpllib) | `出力.閲覧範囲` | 読めない対象や項目を返していない |
 | [std:security/write](security/write.jpllib) | `書込.更新範囲` | 許可していない項目が追加・変更・削除されていない |

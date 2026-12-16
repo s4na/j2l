@@ -1,0 +1,10 @@
+[
+  {
+    "operation": "編集", "user": "u1", "scopes": ["org:a", "team:b"],
+    "roles": ["editor", "owner"], "allowed": true,
+    "grants": [
+      {"利用者":"u1", "範囲":"org:a", "役割":"editor"},
+      {"利用者":"u2", "範囲":"team:b", "役割":"owner"}
+    ]
+  }
+]

@@ -16,6 +16,7 @@ func TestProfiles(t *testing.T) {
 	// One working trace for each profile, then perturb just the evidence.
 	// Each change must trigger a violation, not an input error or missing data.
 	cases := map[string][]string{
+		"roles":      {`"user":"u3"`, `"roles":["viewer"]`, `"scopes":["team:b"]`, `"allowed":false`},
 		"access": {
 			`"authenticated":false`, `"owner":false`, `"now":5`, `"session":{"start":1,"end":5,"revoked":true}`},
 		"tenant":   {`"tenant":"other"`, `"user":{"id":"other"}`},
@@ -75,6 +76,13 @@ func TestProfiles(t *testing.T) {
 					key, _, _ := strings.Cut(strings.TrimPrefix(path, "current."), ".")
 					check(fmt.Sprintf("%q:null", key), framework.Unknown)
 				}
+			}
+			if name == "roles" {
+				check(`"user":" "`, framework.Unknown)
+				check(`"scopes":["org:a",""]`, framework.Unknown)
+				check(`"roles":[" "]`, framework.Unknown)
+				check(`"grants":[{"利用者":"u1","範囲":"org:a","役割":""}]`, framework.Unknown)
+				check(`"grants":[],"allowed":false`, framework.Confirmed)
 			}
 			if name == "concurrency" {
 				check(`"attempts":[" ","b"]`, framework.Unknown)

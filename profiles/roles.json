@@ -1,0 +1,10 @@
+{
+  "imports": ["std:web/roles"],
+  "checks": [
+    {
+      "operation": "*",
+      "property": "権限.役割による判定",
+      "args": {"人":"user", "適用範囲":"scopes", "必要な役割":"roles", "付与":"grants", "許可":"allowed"}
+    }
+  ]
+}
