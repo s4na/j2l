@@ -1,3 +1,4 @@
 .lake/
 /bin/
 node_modules/
+/tests/demoapp/dist/

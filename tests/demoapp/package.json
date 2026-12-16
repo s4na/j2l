@@ -1,0 +1,17 @@
+{
+  "name": "jpl-ticket-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc && go build -buildvcs=false -o dist/tickets .",
+    "test": "tsc --noEmit --allowImportingTsExtensions --strict --target ES2022 --module NodeNext e2e.test.ts && node --test e2e.test.ts"
+  },
+  "dependencies": {
+    "solid-js": "1.9.20"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "playwright-core": "1.65.2",
+    "typescript": "5.9.3"
+  }
+}
