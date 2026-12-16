@@ -37,4 +37,5 @@ counterexample "$tmp/bad.jpl"
 if [ "$backend" != apalache ]; then
   sed 's/更新 応答済 = 1/更新 応答済 = 0/' systems/再試行.jpl > "$tmp/loop.jpl"
   counterexample "$tmp/loop.jpl" --temporal progress
+  counterexample tests/models/terminal.jpl --temporal progress
 fi
