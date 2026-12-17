@@ -34,6 +34,8 @@ japanese2lean は、日本語で書いた業務仕様を Lean で数学的に検
 
 ```sh
 make build
+bin/j2l --help
+bin/j2l explore --help
 bin/j2l check examples/チケット購入.j2l
 bin/j2l html examples/チケット購入.j2l > ticket.html
 make test

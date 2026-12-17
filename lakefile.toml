@@ -1,4 +1,4 @@
-name = "japanese2lean"
+name = "j2l"
 defaultTargets = ["j2l"]
 
 [[lean_lib]]

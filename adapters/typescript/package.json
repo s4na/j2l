@@ -1,5 +1,5 @@
 {
-  "name": "@japanese2lean/typescript",
+  "name": "@j2l/typescript",
   "private": true,
   "type": "module",
   "exports": "./index.ts",
