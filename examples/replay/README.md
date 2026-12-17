@@ -1,6 +1,6 @@
 # Quint の操作列を販売 API で再生する
 
-[販売モデル](../../systems/販売.j2l) に [検査計画](../../examples/framework/model.json) の条件を追加し、Lean で検証して Quint に変換し、TLC で不変条件と事後条件を検査します。次に同じファイルを `quint run --mbt` に渡します。出力した ITF（Informal Trace Format）には、選ばれた操作名と各操作の直後の状態が入ります。[共通テスト](replay_test.go) はこのファイルを一度読み、[Go](../demo-go-app) と [Rails](../demo-rails-app) のサーバーをそれぞれ新しい SQLite ファイルで起動します。
+[販売モデル](../systems/販売.j2l) に [検査計画](../framework/model.json) の条件を追加し、Lean で検証して Quint に変換し、TLC で不変条件と事後条件を検査します。次に同じファイルを `quint run --mbt` に渡します。出力した ITF（Informal Trace Format）には、選ばれた操作名と各操作の直後の状態が入ります。[共通テスト](replay_test.go) はこのファイルを一度読み、[Go](../demo-go-app) と [Rails](../demo-rails-app) のサーバーをそれぞれ新しい SQLite ファイルで起動します。
 
 ## 実行
 
@@ -10,8 +10,8 @@
 make build
 (cd adapters/quint && npm ci --ignore-scripts)
 bash adapters/quint/setup.sh
-(cd tests/demo-rails-app && bundle install)
-bash tests/replay/test.sh
+(cd examples/demo-rails-app && bundle install)
+bash examples/replay/test.sh
 ```
 
 GitHub Actions では `Quint / tlc` ジョブで実行します。失敗した場合、ログのアプリ名、ステップ番号、操作、期待状態を確認してください。乱数シードは 42 です。80 操作の中に、操作前の在庫と操作の組み合わせが全 12 通りそろわない場合も失敗します。

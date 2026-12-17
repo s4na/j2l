@@ -9,7 +9,7 @@
 ```sh
 bash adapters/quint/setup.sh
 export PATH="$PWD/adapters/quint/node_modules/.bin:$PATH"
-bin/j2l quint systems/販売.j2l > j2l.qnt
+bin/j2l quint examples/systems/販売.j2l > j2l.qnt
 quint typecheck j2l.qnt
 quint verify j2l.qnt --backend tlc --invariant safe
 quint verify j2l.qnt --backend apalache --invariant safe --max-steps 10

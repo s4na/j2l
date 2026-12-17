@@ -1,6 +1,6 @@
 //go:build databases
 
-// Run with go run -tags databases ./tests/database from the repository root.
+// Run with go run -tags databases ./examples/database from the repository root.
 package main
 
 import (
@@ -53,13 +53,13 @@ func main() {
 	conn, err := db.Conn(ctx)
 	check(err)
 	defer conn.Close()
-	setup, err := os.ReadFile("tests/database/setup.sql")
+	setup, err := os.ReadFile("examples/database/setup.sql")
 	check(err)
 	for _, stmt := range strings.Split(strings.TrimSpace(string(setup)), "\n") {
 		_, err := conn.ExecContext(ctx, stmt)
 		check(err)
 	}
-	query, err := os.ReadFile("tests/database/integrity.sql")
+	query, err := os.ReadFile("examples/database/integrity.sql")
 	check(err)
 	snapshot := func(row *sql.Row) {
 		var result string

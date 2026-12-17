@@ -6,7 +6,7 @@ const generalHelp = `j2l は日本語で書いた仕様を Lean で検証しま�
 最初に試す
   リポジトリの直下で make build を実行し、lean にパスを通します。
   bin/j2l check examples/チケット購入.j2l     仕様の各条件と検証結果を読む
-  bin/j2l explore systems/販売.j2l            操作列とその結果を JSON で見る
+  bin/j2l explore examples/systems/販売.j2l   操作列とその結果を JSON で見る
   bin/j2l explore --help                      JSON の読み方と反例の調べ方を確認する
 
 仕様を書く
@@ -42,7 +42,7 @@ const exploreHelp = `使い方  j2l explore MODEL.j2l
 「システム」で始まるモデルを指定します。単独の仕様には j2l check を使います。
 リポジトリの直下で次のコマンドを実行すると、販売モデルの経路を確認できます。
 
-  bin/j2l explore systems/販売.j2l
+  bin/j2l explore examples/systems/販売.j2l
 
 成功すると標準出力に JSON 配列を返します。次は配列の先頭の要素です。
   {"state":["2","1"],"steps":["購入"]}
@@ -60,5 +60,5 @@ const exploreHelp = `使い方  j2l explore MODEL.j2l
 
 スクリプトから使う場合は標準出力と標準エラーを分けて保存し、
 終了コードが 0 のときだけ経路を読み取ってください。
-  bin/j2l explore systems/販売.j2l >paths.json 2>diagnostics.txt
+  bin/j2l explore examples/systems/販売.j2l >paths.json 2>diagnostics.txt
   echo $?`

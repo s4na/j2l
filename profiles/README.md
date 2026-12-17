@@ -20,7 +20,7 @@ bin/j2l audit std:response --events - <<'JSON'
 JSON
 ```
 
-`出力.閲覧範囲` の違反で終了コード 1 が返ります。テストでは、`allowed` と `allowedFields` を権限表やモデルから決め、`present` と `fields` を実際の応答から取ります。両方を同じ応答から作ると、実装の誤りを見逃します。[Go と Rails の応答を照合する例](../tests/demo-go-app/privacy/privacy.test.mjs)では、モデルが示す閲覧範囲と、アプリが返した一覧・詳細を比較しています。
+`出力.閲覧範囲` の違反で終了コード 1 が返ります。テストでは、`allowed` と `allowedFields` を権限表やモデルから決め、`present` と `fields` を実際の応答から取ります。両方を同じ応答から作ると、実装の誤りを見逃します。[Go と Rails の応答を照合する例](../examples/demo-go-app/privacy/privacy.test.mjs)では、モデルが示す閲覧範囲と、アプリが返した一覧・詳細を比較しています。
 
 ## 課金と在庫を仕様とは別に検査する
 
@@ -51,7 +51,7 @@ JSON
 | [std:rails](rails.json)・[入力例](../examples/profiles/rails.json) | Rails で受け付けた項目、DB の変更、保存の成否、一覧の行と項目、SQL の実行回数を検査する |
 | [std:sql](sql.json)・[入力例](../examples/profiles/sql.json) | 入力例のラベル `sample`、SQL 文の識別子 `shape`、引数の数 `bindings`、調べたい値を引数として渡したかを示す `bound` を使う。下記参照 |
 | [std:text](text.json)・[入力例](../examples/profiles/text.json) | 文字列専用の表示先で、元の文字列 `expected` と DOM の `displayed` が一致し、子要素数 `children` が 0 |
-| [std:integrity](integrity.json)・[入力例](../examples/profiles/integrity.json) | 必須のキーと参照先を持つ表で、行数 `rows`、異なるキーの数 `distinctKeys`、参照先がある行数 `linkedRows` がすべて等しく、0以上になる。[MySQL と PostgreSQL の集計例](../tests/database/) |
+| [std:integrity](integrity.json)・[入力例](../examples/profiles/integrity.json) | 必須のキーと参照先を持つ表で、行数 `rows`、異なるキーの数 `distinctKeys`、参照先がある行数 `linkedRows` がすべて等しく、0以上になる。[MySQL と PostgreSQL の集計例](../examples/database/) |
 | [std:atomicity](atomicity.json)・[入力例](../examples/profiles/atomicity.json) | `success` が真なら `after` が `expected` と、偽なら `before` と一致する。3つの状態は整数の写像で、すべて空なら違反 |
 | [std:history](history.json)・[入力例](../examples/profiles/history.json) | `std:atomicity` の各状態に1項目以上を記録し、対象の ID `stream` と正の整数 `step` を加える。前回の `after` と今回の `before` が一致し、`step` が1ずつ増える |
 | [std:concurrency](concurrency.json)・[入力例](../examples/profiles/concurrency.json) | 追加だけを行う区間で、2件以上の要求 ID `attempts`、新規受理した ID `accepted`、新規保存した ID `committed` を配列で渡す。受理と保存の ID が重複なく一致し、件数が `before` から保存件数分だけ増えて `after` になる |
@@ -95,14 +95,14 @@ bin/j2l audit std:security --events examples/profiles/security.json --json
 
 SQL インジェクション対策の確認には、入力値を引数として渡す検索を使います。検索ごとに異なる入力で2件以上記録してください。列名や並び順を切り替える場合は、許可する文ごとに `query` を分けます。入力例の2件とも `shape` だけを同じ別の値に変えると、入力間の比較には合格しますが、登録した文との照合で2件とも違反になります。
 
-期待値は、テスト側でレビュー済みの SQL 文と引数の数から決めます。実際に発行された文から期待値も作ると、意図しない文への変更を検出できません。[Go のテスト](../tests/demo-go-app/sql_bindings_test.go)では、テストに固定した SQL 文の SHA-256 と引数の数を `SQL.登録した文の実行` に渡して、ドライバーで観測した値と照合しています。
+期待値は、テスト側でレビュー済みの SQL 文と引数の数から決めます。実際に発行された文から期待値も作ると、意図しない文への変更を検出できません。[Go のテスト](../examples/demo-go-app/sql_bindings_test.go)では、テストに固定した SQL 文の SHA-256 と引数の数を `SQL.登録した文の実行` に渡して、ドライバーで観測した値と照合しています。
 
 `std:security` は渡された記録を検査します。記録自体の正しさ、未記録の検索、セッションの期限、HTML を許可した領域の安全性は確認しません。成功しても、アプリ全体に SQL インジェクションや XSS がないとは断定できません。
 
 次のテストでは、注文 ID を SQL 文に直接書いた場合や、別の ID を引数に渡した場合に、SQLite の検索が成功しても違反が報告されることを確かめます。応答とテキスト表示にはテスト用の記録を使い、委任先への返却やタグを文字として表示する場合は違反にならないことも確認します。
 
 ```sh
-go test -count=1 -v -run '^TestSecurity' ./profiles ./tests/demo-go-app
+go test -count=1 -v -run '^TestSecurity' ./profiles ./examples/demo-go-app
 ```
 
 ### Railsの更新と一覧を調べる
@@ -122,7 +122,7 @@ bin/j2l audit std:rails --events examples/profiles/rails.json --json
 
 許可範囲はテストの権限表や作成したレコードから決めます。ID はテスト用の空でない文字列にそろえ、本文やメモの値は渡しません。自動更新される `updated_at` などを検査対象から外す場合は、あらかじめ対象の列を決めて差分を取ります。
 
-[Rails のテスト](../tests/demo-rails-app/records_test.rb)では、著者欄に元と同じ値を送っても、本文以外の入力を受け付けると違反になります。一覧は3件を1回の SQL で取得できる例です。ID ごとに取得し直すと4回になり、上限を超えます。回数だけで原因を N+1 と断定することはできません。
+[Rails のテスト](../examples/demo-rails-app/records_test.rb)では、著者欄に元と同じ値を送っても、本文以外の入力を受け付けると違反になります。一覧は3件を1回の SQL で取得できる例です。ID ごとに取得し直すと4回になり、上限を超えます。回数だけで原因を N+1 と断定することはできません。
 
 この検査で分かるのは記録した入力、保存先、応答の範囲です。ネストした項目を検査するには、入力と許可範囲の両方で同じ形式のパスを記録してください。未実行のコードは検査されません。
 
@@ -134,7 +134,7 @@ bin/j2l audit std:sql --events examples/profiles/sql.json --json
 
 [入力例](../examples/profiles/sql.json)では同じ検索に2種類の入力を渡しています。各回で引数が1個以上あり、対象の値が引数に含まれたことを確認します。同じ操作の2件目以降は、初回と入力例のラベルが異なり、SQL 文の識別子と引数の数が一致することも調べます。操作ごとに2件以上必要です。SQL 文の構造が変わる検索条件は操作名を分けてください。
 
-[Go](../tests/demo-go-app/sql_bindings_test.go) では SQLite ドライバーに渡る SQL と引数、[Rails](../tests/demo-rails-app/sql_bindings_test.rb) では Active Record の SQL イベントを観測します。どちらも文の SHA-256 を `shape` に使います。入力が実際に異なるか、調べたい値が正しい引数に入っているかは観測側で確認します。
+[Go](../examples/demo-go-app/sql_bindings_test.go) では SQLite ドライバーに渡る SQL と引数、[Rails](../examples/demo-rails-app/sql_bindings_test.rb) では Active Record の SQL イベントを観測します。どちらも文の SHA-256 を `shape` に使います。入力が実際に異なるか、調べたい値が正しい引数に入っているかは観測側で確認します。
 
 この検査で確認できるのは、記録した呼び出しでの値の渡し方です。`std:text` もテストした表示先だけが対象です。アプリ全体で SQL インジェクションや XSS が起きないことや、[OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/) の全要件への適合を証明するものではありません。検査する箇所を選ぶ際は OWASP の [SQL の引数化](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html) と [出力先に応じた XSS 対策](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html) も参照してください。
 

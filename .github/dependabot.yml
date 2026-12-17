@@ -11,14 +11,14 @@ updates:
     directories:
       - /adapters/quint
       - /adapters/typescript
-      - /tests/demo-go-app
+      - /examples/demo-go-app
     schedule:
       interval: daily
     cooldown:
       default-days: 7
 
   - package-ecosystem: bundler
-    directory: /tests/demo-rails-app
+    directory: /examples/demo-rails-app
     schedule:
       interval: daily
     cooldown:

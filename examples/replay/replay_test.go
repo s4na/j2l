@@ -229,10 +229,10 @@ func (a *app) verify(t *testing.T, s step, orders map[string]bool) snapshot {
 func TestQuintReplay(t *testing.T) {
 	dir := os.Getenv("REPLAY_DIR")
 	if !filepath.IsAbs(dir) {
-		t.Fatal("run bash tests/replay/test.sh from the repository root")
+		t.Fatal("run bash examples/replay/test.sh from the repository root")
 	}
 	states := trace(t, dir)
-	plan, err := framework.Load("../../examples/framework/tickets.json")
+	plan, err := framework.Load("../framework/tickets.json")
 	if err != nil {
 		t.Fatal(err)
 	}

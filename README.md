@@ -9,19 +9,19 @@ japanese2lean は、日本語で書いた業務仕様を Lean で数学的に検
 | やりたいこと | 最初に見る場所 |
 |---|---|
 | 反例と証明の違いを知る | [ペンギン、空と海、Rails のパスワード再設定の例](#使用例) |
-| 日本語で仕様を書いて試す | [計算の例](examples/チケット購入.j2l) と [購入やキャンセルを繰り返す状態モデル](systems/) |
+| 日本語で仕様を書いて試す | [計算の例](examples/チケット購入.j2l) と [購入やキャンセルを繰り返す状態モデル](examples/systems/) |
 | 仕様と実装が同じ誤りを含む場合を調べる | [二重課金を見逃す例と、別の担当が作った期待値による検出](docs/independent.md) |
 | サブスクの二重課金や商品の過剰販売を検出する | [正常な処理と誤った実装を照合する例](docs/runtime.md#サブスクの更新と商品の購入) |
 | 日本語の操作名・入力名を英語の関数名・引数名に対応づける | [対応表の使い方](docs/runtime.md#名前の対応表)と[Go・TypeScript 共通の JSON](examples/payment.names.json) |
 | 更新手順を書かずに業務上の制約を検査する | [予約の例](examples/framework/予約.j2llib)で、残席数と注文を取り消せる人の条件を宣言する |
 | SQL、閲覧権限、画面表示をまとめて検査する | [std:security](profiles/README.md#sqlと応答と画面表示をまとめて調べる) でテストの実行記録を照合する |
 | Rails の更新と一覧を検査する | [std:rails](profiles/README.md#railsの更新と一覧を調べる) で入力項目、保存結果、公開範囲、SQL の実行回数を照合する |
-| MySQL と PostgreSQL で保存結果を検査する | [SQL、Go、Rails から実行する例](tests/database/)で、注文番号の重複、参照先の欠落、ロールバック後の書き残しを検出する |
+| MySQL と PostgreSQL で保存結果を検査する | [SQL、Go、Rails から実行する例](examples/database/)で、注文番号の重複、参照先の欠落、ロールバック後の書き残しを検出する |
 | 利用者の権限で返す項目を変える | [カードの管理用メモ](examples/field-visibility/)で、`std:response` と `std:privacy` を使い、余分な項目とタイトルに混じったメモを検出する |
 | Web アプリのテスト結果を検査する | [標準の検査計画](profiles/README.md) から目的に合うものを選ぶ。[実行記録の例](examples/profiles/) で試せる |
 | 認証や一括更新などの条件を使う | [性質のライブラリ](libraries/README.md) で条件を選び、アプリ固有のルールを追加する |
 | 仕様と実装を照合する | [japanese2lean の使い方](examples/)で標準の検査計画を試し、[検証フレームワーク](framework/README.md)でアプリの項目名に合わせる |
-| アプリで動きを確かめる | [Go と Solid のデモ](tests/demo-go-app/)、[Rails のデモ](tests/demo-rails-app/)、[Quint の操作列を再生するテスト](tests/replay/) |
+| アプリで動きを確かめる | [Go と Solid のデモ](examples/demo-go-app/)、[Rails のデモ](examples/demo-rails-app/)、[Quint の操作列を再生するテスト](examples/replay/) |
 | 実行していない操作列も検証する | [refine の使い方](docs/refinement.md) で、実装の遷移表と仕様が各手で一致する条件を確認する |
 | HTTP 応答に余計な項目が混じっていないか調べる | [refine-http の使い方](docs/http.md) で、リクエスト、応答、DB の変化を一緒に照合する |
 | 実際の Rails アプリで試す | [37signals の Fizzy を使う結合テスト](tests/fizzy/) で、ボードの共有と解除、カードの完了と再開、ロールバックを確認する |
@@ -174,11 +174,13 @@ make test
 
 ### 旧版からの移行
 
+状態モデルは `systems/` から `examples/systems/` に移りました。デモと関連テストも `tests/` から `examples/` に移りました。スクリプトで `demo-go-app`、`demo-rails-app`、`replay`、`database` を参照している場合は、パスの先頭を更新してください。
+
 プロジェクト名 japanese2lean に合わせて、略称を `jpl` から `j2l` に統一しました。旧名のコマンドはビルドされません。`make build` を実行し、スクリプトや CI も更新してください。
 
 - 仕様ファイルの拡張子を `.jpl` から `.j2l` に、ライブラリの拡張子を `.jpllib` から `.j2llib` に変更します。仕様の `読込` と JSON の `imports`、`model` でも参照先を更新します。
 - たとえば、`bin/jpl check examples/チケット購入.jpl` は `bin/j2l check examples/チケット購入.j2l` に書き換えます。
-- 環境変数の接頭辞は `JPL_` から `J2L_` に、Lean の名前空間は `Jpl` から `J2l` に変更します。[データベースの結合テスト](tests/database/README.md)を実行する場合は、テスト用のユーザー名とデータベース名も確認してください。
+- 環境変数の接頭辞は `JPL_` から `J2L_` に、Lean の名前空間は `Jpl` から `J2l` に変更します。[データベースの結合テスト](examples/database/README.md)を実行する場合は、テスト用のユーザー名とデータベース名も確認してください。
 
 ## 業務上の制約を宣言する
 
@@ -202,7 +204,7 @@ bin/j2l audit examples/framework/予約.j2llib --events examples/framework/reser
 bin/j2l audit examples/framework/reservation-model.json
 ```
 
-1行目では、[実行記録](examples/framework/reservations.json)の販売枚数が2枚、定員が3枚なので、残席数を2枚に変えると違反になります。2行目では、同じ制約が[販売モデル](systems/販売.j2l)の不変条件として Lean で検証されます。[概念の書き方と検証範囲](docs/framework.md#概念と制約を書く)も参照してください。
+1行目では、[実行記録](examples/framework/reservations.json)の販売枚数が2枚、定員が3枚なので、残席数を2枚に変えると違反になります。2行目では、同じ制約が[販売モデル](examples/systems/販売.j2l)の不変条件として Lean で検証されます。[概念の書き方と検証範囲](docs/framework.md#概念と制約を書く)も参照してください。
 
 条件付きの制約は `Aならば、B` と書きます。例えば `制約 取り消しを許可ならば、操作者 == 購入者` は、購入者以外に取り消しを許可したときに違反になります。
 
@@ -319,7 +321,7 @@ sequenceDiagram
             Q-->>User: 検査器ごとの結果を CLI で表示
         end
         opt 販売モデルをデモで再生する
-            User->>Test: bash tests/replay/test.sh
+            User->>Test: bash examples/replay/test.sh
             Test->>CLI: 販売モデルを検証して書き出す
             Test->>Q: TLC で検査後、Quint で操作列を生成
             Q-->>Test: 操作名と各ステップの期待状態
@@ -342,15 +344,15 @@ sequenceDiagram
     end
 ```
 
-例えば「購入後に売り越さない」を調べる場合は、[販売モデル](systems/販売.j2l) を開いて初期在庫と不変条件を確認します。次のコマンドでモデルを検証し、最後に実際の SQLite に対して同じ操作列を実行できます。
+例えば「購入後に売り越さない」を調べる場合は、[販売モデル](examples/systems/販売.j2l) を開いて初期在庫と不変条件を確認します。次のコマンドでモデルを検証し、最後に実際の SQLite に対して同じ操作列を実行できます。
 
 ```sh
 make build
-bin/j2l fmt -check systems/販売.j2l
-bin/j2l lint systems/販売.j2l
-bin/j2l check systems/販売.j2l
-bin/j2l explore systems/販売.j2l
-go test -count=1 -v ./tests/demo-go-app -run TestReplay
+bin/j2l fmt -check examples/systems/販売.j2l
+bin/j2l lint examples/systems/販売.j2l
+bin/j2l check examples/systems/販売.j2l
+bin/j2l explore examples/systems/販売.j2l
+go test -count=1 -v ./examples/demo-go-app -run TestReplay
 ```
 
 ## アーキテクチャ
@@ -398,7 +400,7 @@ flowchart TB
     TS --> Browser["Playwright ・ Chrome と Solid"]
     Paths --> Replay["Go ・ TestReplay"]
     Quint --> ITF["操作名と状態の列 ・ ITF"]
-    ITF --> Harness["tests/replay ・ HTTP と DB の照合"]
+    ITF --> Harness["examples/replay ・ HTTP と DB の照合"]
     Harness --> API
     Harness --> Rails["デモの Rails API ・ Active Record"]
     Rails --> RailsDB[(SQLite)]
@@ -415,19 +417,19 @@ flowchart TB
 | 単独の仕様の証明、具体例 | [Verifier](Japanese2Lean/Verifier.lean)、[Cases](Japanese2Lean/Cases.lean) |
 | 状態遷移と帰納法、反例と活性 | [Machine](Japanese2Lean/Machine.lean)、[Explore](Japanese2Lean/Explore.lean) |
 | HTTP の照合 | [入力形式](Japanese2Lean/HttpCommand.lean)、[入れ子の項目](Japanese2Lean/HttpShape.lean)、[操作列の証明](Japanese2Lean/Http.lean) |
-| 実装との照合 | [Go](adapters/goimpl)、[TypeScript](adapters/typescript)、[SQLite](tests/demo-go-app/main_test.go)、[ブラウザ](tests/demo-go-app/e2e.test.ts) |
+| 実装との照合 | [Go](adapters/goimpl)、[TypeScript](adapters/typescript)、[SQLite](examples/demo-go-app/main_test.go)、[ブラウザ](examples/demo-go-app/e2e.test.ts) |
 
 ## Lean と Quint で同じモデルを検証する
 
-`システム` で始まる仕様には、通常の `check` に加えて Quint を使えます。例えば、購入確定時の減算と取り消し時の在庫維持を [販売モデル](systems/販売.j2l) 一つに書き、異なる検証手法で調べられます。
+`システム` で始まる仕様には、通常の `check` に加えて Quint を使えます。例えば、購入確定時の減算と取り消し時の在庫維持を [販売モデル](examples/systems/販売.j2l) 一つに書き、異なる検証手法で調べられます。
 
 ```sh
 make build
 (cd adapters/quint && npm ci --ignore-scripts)
 bash adapters/quint/setup.sh
-bin/j2l verify systems/販売.j2l tlc
-bin/j2l verify systems/再試行.j2l veil
-bin/j2l verify systems/販売.j2l all
+bin/j2l verify examples/systems/販売.j2l tlc
+bin/j2l verify examples/systems/再試行.j2l veil
+bin/j2l verify examples/systems/販売.j2l all
 ```
 
 GitHub Actions と同じ環境で試すには Node.js 24、npm、JDK 21、Git、elan を使います。TLC と Apalache の初回セットアップには Bash、curl、shasum、tar が必要です。Veil は初回に専用の Lean と依存パッケージを取得してビルドします。通常の `check` には Quint も Java も必要ありません。
@@ -440,7 +442,7 @@ GitHub Actions と同じ環境で試すには Node.js 24、npm、JDK 21、Git、
 | `verify ファイル veil` | `check` の後で Quint 公式の Lean 連携を使い、Veil のモデル検査器で安全性と時間に関する条件を検査 |
 | `verify ファイル all` | `check`、TLC、Apalache、Veil の順に実行。最後の引数を省略した場合も同じ |
 
-検証に失敗した時点で停止します。終了コードは成功が 0、反例・未証明などが 1、構文エラーやツールの実行失敗が 2 です。既存の `check` が探索上限に達した場合も `verify` は止まります。Quint 側だけで調査するには `bin/j2l quint systems/販売.j2l > j2l.qnt` でモデルを書き出せます。[変換規則と反例テスト](adapters/quint/README.md) も参照してください。
+検証に失敗した時点で停止します。終了コードは成功が 0、反例・未証明などが 1、構文エラーやツールの実行失敗が 2 です。既存の `check` が探索上限に達した場合も `verify` は止まります。Quint 側だけで調査するには `bin/j2l quint examples/systems/販売.j2l > j2l.qnt` でモデルを書き出せます。[変換規則と反例テスト](adapters/quint/README.md) も参照してください。
 
 ## 複数の操作にまたがる保証
 
@@ -462,7 +464,7 @@ GitHub Actions と同じ環境で試すには Node.js 24、npm、JDK 21、Git、
 - `初期` で整数の状態を宣言し、`不変` に初期状態とすべての操作後に成立すべき条件を書きます。Lean は到達可能な状態を帰納的に定義し、初期状態と各遷移について証明します。
 - `操作「名前」` は前提を満たすときに実行できます。すべての `更新` の右辺は変更前の状態で評価します。指定しない項目はそのまま残ります。
 - `トランザクション` には更新をまとめて確定する遷移と、元の状態に戻る遷移があります。`確定後` と `ロールバック後` では `変更前.在庫` と `在庫` を比較できます。ロールバックはモデルの規則です。実際の DB の挙動は SQL エラーを起こすテストで別途確認します。
-- [再試行モデル](systems/再試行.j2l) の `常にいずれ 応答済 = 1` は、どの到達状態からも全経路で現在または将来に応答済みになることを要求します。条件を満たさずに循環する経路を探索し、停止状態は同じ状態に留まるものと扱います。再試行がいつか必ず成功するという公平性は仮定しません。
+- [再試行モデル](examples/systems/再試行.j2l) の `常にいずれ 応答済 = 1` は、どの到達状態からも全経路で現在または将来に応答済みになることを要求します。条件を満たさずに循環する経路を探索し、停止状態は同じ状態に留まるものと扱います。再試行がいつか必ず成功するという公平性は仮定しません。
 - `explore` は各到達状態への最短経路の一つに、次の遷移を一つ加えた操作列を出力します。`state` の値は初期宣言順です。販売モデルでは在庫、販売済みの順に並び、4 状態から 12 遷移を検査できます。
 - `check` と `explore` は 512 状態を超えると探索未完了、実行できる状態がない操作は到達不能として終了コード 1 を返します。現時点で `html` と `cases` は単独の仕様専用です。
 
@@ -494,7 +496,7 @@ cat > bin/trace.json <<'JSON'
   ]
 }
 JSON
-bin/j2l replay systems/販売.j2l bin/trace.json
+bin/j2l replay examples/systems/販売.j2l bin/trace.json
 ```
 
 `initial` と各操作後の `after` には、すべての状態変数を名前と整数値の組で記録します。少なくとも1件の操作が必要です。取り消すときは操作名に `（取消）` を付けます。
@@ -519,27 +521,27 @@ bin/j2l replay systems/販売.j2l bin/trace.json
 
 [Go](adapters/goimpl) と [TypeScript](adapters/typescript) のライブラリは、関数の比較式からテスト入力の候補を抽出し、実際の戻り値を仕様の計算結果と照合します。Solid のシグナルを使う例もあります。実装について確認できるのは実行したケースの範囲です。[実行手順と検証範囲](docs/runtime.md) を参照してください。
 
-[チケット販売デモ](tests/demo-go-app) では、Chrome から Solid の画面を操作して Go の API に注文を送ります。全 8 通りの購入履歴と次の購入枚数を組み合わせた 32 通りに加え、同時購入と再起動後の復元も検査します。
+[チケット販売デモ](examples/demo-go-app) では、Chrome から Solid の画面を操作して Go の API に注文を送ります。全 8 通りの購入履歴と次の購入枚数を組み合わせた 32 通りに加え、同時購入と再起動後の復元も検査します。
 
 ### Quint の操作列を Go と Rails で再生する
 
-[共通テスト](tests/replay) は [販売モデル](systems/販売.j2l) を Lean と TLC で検証し、Quint が生成した 80 操作を [Go 版](tests/demo-go-app) と [Rails 版](tests/demo-rails-app) に送ります。残り 1 枚を争う購入、同じ注文の同時再送、購入とキャンセルのロールバックを含みます。各操作のあとで HTTP 応答と SQLite の保存内容を照合します。
+[共通テスト](examples/replay) は [販売モデル](examples/systems/販売.j2l) を Lean と TLC で検証し、Quint が生成した 80 操作を [Go 版](examples/demo-go-app) と [Rails 版](examples/demo-rails-app) に送ります。残り 1 枚を争う購入、同じ注文の同時再送、購入とキャンセルのロールバックを含みます。各操作のあとで HTTP 応答と SQLite の保存内容を照合します。
 
 上の Quint のセットアップに加えて Ruby 4.0 と Bundler が必要です。リポジトリ直下で実行します。
 
 ```sh
-(cd tests/demo-rails-app && bundle install)
-bash tests/replay/test.sh
+(cd examples/demo-rails-app && bundle install)
+bash examples/replay/test.sh
 ```
 
 ### 投稿の公開範囲を検査する
 
-[投稿の公開範囲](systems/投稿の公開範囲.j2l) では、本人のみ、チーム内、一般公開、ごみ箱の 4 通りと、共有相手がチームに所属しているかどうかを組み合わせます。例えば、一般公開した投稿をごみ箱から復元すると、本人だけが読める状態に戻ります。共有相手がチームを抜けた場合は、一般公開の投稿だけを読めます。
+[投稿の公開範囲](examples/systems/投稿の公開範囲.j2l) では、本人のみ、チーム内、一般公開、ごみ箱の 4 通りと、共有相手がチームに所属しているかどうかを組み合わせます。例えば、一般公開した投稿をごみ箱から復元すると、本人だけが読める状態に戻ります。共有相手がチームを抜けた場合は、一般公開の投稿だけを読めます。
 
-[共通テスト](tests/demo-go-app/privacy/privacy.test.mjs) では、`bin/j2l explore` が列挙した 8 状態・28 遷移から、初期状態を含めて 3 操作までの全 67 履歴を作ります。同じ最終状態でも、初めから非公開だった場合と、一般公開した後で非公開に戻した場合の両方を調べます。
+[共通テスト](examples/demo-go-app/privacy/privacy.test.mjs) では、`bin/j2l explore` が列挙した 8 状態・28 遷移から、初期状態を含めて 3 操作までの全 67 履歴を作ります。同じ最終状態でも、初めから非公開だった場合と、一般公開した後で非公開に戻した場合の両方を調べます。
 
-- [Go](tests/demo-go-app/privacy/main.go) と [Rails](tests/demo-rails-app/privacy.rb) で、投稿者、共有相手、ほかの利用者、未ログインの人に返す一覧と詳細の JSON を照合します。本文を読めるかどうかはモデルから求めます。投稿者用メモを返せるのは本人だけという条件はテスト側で検査します。
-- [Solid](tests/demo-go-app/privacy/post-view.js) では、両実装の出力を Chrome で表示します。閲覧者が変わった直後と、切り替え前の応答が遅れて届いた後の表示を確認します。
+- [Go](examples/demo-go-app/privacy/main.go) と [Rails](examples/demo-rails-app/privacy.rb) で、投稿者、共有相手、ほかの利用者、未ログインの人に返す一覧と詳細の JSON を照合します。本文を読めるかどうかはモデルから求めます。投稿者用メモを返せるのは本人だけという条件はテスト側で検査します。
+- [Solid](examples/demo-go-app/privacy/post-view.js) では、両実装の出力を Chrome で表示します。閲覧者が変わった直後と、切り替え前の応答が遅れて届いた後の表示を確認します。
 
 正常な実装の結果が一致することを確認し、次の誤りを一つずつ入れた一時コピーでもテストします。想定した人に想定した内容が見えた場合だけ、その誤りを検出できたと判定します。起動失敗や別の不一致は検出に数えません。
 
@@ -553,8 +555,8 @@ bash tests/replay/test.sh
 
 ```sh
 make build
-(cd tests/demo-rails-app && bundle install)
-cd tests/demo-go-app
+(cd examples/demo-rails-app && bundle install)
+cd examples/demo-go-app
 npm ci --ignore-scripts
 node --test privacy/privacy.test.mjs
 ```
@@ -567,9 +569,9 @@ GitHub Actions の `Quint / tlc` ジョブで、次の回帰テストも実行�
 
 | 対象 | テストで確かめること |
 |---|---|
-| [Go と Rails の注文 API](tests/replay/input_test.go) | 引用符、`%`、`_` を含む注文 ID をそのまま SQLite に保存し、再送とキャンセルが別の注文に影響しない。JSON 本文に注文 ID、在庫数、キャンセル状態を指定しても上書きされない。 |
-| [投稿の一覧と詳細](tests/demo-go-app/privacy/privacy.test.mjs) | 投稿者用メモだけを書き換え、本人には変更が反映されても、ほかの 3 人に返す JSON は全 67 履歴で変わらない。 |
-| [Solid の表示](tests/demo-go-app/privacy/post-view.js) | HTML タグや文字参照に似た入力が、元の文字列のまま Chrome に表示される。閲覧者の切り替え中も余分な要素が作られない。 |
+| [Go と Rails の注文 API](examples/replay/input_test.go) | 引用符、`%`、`_` を含む注文 ID をそのまま SQLite に保存し、再送とキャンセルが別の注文に影響しない。JSON 本文に注文 ID、在庫数、キャンセル状態を指定しても上書きされない。 |
+| [投稿の一覧と詳細](examples/demo-go-app/privacy/privacy.test.mjs) | 投稿者用メモだけを書き換え、本人には変更が反映されても、ほかの 3 人に返す JSON は全 67 履歴で変わらない。 |
+| [Solid の表示](examples/demo-go-app/privacy/post-view.js) | HTML タグや文字参照に似た入力が、元の文字列のまま Chrome に表示される。閲覧者の切り替え中も余分な要素が作られない。 |
 | [検証レポート](Japanese2Lean/Html.lean) | `j2l html` が仕様名と元の仕様をテキストとして表示し、スクリプトや外部リソースの読み込みを制限する [Content Security Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP) を出力する。 |
 
 注文 ID は [Go の SQL 引数](https://go.dev/doc/database/sql-injection) と Rails の Active Record の検索条件に渡します。Solid の表示には [テキスト用の出力先](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html) として `textContent` を使います。これらのテストが確認するのは指定した入力と処理経路です。任意の実装に SQL インジェクションやクロスサイトスクリプティング（XSS）がないことを証明する機能はありません。

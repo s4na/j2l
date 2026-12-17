@@ -11,7 +11,7 @@ bin/j2l profiles
 bin/j2l audit std:atomicity --events examples/profiles/atomicity.json
 ```
 
-Go のテストでは、`profiles.Load("std:atomicity")` が返す計画の `Audit` に実行記録を渡します。[SQLite から変更前後の状態を集める例](../tests/replay/concurrency_test.go)を参照してください。
+Go のテストでは、`profiles.Load("std:atomicity")` が返す計画の `Audit` に実行記録を渡します。[SQLite から変更前後の状態を集める例](../examples/replay/concurrency_test.go)を参照してください。
 
 ## 保存結果を照合する
 
@@ -62,7 +62,7 @@ bin/j2l audit std:history --events examples/profiles/history.json --json
 
 ## 同じ条件をモデルで証明する
 
-[モデル用の計画](../examples/framework/model.json) では、同じ `観察会.残席` を [販売モデル](../systems/販売.j2l) の `不変` に指定します。購入直後とロールバック後の条件も追加しています。
+[モデル用の計画](../examples/framework/model.json) では、同じ `観察会.残席` を [販売モデル](../examples/systems/販売.j2l) の `不変` に指定します。購入直後とロールバック後の条件も追加しています。
 
 ```sh
 bin/j2l expand examples/framework/model.json
@@ -75,9 +75,9 @@ bin/j2l audit examples/framework/model.json
 
 | いつ調べるか | 方法と実例 |
 |---|---|
-| DB のコミット直前 | Go では起動時に `framework.NewGuard` で性質を読み込みます。トランザクション内で保存結果を読み直し、`Validate` がエラーを返したら呼び出し側でロールバックします。[Go の実装](../tests/demo-go-app/main.go) |
-| 操作のたびに | [Go と Rails のテスト](../tests/replay/replay_test.go) では、Quint の操作列を再生して SQLite の値を収集し、`framework.Load` で読み込んだ計画の `Audit` に渡します。 |
-| 画面を表示した後 | [Solid のテスト](../tests/demo-go-app/privacy/privacy.test.mjs) では Chrome 上の表示と期待値を [検査計画](../examples/framework/solid.json) に渡します。 |
+| DB のコミット直前 | Go では起動時に `framework.NewGuard` で性質を読み込みます。トランザクション内で保存結果を読み直し、`Validate` がエラーを返したら呼び出し側でロールバックします。[Go の実装](../examples/demo-go-app/main.go) |
+| 操作のたびに | [Go と Rails のテスト](../examples/replay/replay_test.go) では、Quint の操作列を再生して SQLite の値を収集し、`framework.Load` で読み込んだ計画の `Audit` に渡します。 |
+| 画面を表示した後 | [Solid のテスト](../examples/demo-go-app/privacy/privacy.test.mjs) では Chrome 上の表示と期待値を [検査計画](../examples/framework/solid.json) に渡します。 |
 | インフラの変更前 | `bin/j2l audit examples/framework/cloud.json --terraform examples/framework/cloud-plan.json` で変更計画を調べます。適用後の状態は別途確認してください。 |
 
 ## 検査漏れを見つける
