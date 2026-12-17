@@ -14,7 +14,7 @@ psql -XqAt -v ON_ERROR_STOP=1 -f integrity.sql | bin/j2l audit std:integrity --e
 
 - 注文番号は必須で、表全体で一意とします。`COUNT(DISTINCT ...)` が行数を下回ると、重複または NULL があると分かります。文字列の比較には DB の照合順序が使われます。
 - 顧客 ID は必須で、顧客の表では主キーです。左外部結合で注文をすべて残し、顧客の主キーを数えます。参照先が任意の列や、1件の注文に複数の顧客が一致する表には、この条件をそのまま使えません。
-- 3つとも 0 なら空の表として通ります。[入力例](../../examples/profiles/integrity.json) の件数を1つ省くと「未確認」になります。検査対象は集計時点のデータです。DB に一意制約や外部キーが設定されているかは調べません。
+- 3つとも 0 なら空の表として通ります。[入力例](../profiles/integrity.json) の件数を1つ省くと「未確認」になります。検査対象は集計時点のデータです。DB に一意制約や外部キーが設定されているかは調べません。
 
 ## 一時表で再現する
 
@@ -25,16 +25,16 @@ Bash、jq、対象 DB のクライアントと、ビルド済みの `bin/j2l` �
 ```sh
 read -rs -p 'テスト用パスワード ' J2L_DB_PASSWORD
 export J2L_DB_PASSWORD
-bash tests/database/test.sh mysql direct
-bash tests/database/test.sh postgres direct
+bash examples/database/test.sh mysql direct
+bash examples/database/test.sh postgres direct
 ```
 
 ポートは MySQL が 3306、PostgreSQL が 5432 です。変更した場合は `J2L_DB_PORT` を指定します。接続先ごとにパスワードが違う場合は、実行前に設定し直してください。次の例では全経路を検査します。末尾に `go` または `rails` を付けると経路を選べます。
 
 ```sh
-(cd tests/demo-rails-app && BUNDLE_WITH=databases bundle install)
-bash tests/database/test.sh mysql
-bash tests/database/test.sh postgres
+(cd examples/demo-rails-app && BUNDLE_WITH=databases bundle install)
+bash examples/database/test.sh mysql
+bash examples/database/test.sh postgres
 unset J2L_DB_PASSWORD
 ```
 

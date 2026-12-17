@@ -4,8 +4,8 @@ on:
   pull_request:
     paths: &database_paths
       - .github/workflows/databases.yml
-      - tests/database/**
-      - tests/demo-rails-app/**
+      - examples/database/**
+      - examples/demo-rails-app/**
       - cmd/j2l/**
       - framework/**
       - internal/strictjson/**
@@ -45,8 +45,8 @@ jobs:
           BUNDLE_FROZEN: "true"
         run: |
           mise exec go@1.25.10 -- go build -o bin/j2l ./cmd/j2l
-          mise exec go@1.25.10 -- go vet -tags databases ./tests/database
-          cd tests/demo-rails-app
+          mise exec go@1.25.10 -- go vet -tags databases ./examples/database
+          cd examples/demo-rails-app
           mise exec ruby@4.0.8 -- bundle install
       - name: Test direct SQL, Go and Rails against both servers
         run: |
@@ -67,5 +67,5 @@ jobs:
             fi
             sleep 1
           done
-          J2L_DB_PORT=13306 mise exec go@1.25.10 ruby@4.0.8 -- bash tests/database/test.sh mysql
-          J2L_DB_PORT=15432 mise exec go@1.25.10 ruby@4.0.8 -- bash tests/database/test.sh postgres
+          J2L_DB_PORT=13306 mise exec go@1.25.10 ruby@4.0.8 -- bash examples/database/test.sh mysql
+          J2L_DB_PORT=15432 mise exec go@1.25.10 ruby@4.0.8 -- bash examples/database/test.sh postgres

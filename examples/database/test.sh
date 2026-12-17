@@ -42,9 +42,9 @@ shift
 if [[ $# == 0 ]]; then set -- direct go rails; fi
 for client in "$@"; do
   case "$client" in
-    direct) bash tests/database/direct.sh ;;
-    go) go run -tags databases ./tests/database ;;
-    rails) (cd tests/demo-rails-app && BUNDLE_WITH=databases bundle exec ruby ../database/rails.rb) ;;
+    direct) bash examples/database/direct.sh ;;
+    go) go run -tags databases ./examples/database ;;
+    rails) (cd examples/demo-rails-app && BUNDLE_WITH=databases bundle exec ruby ../database/rails.rb) ;;
     *) exit 2 ;;
   esac > "$tmp/events"
   # Five snapshots in order, followed by the three application lookups.
@@ -63,6 +63,6 @@ for client in "$@"; do
     audit std:sql 固定値を直接記載 '["SQL.値の分離","SQL.文の一致"]' "$(jq -sc '[.[5],.[7]]' "$tmp/events")"
   fi
   if [[ $client == rails ]]; then
-    (cd tests/demo-rails-app && BUNDLE_WITH=databases bundle exec ruby records_test.rb --database)
+    (cd examples/demo-rails-app && BUNDLE_WITH=databases bundle exec ruby records_test.rb --database)
   fi
 done

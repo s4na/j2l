@@ -1,6 +1,6 @@
 {
   "imports": ["販売.j2llib", "std:database/transaction"],
-  "model": "../../systems/販売.j2l",
+  "model": "../systems/販売.j2l",
   "checks": [
     {"operation":"不変","property":"観察会.残席","args":{"販売済み":"販売済","在庫":"在庫"}},
     {"operation":"購入","property":"観察会.購入","args":{"購入前":"変更前.在庫","購入後":"在庫"}},

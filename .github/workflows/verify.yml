@@ -52,7 +52,7 @@ jobs:
           npm ci --ignore-scripts
           npm test
       - name: Ticket demo in Chrome with the real Go API
-        working-directory: tests/demo-go-app
+        working-directory: examples/demo-go-app
         run: |
           google-chrome --version
           npm ci --ignore-scripts
@@ -104,21 +104,24 @@ jobs:
         if: matrix.backend == 'tlc'
         with:
           ruby-version: '4.0'
-          working-directory: tests/demo-rails-app
+          working-directory: examples/demo-rails-app
           bundler-cache: true
+      - name: Check Rails password changes against the reset link specification
+        if: matrix.backend == 'tlc'
+        run: ruby examples/rails-password/app_test.rb
       - name: Replay Quint traces against Go and Rails over HTTP and check SQLite
         if: matrix.backend == 'tlc'
         run: |
-          go vet -tags quint ./tests/replay
-          bin/j2l inventory tests/demo-rails-app/app/models/order.rb | grep -F 'order.rb#Order.purchase'
-          bash tests/replay/test.sh
+          go vet -tags quint ./examples/replay
+          bin/j2l inventory examples/demo-rails-app/app/models/order.rb | grep -F 'order.rb#Order.purchase'
+          bash examples/replay/test.sh
       - name: Install parser for source inventory
         if: matrix.backend == 'tlc'
         working-directory: adapters/typescript
         run: npm ci --ignore-scripts
       - name: Check post visibility and run privacy mutations in Go, Rails and Solid
         if: matrix.backend == 'tlc'
-        working-directory: tests/demo-go-app
+        working-directory: examples/demo-go-app
         run: |
           npm ci --ignore-scripts
           node --test privacy/privacy.test.mjs

@@ -158,9 +158,9 @@ bin/j2l verify bin/sales.j2l all
 ### 検査漏れを調べる
 
 ```sh
-bin/j2l inventory tests/demo-go-app/main.go
-bin/j2l inventory tests/demo-rails-app/app/models/order.rb
-bin/j2l inventory tests/demo-go-app/privacy/post-view.js
+bin/j2l inventory examples/demo-go-app/main.go
+bin/j2l inventory examples/demo-rails-app/app/models/order.rb
+bin/j2l inventory examples/demo-go-app/privacy/post-view.js
 ```
 
 Go は本体のある関数とメソッド、JS と TS は直接 export した関数、関数を代入した変数、クラスのメソッドを調べます。JS と TS には Node.js と [TypeScript アダプター](../adapters/typescript) の依存が必要です。ディレクトリ指定時は対応する拡張子を再帰的に調べ、`.git`、`.lake`、`node_modules`、`dist`、`vendor` は除きます。
@@ -182,4 +182,4 @@ bin/j2l audit examples/framework/cloud.json --terraform examples/framework/cloud
 
 `audit` はすべて通れば終了コード 0、違反や未確認があれば 1、設定や入力形式のエラーは 2 を返します。`--json` の `checked` は全条件を確認できた操作数で、`counts` は判定ごとの件数です。モデルは条件をまとめて証明するので一つと数えます。「モデル証明済み」「実行確認」「計画を確認」はそれぞれ別の結果です。実行例がすべて通っても、未知の入力での動作は分かりません。
 
-Go で保存前にも検査するには [デモ](../tests/demo-go-app/main.go) のように起動時に `framework.NewGuard` で性質を読み込み、トランザクション内で読み直した値を `Validate` に渡します。未登録の操作や値の欠落でもエラーを返します。ロールバックは呼び出し元が行います。Rails は [Quint の操作列を使うテスト](../tests/replay/replay_test.go) で保存結果を照合し、Solid は [Chrome 上の表示](../tests/demo-go-app/privacy/privacy.test.mjs) を照合します。
+Go で保存前にも検査するには [デモ](../examples/demo-go-app/main.go) のように起動時に `framework.NewGuard` で性質を読み込み、トランザクション内で読み直した値を `Validate` に渡します。未登録の操作や値の欠落でもエラーを返します。ロールバックは呼び出し元が行います。Rails は [Quint の操作列を使うテスト](../examples/replay/replay_test.go) で保存結果を照合し、Solid は [Chrome 上の表示](../examples/demo-go-app/privacy/privacy.test.mjs) を照合します。

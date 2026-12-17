@@ -9,10 +9,10 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
 # Exercise the user-facing path, including Lean and the selected backend.
-bin/j2l verify systems/投稿の公開範囲.j2l "$backend"
+bin/j2l verify examples/systems/投稿の公開範囲.j2l "$backend"
 bin/j2l expand examples/framework/model.json > "$tmp/sales.j2l"
 bin/j2l verify "$tmp/sales.j2l" "$backend"
-bin/j2l verify systems/再試行.j2l "$backend"
+bin/j2l verify examples/systems/再試行.j2l "$backend"
 bin/j2l verify tests/models/operators.j2l "$backend"
 
 # Independently check the generated model. A failure before the backend
@@ -34,12 +34,12 @@ counterexample() {
 }
 
 counterexample tests/models/race.j2l
-sed 's/更新 共有相手が読める = 一般の人が読める/更新 共有相手が読める = 共有相手が読める/' systems/投稿の公開範囲.j2l > "$tmp/leak.j2l"
+sed 's/更新 共有相手が読める = 一般の人が読める/更新 共有相手が読める = 共有相手が読める/' examples/systems/投稿の公開範囲.j2l > "$tmp/leak.j2l"
 counterexample "$tmp/leak.j2l"
-sed 's/ロールバック後 在庫 = 変更前.在庫/ロールバック後 在庫 = 変更前.在庫 + 1/' systems/販売.j2l > "$tmp/bad.j2l"
+sed 's/ロールバック後 在庫 = 変更前.在庫/ロールバック後 在庫 = 変更前.在庫 + 1/' examples/systems/販売.j2l > "$tmp/bad.j2l"
 counterexample "$tmp/bad.j2l"
 if [ "$backend" != apalache ]; then
-  sed 's/更新 応答済 = 1/更新 応答済 = 0/' systems/再試行.j2l > "$tmp/loop.j2l"
+  sed 's/更新 応答済 = 1/更新 応答済 = 0/' examples/systems/再試行.j2l > "$tmp/loop.j2l"
   counterexample "$tmp/loop.j2l" --temporal progress
   counterexample tests/models/terminal.j2l --temporal progress
 fi

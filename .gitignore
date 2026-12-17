@@ -1,6 +1,6 @@
 .lake/
 /bin/
 node_modules/
-/tests/demo-go-app/dist/
-/tests/demo-rails-app/tmp/
-/tests/demo-rails-app/log/
+/examples/demo-go-app/dist/
+/examples/demo-rails-app/tmp/
+/examples/demo-rails-app/log/

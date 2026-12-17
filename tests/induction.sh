@@ -51,7 +51,7 @@ count_model '件数 は 0以上 かつ 件数 は 1と異なる'
 expect_induct 0 "$tmp" '不変条件を証明済み'
 
 # Safety can hold even when an operation is never enabled.
-sed 's/前提 在庫 は 1以上/前提 在庫 は 10以上/' systems/販売.j2l > "$tmp"
+sed 's/前提 在庫 は 1以上/前提 在庫 は 10以上/' examples/systems/販売.j2l > "$tmp"
 expect_induct 0 "$tmp" '到達するかは確認していません'
 expect_induct 2 tests/models/terminal.j2l 常にいずれ
 expect_induct 2 examples/年齢制限.j2l システム用

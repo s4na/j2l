@@ -16,7 +16,7 @@ bin/j2l quint "$tmp/input.j2l" > "$tmp/j2l.qnt"
   quint run j2l.qnt --backend typescript --mbt --invariant safe --seed 42 \
     --max-steps 80 --out-itf trace.json --verbosity 1
 )
-go build -o "$tmp/shop" ./tests/demo-go-app
-REPLAY_DIR="$tmp" go test -tags quint -count=1 -v ./tests/replay
-(cd tests/demo-rails-app && bundle exec ruby sql_bindings_test.rb)
-(cd tests/demo-rails-app && bundle exec ruby records_test.rb)
+go build -o "$tmp/shop" ./examples/demo-go-app
+REPLAY_DIR="$tmp" go test -tags quint -count=1 -v ./examples/replay
+(cd examples/demo-rails-app && bundle exec ruby sql_bindings_test.rb)
+(cd examples/demo-rails-app && bundle exec ruby records_test.rb)

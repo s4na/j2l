@@ -16,7 +16,7 @@ const runRails = (input, ...args) => execFileSync("bundle", ["exec", ...args], {
 
 // explore returns a shortest prefix plus one edge. Extend through the graph
 // to keep different histories that reach the same state (e.g. trash after publish).
-const edges = JSON.parse(execFileSync("../../bin/j2l", ["explore", "../../systems/投稿の公開範囲.j2l"]));
+const edges = JSON.parse(execFileSync("../../bin/j2l", ["explore", "../systems/投稿の公開範囲.j2l"]));
 const initial = { steps: [], state: ["0", "1", "0", "0"] };
 const paths = [initial];
 const next = new Map();
@@ -43,7 +43,7 @@ const body = { body: "星の写真" };
 const full = { ...body, memo: "撮影地点のメモ" };
 function verifyContract(plan, rows) {
   const report = JSON.parse(execFileSync("../../bin/j2l",
-    ["audit", "../../examples/framework/" + plan + ".json", "--events", "-", "--json"],
+    ["audit", "../framework/" + plan + ".json", "--events", "-", "--json"],
     {input: JSON.stringify(rows)}));
   assert.equal(report.checked, report.operations);
   assert.equal(report.counts["実行確認"], rows.length);
@@ -217,7 +217,7 @@ test("Solid 閲覧者の切り替えと公開取り消し後の表示", async t 
   const expected = rows.map(([before, after]) => [text(before), "", text(after), text(after)]);
   const actual = await render(browser, source, rows, expected);
   verifyContract("solid", actual.map((row, i) => ({
-    operation: "../../tests/demo-go-app/privacy/post-view.js#postView",
+    operation: "../demo-go-app/privacy/post-view.js#postView",
     expected: expected[i][3], displayed: row[3],
   })));
   assert.deepEqual(actual, expected);
@@ -280,7 +280,7 @@ test("投稿者のメモだけを変えても、ほかの人の一覧と詳細�
 
 test("j2l html は仕様名と元の仕様を文字列として表示する", async t => {
   const file = join(tmp, "report.j2l");
-  const spec = read("../../examples/年齢制限.j2l").replace("年齢制限", literal.body);
+  const spec = read("../年齢制限.j2l").replace("年齢制限", literal.body);
   writeFileSync(file, spec);
   const html = execFileSync("../../bin/j2l", ["html", file], {encoding: "utf8"});
   const browser = await chromium.launch({ channel: "chrome" });
