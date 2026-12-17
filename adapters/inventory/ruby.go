@@ -17,12 +17,13 @@ import (
 var ruby string
 
 type Site struct {
-	File   string `json:"file"`
-	Method string `json:"method"`
-	Kind   string `json:"kind"`
-	Syntax string `json:"syntax"`
-	Line   int    `json:"line"`
-	Column int    `json:"column"`
+	File         string `json:"file"`
+	Method       string `json:"method"`
+	Kind         string `json:"kind"`
+	Syntax       string `json:"syntax"`
+	Line         int    `json:"line"`
+	Column       int    `json:"column"`
+	MethodSHA256 string `json:"methodSHA256,omitempty"`
 }
 
 type rubyResult struct {
@@ -32,7 +33,7 @@ type rubyResult struct {
 }
 
 func rubySymbols(files []string) (map[string][]string, error) {
-	results, err := parseRuby(files, false)
+	results, err := parseRuby(files, "")
 	if err != nil {
 		return nil, err
 	}
@@ -45,21 +46,37 @@ func rubySymbols(files []string) (map[string][]string, error) {
 
 // RubySites lists syntactic sites within declared Ruby methods.
 func RubySites(dir string, paths []string) ([]Site, error) {
+	return rubySites(dir, paths, "sites")
+}
+
+// RubyStructure also fingerprints each enclosing method for reviewed links.
+func RubyStructure(dir string, paths []string) ([]Site, error) {
+	return rubySites(dir, paths, "structure")
+}
+
+func rubySites(dir string, paths []string, mode string) ([]Site, error) {
 	base, err := filepath.Abs(dir)
 	if err != nil {
 		return nil, err
 	}
-	files, err := sourceFiles(base, paths)
-	if err != nil {
-		return nil, err
+	var files []string
+	for _, path := range paths {
+		batch, err := sourceFiles(base, []string{path})
+		if err != nil {
+			return nil, err
+		}
+		batch = slices.DeleteFunc(batch, func(f string) bool { return filepath.Ext(f) != ".rb" })
+		if len(batch) == 0 && mode == "structure" {
+			return nil, fmt.Errorf("Ruby のファイルがありません %s", path)
+		}
+		files = append(files, batch...)
 	}
-	files = slices.DeleteFunc(files, func(f string) bool { return filepath.Ext(f) != ".rb" })
 	if len(files) == 0 {
 		return nil, fmt.Errorf("Ruby のファイルを指定してください")
 	}
 	slices.Sort(files)
 	files = slices.Compact(files)
-	results, err := parseRuby(files, true)
+	results, err := parseRuby(files, mode)
 	if err != nil {
 		return nil, err
 	}
@@ -82,7 +99,7 @@ func RubySites(dir string, paths []string) ([]Site, error) {
 
 // Send paths on stdin, avoiding both per-file interpreter startup and argv
 // size limits when scanning a large Rails application.
-func parseRuby(files []string, details bool) ([]rubyResult, error) {
+func parseRuby(files []string, mode string) ([]rubyResult, error) {
 	if len(files) == 0 {
 		return nil, nil
 	}
@@ -96,8 +113,8 @@ func parseRuby(files []string, details bool) ([]rubyResult, error) {
 		return nil, err
 	}
 	cmd := exec.Command("ruby", "--disable-gems", "--disable-rubyopt", "-EUTF-8", "-e", ruby)
-	if details {
-		cmd.Args = append(cmd.Args, "sites")
+	if mode != "" {
+		cmd.Args = append(cmd.Args, mode)
 	}
 	// Bundler environments can add application code to Ruby's load path.
 	for _, item := range os.Environ() {

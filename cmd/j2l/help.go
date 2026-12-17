@@ -22,6 +22,7 @@ const generalHelp = `j2l は日本語で書いた仕様を Lean で検証しま�
 システムの動きを調べる
   explore MODEL                    到達できる状態と遷移を調べる
   coverage PLAN [--json]           要件と実装、モデル、保証の対応を集計する
+  coverage --ruby PLAN [--json]    Ruby の構文とモデルの対応漏れや変更を調べる
   assess MODEL [TRACE.json]        モデルの変更を各条件が検出できるか調べる
   induct MODEL                     帰納法で検証する
   replay MODEL TRACE.json          操作の記録を再生する
