@@ -180,3 +180,22 @@ bin/j2l audit bin/my-response.json --events examples/profiles/response.json
 ```
 
 出力した JSON の `args` をアプリの記録に合わせて変更できます。特定の操作だけに適用したい場合は `operation` の `*` を操作名に置き換えます。複数の性質を組み合わせる場合は [検証フレームワーク](../framework/README.md)、条件そのものを書く場合は [ライブラリ](../libraries/README.md) を参照してください。
+
+## 中断した操作が再開するか調べる
+
+```sh
+echo 'パスワード変更後は連携先へ戻る。' | bin/j2l discover -
+bin/j2l audit std:continuation --events examples/profiles/continuation.json
+```
+
+テスト側で同じ手続きの前後を対応付け、1回分を1行にまとめます。各ファイルは行を並べた JSON 配列です。期待値は実際の応答から作らず、開始時に記録した目的や業務要件から決めてください。行先や状態には空でない架空の識別子を使います。
+
+| 検査と入力例 | 必要な記録と判定 |
+|---|---|
+| [std:continuation](../examples/profiles/continuation.json) | 追加手続きの成功後に再開したかを resumed に記録し、実際の行先 actual と予定 expected を照合します。メニューに逸れた場合もその行先を記録します。 |
+| [std:completion](../examples/profiles/completion.json) | 開始からの elapsed が0以上で同じ単位の limit 以内、到達状態 state が allowed に含まれるかを確認します。期限時点で未完了なら pending などの状態も記録します。 |
+| [std:preservation](../examples/profiles/preservation.json) | 引き継ぐ情報の識別子 before と after が一致するかを確認します。 |
+| [std:recovery](../examples/profiles/recovery.json) | 失敗後にやり直せる手続きに使います。復旧先 actual が expected と一致し、canRetry が真である必要があります。 |
+| [std:consistency](../examples/profiles/consistency.json) | 同じ前提で異なる経路 left と right を試し、leftResult と rightResult を比較します。 |
+
+これらは渡した行だけを検査します。開始したのに記録自体がない処理や、未実行の経路の完了は判定できません。値が欠けた行は未確認です。

@@ -1,0 +1,16 @@
+{
+  "imports": [
+    "std:web/workflow"
+  ],
+  "checks": [
+    {
+      "operation": "*",
+      "property": "手続.失敗後の復旧",
+      "args": {
+        "期待状態": "expected",
+        "復旧先": "actual",
+        "再試行可能": "canRetry"
+      }
+    }
+  ]
+}

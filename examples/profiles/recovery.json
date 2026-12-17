@@ -1,0 +1,8 @@
+[
+  {
+    "operation": "失敗後の復旧",
+    "expected": "ready",
+    "actual": "ready",
+    "canRetry": true
+  }
+]

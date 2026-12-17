@@ -1,0 +1,17 @@
+{
+  "imports": [
+    "std:web/workflow"
+  ],
+  "checks": [
+    {
+      "operation": "*",
+      "property": "手続.経路間の一致",
+      "args": {
+        "一方の経路": "left",
+        "他方の経路": "right",
+        "一方の結果": "leftResult",
+        "他方の結果": "rightResult"
+      }
+    }
+  ]
+}

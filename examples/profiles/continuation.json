@@ -1,0 +1,8 @@
+[
+  {
+    "operation": "中断後の再開",
+    "expected": "booking",
+    "actual": "booking",
+    "resumed": true
+  }
+]
