@@ -236,6 +236,7 @@ bin/j2l audit examples/framework/cloud.json --terraform examples/framework/cloud
 
 - `std:atomicity` で `before`、`after`、`expected` がすべて空の写像なら違反になります。件数が 0 のときも `{"件数":0}` のように観測した値を記録してください。
 - `std:retry` で同じ操作の記録に `requestId` を1件でも含めると、全件に ID が必要です。ID を記録していない場合は従来どおり1件ずつ検査します。
+- Ruby の分岐、代入、呼び出しの位置は [inventory --ruby-sites](docs/framework.md#ruby-のメソッド内の確認箇所を探す) で列挙できます。
 - Ruby で同じファイルに同名のメソッド定義が複数あるときは、[操作名の末尾に行と列](docs/framework.md)が付きます。以前の操作名を指定している場合は `bin/j2l inventory` の結果と照合してください。
 
 ### 販売とクラウドの検査計画を移行する
