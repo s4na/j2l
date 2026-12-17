@@ -161,3 +161,28 @@ func TestRubyScanFailsWithoutPartialResults(t *testing.T) {
 		t.Fatalf("got %v, %v", got, err)
 	}
 }
+
+func TestRubySites(t *testing.T) {
+	dir := rubyTree(t, map[string]string{"a.rb": `class Example
+  def login(ok)
+    session[:user] = lookup() if ok
+    ok ? redirect() : render()
+  end
+end
+raise "not executed"
+`, "b.rb": "# empty"})
+	sites, err := RubySites(dir, []string{".", "a.rb"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, site := range sites {
+		if site.Kind != "unknown" && (site.Method != "Example#login" || site.File != "a.rb" || site.Line < 2 || site.Column < 1) {
+			t.Fatal(site)
+		}
+		got = append(got, site.Kind)
+	}
+	if strings.Join(got, ",") != "method,branch,assignment,call,call,branch,call,call,unknown" {
+		t.Fatal(sites)
+	}
+}

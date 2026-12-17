@@ -281,6 +281,19 @@ func audit(core string, args []string) int {
 }
 
 func inventoryCLI(core string, paths []string) int {
+	if paths[0] == "--ruby-sites" {
+		if len(paths) < 2 {
+			return usage()
+		}
+		sites, err := inventory.RubySites(".", paths[1:])
+		if err != nil {
+			return problem(err)
+		}
+		if err = json.NewEncoder(os.Stdout).Encode(sites); err != nil {
+			return problem(err)
+		}
+		return 0
+	}
 	names, err := inventory.Scan(".", filepath.Dir(filepath.Dir(core)), paths)
 	if err != nil {
 		return problem(err)

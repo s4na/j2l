@@ -44,8 +44,50 @@ def receiver_name(node, scope, singleton)
   end
 end
 
-def methods_in(tree)
+# Ripper's structural nodes lack positions. Anchor them at the first token
+# of the condition or target, falling back to the method for empty literals.
+def first_location(tree)
+  stack = [tree]
+  until stack.empty?
+    node = stack.pop
+    next unless node.is_a?(Array)
+    return node[2] if node[0].is_a?(Symbol) && node[0].to_s.start_with?("@")
+    node.reverse_each { |item| stack << item }
+  end
+end
+
+def sites_in(body, name, location)
+  sites = []
+  stack = [body]
+  until stack.empty?
+    node = stack.pop
+    next unless node.is_a?(Array)
+    kind = node[0]
+    next if [:def, :defs, :class, :module, :sclass].include?(kind)
+    target = node[1]
+    category = case kind
+               when :if, :unless, :if_mod, :unless_mod, :ifop, :elsif, :when, :while, :until
+                 "branch"
+               when :assign, :opassign, :massign
+                 "assignment"
+               when :call, :command_call
+                 target = node[3]
+                 "call"
+               when :vcall, :fcall, :command
+                 "call"
+               end
+    if category
+      line, column = first_location(target) || location
+      sites << {method: name, kind: category, syntax: kind, line: line, column: column + 1}
+    end
+    node.reverse_each { |item| stack << item if item.is_a?(Array) }
+  end
+  sites
+end
+
+def methods_in(tree, details)
   definitions = Hash.new { |h, key| h[key] = [] }
+  bodies = {}
   unknown = false
   stack = [[tree, nil, false]]
   until stack.empty?
@@ -63,11 +105,13 @@ def methods_in(tree)
       _, method, location = node[1]
       name = scope ? "#{scope}#{singleton ? '.' : '#'}#{method}" : method
       definitions[name] << location
+      bodies[location] = node.last if details
     when :defs
       target = receiver_name(node[1], scope, singleton)
       if target
         _, method, location = node[3]
         definitions["#{target}.#{method}"] << location
+        bodies[location] = node.last if details
       else
         unknown = true
       end
@@ -78,19 +122,27 @@ def methods_in(tree)
 
   # Conditional definitions may declare the same method more than once.
   # Preserve ordinary operation keys and distinguish only ambiguous ones.
+  sites = []
   names = definitions.flat_map do |name, locations|
-    next [name] if locations.one?
-    locations.map { |line, column| "#{name}@#{line}:#{column + 1}" }
+    locations.map do |location|
+      line, column = location
+      key = locations.one? ? name : "#{name}@#{line}:#{column + 1}"
+      if details
+        sites << {method: key, kind: "method", syntax: "def", line: line, column: column + 1}
+        sites.concat(sites_in(bodies.fetch(location), key, location))
+      end
+      key
+    end
   end
   names << "?" if unknown
-  names
+  {names: names, sites: sites}
 end
 
 def inventory(file)
   parser = Ripper::SexpBuilderPP.new(File.read(file), file)
   tree = parser.parse
   return {error: "Ruby の構文を確認してください"} if parser.error? || !tree
-  {names: methods_in(tree)}
+  methods_in(tree, ARGV.include?("sites"))
 rescue SystemCallError, ArgumentError, EncodingError, SystemStackError => e
   {error: e.class.name}
 end

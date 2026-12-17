@@ -31,7 +31,7 @@ const generalHelp = `j2l は日本語で書いた仕様を Lean で検証しま�
 実装や記録を検査する
   libraries [FILE...]              ライブラリを一覧する
   profiles [std:NAME]              標準の検査計画を調べる
-  inventory PATH...                検査対象を列挙する
+  inventory [--ruby-sites] PATH... 検査対象を列挙する
   expand PLAN                      検査計画を展開する
   audit (PLAN|FILE.j2llib|std:NAME) [--events FILE | --terraform FILE]
         [--require OP] [--source PATH] [--json]
