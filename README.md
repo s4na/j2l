@@ -11,6 +11,7 @@ japanese2lean は、日本語で書いた業務仕様を Lean で数学的に検
 | 反例と証明の違いを知る | [雨と傘、ペンギン、Rails のパスワード再設定の例](#使用例) |
 | 業務要件から検査項目を探す | [discover の使い方](profiles/README.md#業務要件から検査項目を探す)で、確認したいルールを質問に答えて選ぶ |
 | 日本語で仕様を書いて試す | [計算の例](examples/チケット購入.j2l) と [購入やキャンセルを繰り返す状態モデル](examples/systems/) |
+| Ruby の実装を変更したときに対応漏れを調べる | [構造カバレッジ](docs/coverage.md#ruby-の構造カバレッジを-ci-で調べる)でメソッド・分岐・代入・呼び出しを毎回集計する |
 | 実装とモデルの対応漏れを調べる | [coverage の使い方](docs/coverage.md)で要件ごとの対応と、一覧から漏れた操作を確認する。[j2l-model-coverage](.agents/skills/j2l-model-coverage/README.md) で実装と要件を別々に読み、対応表を作る |
 | 状態モデルの変更をどの条件が検出できるか調べる | [assess の使い方](docs/assess.md)で検出率と未検出の操作列を確認する |
 | 仕様と実装が同じ誤りを含む場合を調べる | [二重課金を見逃す例と、別の担当が作った期待値による検出](docs/independent.md) |

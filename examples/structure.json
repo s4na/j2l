@@ -1,0 +1,14 @@
+{
+  "sources": [
+    "../.agents/skills/j2l-model-coverage/examples"
+  ],
+  "model": "../.agents/skills/j2l-model-coverage/examples/reserve.j2l",
+  "links": [
+    {
+      "id": "e71021dee5295e3930942683c79fff02d3f88ee0e241ba24ef3ed165e38edd79",
+      "methodSHA256": "c8a8e48694ebf7e9c5b5890c2c1d5474cf411494b0ac52c073a8729cf02d30d3",
+      "modelLine": 7
+    }
+  ],
+  "modelSHA256": "1c47204df624e7f0e13637edf8771e720c28344e4dbe6e52efd584d9dafc712c"
+}

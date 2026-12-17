@@ -1,5 +1,6 @@
 require "json"
 require "ripper"
+require "digest/sha2" if ARGV.include?("structure")
 
 # Ripper wraps the receiver in an expression for def (self).foo and
 # a statement list for class << (self). Only unwrap a single expression.
@@ -85,6 +86,23 @@ def sites_in(body, name, location)
   sites
 end
 
+# Hash the complete definition, including arguments and guards. The parser
+# tree is private to this scan. Strip token coordinates only after extracting
+# all locations, so moving a method does not change its fingerprint.
+def method_digest(definition)
+  stack = [definition]
+  until stack.empty?
+    node = stack.pop
+    next unless node.is_a?(Array)
+    if node[0].is_a?(Symbol) && node[0].to_s.start_with?("@")
+      node.pop if node.length == 3
+    else
+      node.each { |part| stack << part if part.is_a?(Array) }
+    end
+  end
+  Digest::SHA256.hexdigest(JSON.generate(definition, max_nesting: false))
+end
+
 def methods_in(tree, details)
   definitions = Hash.new { |h, key| h[key] = [] }
   bodies = {}
@@ -105,13 +123,13 @@ def methods_in(tree, details)
       _, method, location = node[1]
       name = scope ? "#{scope}#{singleton ? '.' : '#'}#{method}" : method
       definitions[name] << location
-      bodies[location] = node.last(2) if details
+      bodies[location] = node if details
     when :defs
       target = receiver_name(node[1], scope, singleton)
       if target
         _, method, location = node[3]
         definitions["#{target}.#{method}"] << location
-        bodies[location] = node.last(2) if details
+        bodies[location] = node if details
       else
         unknown = true
       end
@@ -128,8 +146,14 @@ def methods_in(tree, details)
       line, column = location
       key = locations.one? ? name : "#{name}@#{line}:#{column + 1}"
       if details
-        sites << {method: key, kind: "method", syntax: "def", line: line, column: column + 1}
-        sites.concat(sites_in(bodies.fetch(location), key, location))
+        definition = bodies.fetch(location)
+        group = [{method: key, kind: "method", syntax: "def", line: line, column: column + 1}]
+        group.concat(sites_in(definition.last(2), key, location))
+        if ARGV.include?("structure")
+          digest = method_digest(definition)
+          group.each { |site| site[:methodSHA256] = digest }
+        end
+        sites.concat(group)
       end
       key
     end
@@ -142,7 +166,7 @@ def inventory(file)
   parser = Ripper::SexpBuilderPP.new(File.read(file), file)
   tree = parser.parse
   return {error: "Ruby の構文を確認してください"} if parser.error? || !tree
-  methods_in(tree, ARGV.include?("sites"))
+  methods_in(tree, !ARGV.empty?)
 rescue SystemCallError, ArgumentError, EncodingError, SystemStackError => e
   {error: e.class.name}
 end

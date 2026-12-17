@@ -182,6 +182,9 @@ func readCoverage(root, path string) (coverageReport, error) {
 }
 
 func coverageCLI(core string, args []string) int {
+	if len(args) > 0 && args[0] == "--ruby" {
+		return structureCLI(args[1:])
+	}
 	asJSON := len(args) == 2 && args[1] == "--json"
 	if !asJSON && len(args) != 1 {
 		return usage()
