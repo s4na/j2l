@@ -54,6 +54,8 @@ func run(core string, args []string) int {
 		return audit(core, args)
 	case "inventory":
 		return inventoryCLI(core, args[1:])
+	case "coverage":
+		return coverageCLI(core, args[1:])
 	case "verify":
 		return verify(core, args[1:])
 	case "assess", "check", "html", "cases", "explore", "quint", "induct", "replay", "refine", "refine-http":
