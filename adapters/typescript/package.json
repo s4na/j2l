@@ -1,5 +1,5 @@
 {
-  "name": "@japanese2lean/typescript",
+  "name": "@j2l/typescript",
   "private": true,
   "type": "module",
   "exports": "./index.ts",
@@ -10,7 +10,7 @@
     "typescript": "5.9.3"
   },
   "devDependencies": {
-    "@types/node": "24.19.4",
+    "@types/node": "26.6.11",
     "solid-js": "1.9.20"
   }
 }

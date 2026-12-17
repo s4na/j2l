@@ -15,7 +15,7 @@ for name in commerce/sales infrastructure/cloud; do
   if bin/j2l libraries "std:$name" 2>"$tmp/error"; then exit 1; fi
   grep -Fq "$dir/${name##*/}.j2llib" "$tmp/error"
 done
-bin/j2l inventory tests/demo-go-app/main.go > "$tmp/ops"
+bin/j2l inventory examples/demo-go-app/main.go > "$tmp/ops"
 grep -Fq 'main.go#shop.apply' "$tmp/ops"
 bin/j2l audit "$dir/model.json"
 bin/j2l audit "$dir/web-model.json"
@@ -74,7 +74,7 @@ done
 bin/j2l audit "$dir/予約.j2llib" --events "$dir/reservations.json"
 bin/j2l audit "$dir/reservation-model.json"
 sed 's/販売枚数 + 残席数 == 定員/販売枚数 + 残席数 < 定員/' "$dir/予約.j2llib" > "$tmp/予約.j2llib"
-cp systems/販売.j2l "$tmp/販売.j2l"
+cp examples/systems/販売.j2l "$tmp/販売.j2l"
 jq '.model = "販売.j2l"' "$dir/reservation-model.json" > "$tmp/model.json"
 reject 反例あり "$tmp/model.json"
 reject 違反 "$tmp/予約.j2llib" --events "$dir/reservations.json"

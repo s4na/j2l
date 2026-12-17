@@ -1,0 +1,14 @@
+{
+  "sources": [
+    "."
+  ],
+  "model": "reserve.j2l",
+  "links": [
+    {
+      "id": "90a94a968b64958af93103983c0b4d82a872990a8a1c728fb0e44c01ae20ba2b",
+      "methodSHA256": "2f33daec9756e54d6775a0fca6997e0556a5f87e6fdc09fe36014afbf699352e",
+      "modelLine": 11
+    }
+  ],
+  "modelSHA256": "06b660e67f909e315eb157992a9bca19bb0d8f8603acd98881a23629e2565da8"
+}

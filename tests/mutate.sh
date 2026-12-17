@@ -59,4 +59,4 @@ sed '/購入枚数 は 在庫数 以下/d' "$ticket" >"$tmp/invalid"
 expect_mutation 1 "$tmp/invalid" '元の保証 反例あり'
 if grep -Fq 'ミューテーションスコア' "$tmp/report"; then exit 1; fi
 expect_mutation 2 examples/年齢制限.j2l '操作がありません'
-expect_mutation 2 systems/販売.j2l 'システムには対応していません'
+expect_mutation 2 examples/systems/販売.j2l 'システムには対応していません'

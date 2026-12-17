@@ -15,6 +15,15 @@ expect() {
 }
 
 for file in examples/*.j2l; do expect 0 "$file" 証明済み; done
+for file in examples/intro/*.j2l; do expect 1 "$file" 反例あり; done
+penguin=examples/intro/ペンギン.j2l
+expect 1 "$penguin" '鳥である = 真、空を飛べる = 偽、羽がある = 真'
+sed 's/羽があるもの は 空を飛べる/鳥であるもの は 羽がある/' "$penguin" > "$dir/bird"
+expect 0 "$dir/bird" 証明済み
+sed 's/空を飛べない/羽がない/' "$penguin" > "$dir/wing"
+expect 1 "$dir/wing" 前提矛盾
+sed 's/ペンギン は 空/ツバメ は 空/' "$penguin" > "$dir/mixed"
+expect 2 "$dir/mixed" 同じ対象
 ticket=examples/チケット購入.j2l
 age=examples/年齢制限.j2l
 sed '/購入枚数 は 在庫数/d' "$ticket" > "$dir/oversell"
@@ -87,7 +96,7 @@ expect 2 "$dir/chained" 'ならば'
 # Existing names containing the punctuation still denote a single input.
 sed 's/管理者/管理者ならば、本人/g' "$dir/logic" > "$dir/name-with-comma"
 expect 0 "$dir/name-with-comma" 証明済み
-sed 's/ ならば /ならば、/g' systems/投稿の公開範囲.j2l > "$dir/visibility"
+sed 's/ ならば /ならば、/g' examples/systems/投稿の公開範囲.j2l > "$dir/visibility"
 expect 0 "$dir/visibility" '8状態 28遷移'
 sed 's/^操作/前提\
   管理者\
@@ -99,8 +108,8 @@ grep -q '>真<' "$dir/discount.html"
 grep -q '>偽<' "$dir/discount.html"
 grep -Fq '<td>真</td><td>10000円</td><td>1000</td><td>9000円</td>' "$dir/discount.html"
 grep -Fq '<td>偽</td><td>10000円</td><td>0</td><td>10000円</td>' "$dir/discount.html"
-$bin lint examples/*.j2l
-$bin fmt -check examples/*.j2l
+$bin lint examples/*.j2l examples/intro/*.j2l examples/rails-password/*.j2l
+$bin fmt -check examples/*.j2l examples/intro/*.j2l examples/rails-password/*.j2l
 sed 's/^  *//' "$age" > "$dir/raw"
 $bin fmt "$dir/raw" | cmp - "$age"
 $bin fmt -check "$dir/raw" > "$dir/out" && exit 1
@@ -111,19 +120,19 @@ cp "$dir/unit" "$dir/original"
 if $bin fmt -w "$dir/unit" 2> "$dir/out"; then exit 1; fi
 cmp "$dir/unit" "$dir/original"
 grep -q 異なる単位 "$dir/out"
-$bin lint systems/*.j2l
-$bin fmt -check systems/*.j2l
-expect 0 systems/投稿の公開範囲.j2l '8状態 28遷移'
-sed 's/更新 共有相手が読める = 一般の人が読める/更新 共有相手が読める = 共有相手が読める/' systems/投稿の公開範囲.j2l > "$dir/leak"
+$bin lint examples/systems/*.j2l
+$bin fmt -check examples/systems/*.j2l
+expect 0 examples/systems/投稿の公開範囲.j2l '8状態 28遷移'
+sed 's/更新 共有相手が読める = 一般の人が読める/更新 共有相手が読める = 共有相手が読める/' examples/systems/投稿の公開範囲.j2l > "$dir/leak"
 expect 1 "$dir/leak" '初期 → チームに共有 → 共有相手がチームを抜ける'
-expect 0 systems/販売.j2l '4状態 12遷移'
-expect 0 systems/再試行.j2l '全到達状態で確認'
+expect 0 examples/systems/販売.j2l '4状態 12遷移'
+expect 0 examples/systems/再試行.j2l '全到達状態で確認'
 expect 1 tests/models/race.j2l 'Aが確認 → Bが確認 → Aが確定 → Bが確定'
-sed 's/更新 応答済 = 1/更新 応答済 = 0/' systems/再試行.j2l > "$dir/loop"
+sed 's/更新 応答済 = 1/更新 応答済 = 0/' examples/systems/再試行.j2l > "$dir/loop"
 expect 1 "$dir/loop" '繰り返し'
-sed 's/ロールバック後 販売済 = 変更前.販売済/ロールバック後 販売済 = 変更前.販売済 + 1/' systems/販売.j2l > "$dir/rollback"
+sed 's/ロールバック後 販売済 = 変更前.販売済/ロールバック後 販売済 = 変更前.販売済 + 1/' examples/systems/販売.j2l > "$dir/rollback"
 expect 1 "$dir/rollback" '購入（取消）'
-sed 's/前提 在庫 は 1以上/前提 在庫 は 10以上/' systems/販売.j2l > "$dir/dead"
+sed 's/前提 在庫 は 1以上/前提 在庫 は 10以上/' examples/systems/販売.j2l > "$dir/dead"
 expect 1 "$dir/dead" 到達不能
 cat > "$dir/growing" <<'SPEC'
 システム「増加」
@@ -139,6 +148,7 @@ expect 2 "$dir/duplicate" 重複
 bash tests/framework.sh
 bash tests/profiles.sh
 bash tests/trace-replay.sh
+bash tests/assess.sh
 bash tests/engine-soundness.sh
 bash tests/induction.sh
 bash tests/refinement.sh
@@ -146,8 +156,8 @@ bash tests/http.sh
 bin/j2l fmt -check examples/field-visibility/管理用メモ.j2l
 bin/j2l lint examples/field-visibility/管理用メモ.j2l
 bash examples/field-visibility/run.sh
-lake env lean --run tests/Visibility.lean examples/field-visibility/trace.json
-lake env lean --run tests/Visibility.lean examples/field-visibility/trace.json --wrong-title > "$dir/title.json"
+lake env lean --run examples/field-visibility/Visibility.lean examples/field-visibility/trace.json
+lake env lean --run examples/field-visibility/Visibility.lean examples/field-visibility/trace.json --wrong-title > "$dir/title.json"
 grep -Fq '"title":"会議の準備確認中"' "$dir/title.json"
 bin/j2l refine-http examples/field-visibility/contract.json "$dir/title.json"
 lake build Japanese2Lean.AssociationTable

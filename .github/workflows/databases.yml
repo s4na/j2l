@@ -4,8 +4,8 @@ on:
   pull_request:
     paths: &database_paths
       - .github/workflows/databases.yml
-      - tests/database/**
-      - tests/demo-rails-app/**
+      - examples/database/**
+      - examples/demo-rails-app/**
       - cmd/j2l/**
       - framework/**
       - internal/strictjson/**
@@ -26,7 +26,7 @@ jobs:
     env:
       MISE_MINIMUM_RELEASE_AGE: 7d
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Prepare database clients and native gem dependencies
@@ -45,12 +45,13 @@ jobs:
           BUNDLE_FROZEN: "true"
         run: |
           mise exec go@1.25.10 -- go build -o bin/j2l ./cmd/j2l
-          mise exec go@1.25.10 -- go vet -tags databases ./tests/database
-          cd tests/demo-rails-app
+          mise exec go@1.25.10 -- go vet -tags databases ./examples/database
+          cd examples/demo-rails-app
           mise exec ruby@4.0.8 -- bundle install
       - name: Test direct SQL, Go and Rails against both servers
         run: |
-          export J2L_DB_PASSWORD="$(openssl rand -hex 24)"
+          J2L_DB_PASSWORD="$(openssl rand -hex 24)"
+          export J2L_DB_PASSWORD
           echo "::add-mask::$J2L_DB_PASSWORD"
           export MYSQL_PASSWORD="$J2L_DB_PASSWORD" POSTGRES_PASSWORD="$J2L_DB_PASSWORD"
           docker run -d --name j2l-mysql -p 127.0.0.1:13306:3306 \
@@ -59,12 +60,12 @@ jobs:
           docker run -d --name j2l-postgres -p 127.0.0.1:15432:5432 \
             -e POSTGRES_DB=j2l_test -e POSTGRES_USER=j2l -e POSTGRES_PASSWORD \
             postgres:17.11@sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f
-          for i in {1..60}; do
+          for _ in {1..60}; do
             if MYSQL_PWD="$J2L_DB_PASSWORD" mysql -h 127.0.0.1 -P 13306 -u j2l j2l_test -e 'SELECT 1' &&
                PGPASSWORD="$J2L_DB_PASSWORD" psql -h 127.0.0.1 -p 15432 -U j2l -d j2l_test -c 'SELECT 1'; then
               break
             fi
             sleep 1
           done
-          J2L_DB_PORT=13306 mise exec go@1.25.10 ruby@4.0.8 -- bash tests/database/test.sh mysql
-          J2L_DB_PORT=15432 mise exec go@1.25.10 ruby@4.0.8 -- bash tests/database/test.sh postgres
+          J2L_DB_PORT=13306 mise exec go@1.25.10 ruby@4.0.8 -- bash examples/database/test.sh mysql
+          J2L_DB_PORT=15432 mise exec go@1.25.10 ruby@4.0.8 -- bash examples/database/test.sh postgres

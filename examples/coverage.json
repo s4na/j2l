@@ -1,0 +1,20 @@
+{
+  "model": "チケット購入.j2l",
+  "sources": ["demo-rails-app/app/models/order.rb"],
+  "items": [
+    {
+      "id": "stock",
+      "requirement": "購入後の在庫と購入枚数の合計は元の在庫に等しい",
+      "operation": "demo-rails-app/app/models/order.rb#Order.purchase",
+      "status": "COVERED",
+      "modelLine": 11,
+      "guaranteeLine": 15
+    },
+    {
+      "id": "retry",
+      "requirement": "同じ注文の再送で在庫を二度減らさない",
+      "operation": "demo-rails-app/app/models/order.rb#Order.purchase",
+      "status": "MISSING"
+    }
+  ]
+}

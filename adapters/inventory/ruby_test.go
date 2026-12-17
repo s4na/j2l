@@ -161,3 +161,93 @@ func TestRubyScanFailsWithoutPartialResults(t *testing.T) {
 		t.Fatalf("got %v, %v", got, err)
 	}
 }
+
+func TestRubySites(t *testing.T) {
+	dir := rubyTree(t, map[string]string{"a.rb": `class Example
+  def login(ok)
+    session[:user] = lookup() if ok
+    ok ? redirect() : render()
+  end
+end
+raise "not executed"
+`, "b.rb": "# empty"})
+	sites, err := RubySites(dir, []string{".", "a.rb"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, site := range sites {
+		if site.Kind != "unknown" && (site.Method != "Example#login" || site.File != "a.rb" || site.Line < 2 || site.Column < 1) {
+			t.Fatal(site)
+		}
+		got = append(got, site.Kind)
+	}
+	if strings.Join(got, ",") != "method,branch,assignment,call,call,branch,call,call,unknown" {
+		t.Fatal(sites)
+	}
+}
+
+func TestPostfixLoopConditions(t *testing.T) {
+	dir := rubyTree(t, map[string]string{"loops.rb": "def run\n  tick while ready?\n  tick until done?\nend\n"})
+	sites, err := RubySites(dir, []string{"loops.rb"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lines []int
+	for _, site := range sites {
+		if site.Kind == "branch" {
+			if site.Column != 14 {
+				t.Fatal(site)
+			}
+			lines = append(lines, site.Line)
+		}
+	}
+	if len(lines) != 2 || lines[0] != 2 || lines[1] != 3 {
+		t.Fatal(sites)
+	}
+}
+
+func TestRubyDefaultExpressions(t *testing.T) {
+	dir := rubyTree(t, map[string]string{"defaults.rb": `class Example
+  def run(ok = ready? ? start : stop); end
+  def self.run(ok: ready? ? start : stop); end
+end`})
+	sites, err := RubySites(dir, []string{"defaults.rb"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for line, method := range map[int]string{2: "Example#run", 3: "Example.run"} {
+		var kinds []string
+		for _, site := range sites {
+			if site.Method == method && site.Line == line {
+				kinds = append(kinds, site.Kind)
+			}
+		}
+		if strings.Join(kinds, ",") != "method,branch,call,call,call" {
+			t.Fatal(sites)
+		}
+	}
+}
+
+func TestRubyDelegationSites(t *testing.T) {
+	dir := rubyTree(t, map[string]string{"delegate.rb": `def run(value)
+  super(value)
+  super
+  yield(value)
+  yield
+  value[0]
+end`})
+	sites, err := RubySites(dir, []string{"delegate.rb"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var calls []string
+	for _, site := range sites {
+		if site.Kind == "call" && site.Method == "run" {
+			calls = append(calls, site.Syntax)
+		}
+	}
+	if strings.Join(calls, ",") != "super,zsuper,yield,yield0,aref" {
+		t.Fatal(sites)
+	}
+}

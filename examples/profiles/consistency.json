@@ -1,0 +1,9 @@
+[
+  {
+    "operation": "経路間の一致",
+    "left": "mobile",
+    "right": "desktop",
+    "leftResult": "done",
+    "rightResult": "done"
+  }
+]

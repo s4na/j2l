@@ -18,40 +18,55 @@ private def route (path : List String) : String :=
 private def violation (c : Condition) (path : List String) (xs : Env) : String :=
   s!"反例あり　{c.line}行目 {c.source}\n{route path}　状態 {xs}"
 
+structure Search where
+  graph : Graph
+  violations : List Nat
+  complete : Bool
+
+def applyUpdates (e : Edge) (xs : Env) : Env := e.next.map (·.eval xs)
+
 -- Breadth-first search retains one shortest route to each distinct state.
-def explore (m : Model) : Except String Graph := do
+-- Only complete graphs may be used for liveness or absence of violations.
+def search (m : Model) (transitions : List Edge) (collect : Bool)
+    (advance : Edge → Env → Env := applyUpdates) : Except String Search := do
+  let mut hits := []
   for c in m.invariants do
     unless c.eval m.initial do throw (violation c [] m.initial)
   let mut graph : Graph := #[⟨m.initial, [], []⟩]
-  let transitions := edges m
   for i in [:512] do
     if i ≥ graph.size then break
     let v := graph[i]!
     let mut outgoing := []
     for e in transitions do
       unless e.guards.all (·.eval v.state) do continue
-      let ys := e.next.map (·.eval v.state)
+      let ys := advance e v.state
       let path := v.path ++ [e.label]
-      for c in e.post do
-        unless c.eval (v.state ++ ys) do throw (violation c path ys)
-      for c in m.invariants do
-        unless c.eval ys do throw (violation c path ys)
+      for (conditions, values) in [(e.post, v.state ++ ys), (m.invariants, ys)] do
+        for c in conditions do
+          unless c.eval values do
+            unless collect do throw (violation c path ys)
+            unless hits.contains c.line do hits := c.line :: hits
       let j := graph.findIdx (·.state == ys)
       if j == graph.size then
-        if j ≥ 512 then throw "探索未完了　512状態を超えました"
+        if j ≥ 512 then return ⟨graph, hits, false⟩
         graph := graph.push ⟨ys, path, []⟩
       outgoing := (e.label,j) :: outgoing
     graph := graph.set! i {v with outgoing := outgoing.reverse}
-  return graph
+  return ⟨graph, hits.reverse, true⟩
+
+def explore (m : Model) : Except String Graph := do
+  let result ← search m (edges m) false
+  unless result.complete do throw "探索未完了　512状態を超えました"
+  return result.graph
 
 -- AG AF p fails iff a reachable cycle avoids p. A stopped state stutters forever.
-private def successors (g : Graph) (i : Nat) :=
-  if g[i]!.outgoing.isEmpty then [("停止", i)] else g[i]!.outgoing
+private def successors (g : Graph) (i : Nat) (stutter : Bool) :=
+  if stutter && g[i]!.outgoing.isEmpty then [("停止", i)] else g[i]!.outgoing
 
-def avoidingCycle (g : Graph) (c : Condition) : Option String := Id.run do
-  let mut bad := (List.range g.size).filter fun i => !c.eval g[i]!.state
+def cycleWitness (g : Graph) (avoid : Option Condition) : Option String := Id.run do
+  let mut bad := (List.range g.size).filter fun i => !avoid.any (·.eval g[i]!.state)
   for _ in [:g.size] do
-    let remaining := bad.filter fun i => (successors g i).any fun (_,j) => bad.contains j
+    let remaining := bad.filter fun i => (successors g i avoid.isSome).any fun (_,j) => bad.contains j
     if bad.length == remaining.length then break
     bad := remaining
   let some start := bad.head? | return none
@@ -62,10 +77,12 @@ def avoidingCycle (g : Graph) (c : Condition) : Option String := Id.run do
     if let some (_,k) := seen.find? (·.1 == i) then
       return some (route (labels.take k) ++ " → 繰り返し[" ++ String.intercalate " → " (labels.drop k) ++ "]")
     seen := (i,labels.length) :: seen
-    let some (name,j) := (successors g i).find? (fun (_,t) => bad.contains t) | unreachable!
+    let some (name,j) := (successors g i avoid.isSome).find? (fun (_,t) => bad.contains t) | unreachable!
     labels := labels ++ [name]
     i := j
   unreachable!
+
+def avoidingCycle (g : Graph) (c : Condition) := cycleWitness g (some c)
 
 private def traces (g : Graph) : Json :=
   toJson (g.toList.flatMap fun v => v.outgoing.map fun (name,j) =>

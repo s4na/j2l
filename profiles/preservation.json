@@ -1,0 +1,15 @@
+{
+  "imports": [
+    "std:web/workflow"
+  ],
+  "checks": [
+    {
+      "operation": "*",
+      "property": "手続.情報の保持",
+      "args": {
+        "変更前": "before",
+        "変更後": "after"
+      }
+    }
+  ]
+}

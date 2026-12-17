@@ -3,10 +3,20 @@ on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
+  zizmor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          advanced-security: false
+          strict-collection: true
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Check the repository file length limit
@@ -17,17 +27,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.25.x'
           cache: false
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
-      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
         with:
           auto-config: 'false'
           build: 'true'
@@ -42,7 +52,7 @@ jobs:
           npm ci --ignore-scripts
           npm test
       - name: Ticket demo in Chrome with the real Go API
-        working-directory: tests/demo-go-app
+        working-directory: examples/demo-go-app
         run: |
           google-chrome --version
           npm ci --ignore-scripts
@@ -57,22 +67,22 @@ jobs:
       matrix:
         backend: [tlc, apalache, veil]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.25.x'
           cache: false
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         if: matrix.backend != 'veil'
         with:
           distribution: temurin
           java-version: '21'
-      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
         with:
           auto-config: 'false'
           build: 'true'
@@ -82,7 +92,7 @@ jobs:
         working-directory: adapters/quint
       - run: bash adapters/quint/setup.sh
         if: matrix.backend != 'veil'
-      - uses: actions/cache@v5
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: matrix.backend == 'veil'
         with:
           path: |
@@ -90,25 +100,28 @@ jobs:
             ~/.elan/toolchains/leanprover--lean4---v4.35.0
           key: veil-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('adapters/quint/package-lock.json') }}
       - run: bash adapters/quint/test.sh ${{ matrix.backend }}
-      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         if: matrix.backend == 'tlc'
         with:
           ruby-version: '4.0'
-          working-directory: tests/demo-rails-app
+          working-directory: examples/demo-rails-app
           bundler-cache: true
+      - name: Check Rails password changes against the reset link specification
+        if: matrix.backend == 'tlc'
+        run: ruby examples/rails-password/app_test.rb
       - name: Replay Quint traces against Go and Rails over HTTP and check SQLite
         if: matrix.backend == 'tlc'
         run: |
-          go vet -tags quint ./tests/replay
-          bin/j2l inventory tests/demo-rails-app/app/models/order.rb | grep -F 'order.rb#Order.purchase'
-          bash tests/replay/test.sh
+          go vet -tags quint ./examples/replay
+          bin/j2l inventory examples/demo-rails-app/app/models/order.rb | grep -F 'order.rb#Order.purchase'
+          bash examples/replay/test.sh
       - name: Install parser for source inventory
         if: matrix.backend == 'tlc'
         working-directory: adapters/typescript
         run: npm ci --ignore-scripts
       - name: Check post visibility and run privacy mutations in Go, Rails and Solid
         if: matrix.backend == 'tlc'
-        working-directory: tests/demo-go-app
+        working-directory: examples/demo-go-app
         run: |
           npm ci --ignore-scripts
           node --test privacy/privacy.test.mjs

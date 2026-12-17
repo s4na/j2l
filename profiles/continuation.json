@@ -1,0 +1,16 @@
+{
+  "imports": [
+    "std:web/workflow"
+  ],
+  "checks": [
+    {
+      "operation": "*",
+      "property": "手続.中断後の再開",
+      "args": {
+        "予定": "expected",
+        "実際": "actual",
+        "再開済み": "resumed"
+      }
+    }
+  ]
+}

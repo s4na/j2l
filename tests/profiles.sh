@@ -70,3 +70,33 @@ bin/j2l audit std:rails --events examples/profiles/rails.json
 jq 'map(select(.operation == "更新"))' examples/profiles/rails.json > "$tmp/update-only"
 expect_failure 1 std:rails --events "$tmp/update-only"
 jq -e '.counts["違反"] == null and any(.results[]; .operation == "一覧" and .status == "未確認")' "$tmp/report"
+
+# Only accepted suggestions should lead to example commands.
+printf '返金できる。失敗時は変更を残さない。\n' > "$tmp/requirements"
+printf '不明\nはい\nn\n保留\n' | bin/j2l discover --ask "$tmp/requirements" > "$tmp/choices"
+grep -Fq '取引.返金上限' "$tmp/choices"
+grep -Fq 'bin/j2l audit std:refund --events examples/profiles/refund.json' "$tmp/choices"
+test "$(grep -c 'bin/j2l audit' "$tmp/choices")" = 1
+grep -Fq '保留しました' "$tmp/choices"
+status=0
+bin/j2l discover --ask "$tmp/requirements" </dev/null > "$tmp/choices" 2>&1 || status=$?
+test "$status" = 2
+bin/j2l discover - < independent/requirements.md > "$tmp/suggestions"
+grep -Fq 'std:checkout' "$tmp/suggestions"
+grep -Fq 'std:renewal' "$tmp/suggestions"
+
+# Keep all matching lines, even when the interactive prompt is deduplicated.
+printf 'ログインとログアウト\n\nセッション\n' | bin/j2l discover --json - |
+  jq -e '[.[] | select(.profile=="std:session") | [.line,.word]] == [[1,"ログイン"],[3,"セッション"]]'
+echo '明日は晴れる。' | bin/j2l discover --json - | jq -e '. == []'
+
+printf 'ログイン\nセッション\n返金\n' > "$tmp/source"
+printf 'y\nn\n?\n' | bin/j2l discover --ask --save "$tmp/answers" "$tmp/source" >/dev/null
+jq -e '(.sourceSHA256 | length)==64 and
+  ([.decisions[].answer]|unique|sort) == (["はい","いいえ","保留"]|sort) and
+  ([.decisions[]|select(.profile=="std:session")|.line] == [1,2])' "$tmp/answers"
+cp "$tmp/answers" "$tmp/before"
+if printf 'y\ny\ny\n' | bin/j2l discover --ask --save "$tmp/answers" "$tmp/source" >/dev/null 2>&1; then exit 1; fi
+cmp "$tmp/answers" "$tmp/before"
+if bin/j2l discover --ask --save "$tmp/partial" "$tmp/source" </dev/null >/dev/null 2>&1; then exit 1; fi
+test ! -e "$tmp/partial"

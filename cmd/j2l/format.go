@@ -9,7 +9,7 @@ import (
 
 func format(src string) string {
 	var b strings.Builder
-	indent := ""
+	indent, section := "", ""
 	machine := false
 	for _, raw := range strings.Split(src, "\n") {
 		line := trim(raw)
@@ -25,7 +25,8 @@ func format(src string) string {
 		case machine && (strings.HasPrefix(line, "操作「") || strings.HasPrefix(line, "トランザクション「")):
 			b.WriteString("\n  " + line + "\n")
 			indent = "    "
-		case heading(line):
+		case heading(line, section):
+			section = line
 			b.WriteString("\n  " + line + "\n")
 			indent = "    "
 		case indent == "":

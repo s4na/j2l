@@ -158,9 +158,9 @@ bin/j2l verify bin/sales.j2l all
 ### 検査漏れを調べる
 
 ```sh
-bin/j2l inventory tests/demo-go-app/main.go
-bin/j2l inventory tests/demo-rails-app/app/models/order.rb
-bin/j2l inventory tests/demo-go-app/privacy/post-view.js
+bin/j2l inventory examples/demo-go-app/main.go
+bin/j2l inventory examples/demo-rails-app/app/models/order.rb
+bin/j2l inventory examples/demo-go-app/privacy/post-view.js
 ```
 
 Go は本体のある関数とメソッド、JS と TS は直接 export した関数、関数を代入した変数、クラスのメソッドを調べます。JS と TS には Node.js と [TypeScript アダプター](../adapters/typescript) の依存が必要です。ディレクトリ指定時は対応する拡張子を再帰的に調べ、`.git`、`.lake`、`node_modules`、`dist`、`vendor` は除きます。
@@ -182,4 +182,16 @@ bin/j2l audit examples/framework/cloud.json --terraform examples/framework/cloud
 
 `audit` はすべて通れば終了コード 0、違反や未確認があれば 1、設定や入力形式のエラーは 2 を返します。`--json` の `checked` は全条件を確認できた操作数で、`counts` は判定ごとの件数です。モデルは条件をまとめて証明するので一つと数えます。「モデル証明済み」「実行確認」「計画を確認」はそれぞれ別の結果です。実行例がすべて通っても、未知の入力での動作は分かりません。
 
-Go で保存前にも検査するには [デモ](../tests/demo-go-app/main.go) のように起動時に `framework.NewGuard` で性質を読み込み、トランザクション内で読み直した値を `Validate` に渡します。未登録の操作や値の欠落でもエラーを返します。ロールバックは呼び出し元が行います。Rails は [Quint の操作列を使うテスト](../tests/replay/replay_test.go) で保存結果を照合し、Solid は [Chrome 上の表示](../tests/demo-go-app/privacy/privacy.test.mjs) を照合します。
+Go で保存前にも検査するには [デモ](../examples/demo-go-app/main.go) のように起動時に `framework.NewGuard` で性質を読み込み、トランザクション内で読み直した値を `Validate` に渡します。未登録の操作や値の欠落でもエラーを返します。ロールバックは呼び出し元が行います。Rails は [Quint の操作列を使うテスト](../examples/replay/replay_test.go) で保存結果を照合し、Solid は [Chrome 上の表示](../examples/demo-go-app/privacy/privacy.test.mjs) を照合します。
+
+### Ruby のメソッド内の確認箇所を探す
+
+```sh
+bin/j2l inventory --ruby-sites examples/demo-rails-app/app/models/order.rb
+```
+
+Ruby のメソッド定義（method）、条件（branch）、代入（assignment）、呼び出し（call）を JSON 配列で列挙します。対象は .rb のみです。定義がないか解決できない場合は unknown も返します。通常の inventory の操作名と同じ method を使います。line と column は1始まりの行とバイト列位置です。条件や代入は条件式や左辺の先頭トークン、位置が取れない場合はメソッド名を指します。unknown は両方0です。
+
+syntax は Ripper の構文名です。if、unless、後置条件、三項演算、elsif、when、while、until を条件として数えます。代入にはローカル変数も含み、データの永続化を意味しません。メソッド外、動的定義、短絡評価、例外経路などは網羅しません。各分岐の実行や到達を示す結果ではありません。
+
+引数の既定値も走査します。呼び出しには通常のメソッド呼び出しに加えて、super、yield、添字による読み出しを含みます。super と yield は引数の先頭トークンを指し、引数から位置を取得できないときはメソッド名を指します。演算子や代入による暗黙のメソッド呼び出しは数えません。
