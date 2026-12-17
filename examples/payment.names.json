@@ -1,0 +1,8 @@
+{
+  "action": "支払金額",
+  "function": "payment",
+  "inputs": [
+    {"input": "会員", "parameter": "member"},
+    {"input": "購入金額", "parameter": "amount"}
+  ]
+}
