@@ -1,0 +1,1 @@
+[{"operation":"配達状況の共有","allowed":true,"present":true,"allowedFields":["status"],"fields":["status","address"]}]

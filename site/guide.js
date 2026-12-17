@@ -1,3 +1,4 @@
+import { runs, sources } from "./runs.js";
 import { chapters, topics } from "./lessons.js";
 
 const lessons = chapters.flatMap(chapter => chapter.lessons);
@@ -43,7 +44,8 @@ function filterContents() {
   const results = chapters.map((chapter, i) => {
     const matches = chapter.lessons.filter(lesson =>
       [chapter.title, lesson.title, lesson.question, lesson.lead, lesson.explain,
-        lesson.example, ...lesson.rows.flat(), lesson.point].join(" ").toLowerCase().includes(term));
+        lesson.example, ...lesson.rows.flat(), lesson.point, ...lesson.steps.flat(),
+        ...lesson.steps.map(([id]) => runs[id].command)].join(" ").toLowerCase().includes(term));
     if (!matches.length) return "";
     return `<section class="chapter-${i}">
       <h3><img src="./art/${chapter.art}.svg" alt="">第${i + 1}章　${chapter.title}</h3>
@@ -79,7 +81,7 @@ function home() {
       <div class="intro">
         <p class="eyebrow">JAPANESE TO LEAN</p>
         <h1>はじめての <span>j2l</span></h1>
-        <p class="lead">カードを共有したら、管理用メモも見える？<br>身近な疑問から、業務のルールを書いて確かめる<br class="wide">仕組みと、証明できる範囲を学びます。</p>
+        <p class="lead">雨なら傘を持って出る。逆も言える？<br>暮らしの疑問からネットスーパーの注文まで、<br class="wide">日本語の仕様と実行結果を一緒に読みます。</p>
         <div class="start">
           <a class="primary" href="${link(next ?? lessons[0])}">${label}${icon("arrow")}</a>
           <span class="time">${icon("clock")}全${lessons.length}記事・約${minutes}分</span>
@@ -138,13 +140,100 @@ function comparison(lesson) {
   </fieldset>`;
 }
 
+const repo = "https://github.com/s4na/j2l";
+const escapeCode = text => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+const fileTypes = {
+  j2l: "日本語の仕様", lean: "手書きのLean", ts: "TypeScript", mjs: "JavaScript",
+  go: "Go", json: "入力データ", txt: "入力する文章"
+};
+
+function fileType(path) {
+  if (path.endsWith(".lean.txt")) return "Leanの実行用コード";
+  return fileTypes[path.split(".").at(-1)];
+}
+
+function codeFile(path, repeated) {
+  const code = sources[path].trimEnd();
+  const show = !repeated && code.split("\n").length <= 24;
+  return `<details class="code-file" ${show ? "open" : ""}>
+    <summary>${fileType(path)}<span>${path.split("/").at(-1)}</span></summary>
+    <pre><code>${escapeCode(code)}</code></pre>
+    <a href="${repo}/blob/main/${path}">ファイルを開く ↗</a>
+  </details>`;
+}
+
+function terminal({ command, output, status, label }) {
+  const code = status === undefined ? "" : `<span class="exit-${status}">終了コード ${status}</span>`;
+  const text = output.startsWith("{") ? JSON.stringify(JSON.parse(output), null, 2) : output;
+  return `<figure class="command">
+    <figcaption>実行コマンド<button type="button" aria-live="polite">コピー</button></figcaption>
+    <pre><code>${escapeCode(command)}</code></pre>
+  </figure>
+  <figure class="result">
+    <figcaption>${label ?? "実行結果"}${code}</figcaption>
+    <pre tabindex="0"><code>${escapeCode(text)}</code></pre>
+  </figure>`;
+}
+
+function additionalCheck(extra) {
+  if (!extra) return "";
+  const browser = extra === "browser";
+  const check = browser ? {
+    command: "cd examples/demo-go-app\nnode --test --test-name-pattern=アイス購入の再開 e2e.test.ts\nJ2L_STORY_API=rails node --test --test-name-pattern=アイス購入の再開 e2e.test.ts",
+    output: "バニラアイス Go 実行確認 4 経路\nバニラアイス Rails 実行確認 4 経路"
+  } : {
+    command: "bin/j2l verify examples/guide/elevator.j2l tlc",
+    output: "Quint / tlc　不変条件・事後条件・常にいずれ\n[ok] No violation found"
+  };
+  return `<section class="run">
+    <h2>${browser ? "実際の注文画面とDBで確かめる" : "TLCで調べる"}</h2>
+    <p>${browser ? "テスト用の注文画面からGoとRailsの各アプリに注文を送り、画面とDBを調べます。経路ごとに注文番号を照合してから、番号をAに置き換えて上の記録と比較します。" : "エレベーターの仕様をQuintの形式に変換し、すべての呼び出しにいずれ応えるかをTLCで調べます。"}</p>
+    ${terminal({ ...check, label: "テスト成功時の出力から抜粋" })}
+    <a class="source" href="${repo}/actions/workflows/verify.yml">GitHub Actionsのテスト結果を見る ↗</a>
+  </section>`;
+}
+
+function walkthrough(lesson) {
+  const seen = new Set();
+  const sections = lesson.steps.map(([id, heading, before, after]) => {
+    const run = runs[id];
+    const files = run.files.map(path => codeFile(path, seen.has(path))).join("");
+    run.files.forEach(path => seen.add(path));
+    return `<section class="run">
+      <h2>${heading}</h2>
+      <p>${before}</p>
+      ${files}
+      ${terminal(run)}
+      <p>${after}</p>
+    </section>`;
+  });
+  return `<div class="instructions">
+    <p>ここでは実行済みの結果を読みます。自分で試すときは、環境を準備してリポジトリの直下から実行してください。</p>
+    <a href="${repo}/tree/main/examples/guide">準備と結果の読み方 ↗</a>
+    <a href="${repo}/actions/workflows/pages.yml">実行例の検査履歴 ↗</a>
+  </div>${sections.join("")}${additionalCheck(lesson.extra)}`;
+}
+
+async function copyCommand(event) {
+  const button = event.currentTarget;
+  const command = button.closest("figure").querySelector("code");
+  try {
+    await navigator.clipboard.writeText(command.textContent);
+    button.textContent = "コピーしました";
+  } catch {
+    window.getSelection().selectAllChildren(command);
+    button.textContent = "選択しました";
+  }
+  setTimeout(() => { button.textContent = "コピー"; }, 2400);
+}
+
 function article(lesson) {
   const i = lessons.indexOf(lesson);
   const prev = lessons[i - 1];
   const next = lessons[i + 1];
   const chapter = chapters.find(c => c.lessons.includes(lesson));
   const index = chapters.indexOf(chapter);
-  const [path, section] = lesson.source.split("#");
+  const [path, section] = (lesson.source ?? runs[lesson.steps[0][0]].files[0]).split("#");
   const anchor = section ? "#" + section.toLowerCase().replaceAll(" ", "-") : "";
   main.innerHTML = `
     <div class="reader chapter-${index}">
@@ -157,10 +246,11 @@ function article(lesson) {
         <h1>${lesson.question}</h1>
         <p>${lesson.lead}</p>
         <p>${lesson.explain}</p>
-        <h2>例で確かめる</h2>
+        <h2>場面を整理する</h2>
         <p>${lesson.example}</p>
-        ${lesson.snippet ? `<figure><figcaption>${path.endsWith(".lean") ? "Leanのコード" : "日本語の仕様"}から抜粋</figcaption><pre><code></code></pre></figure>` : ""}
+        ${lesson.snippet ? `<figure class="excerpt"><figcaption>${fileType(path)}から抜粋</figcaption><pre><code></code></pre></figure>` : ""}
         ${comparison(lesson)}
+        ${walkthrough(lesson)}
         <section class="point"><h2>ここまでで分かることと限界</h2><p>${lesson.point}</p></section>
         <section class="quiz" aria-labelledby="quiz-title">
           <h2 id="quiz-title">確認問題</h2>
@@ -170,6 +260,7 @@ function article(lesson) {
           <div role="status" id="answer"></div>
         </section>
         <div class="references"><a class="source" href="https://github.com/s4na/j2l/blob/main/${path}${anchor}">参考資料をGitHubで読む ↗</a>${scopeLink}</div>
+        ${next ? `<a class="next-question" href="${link(next)}"><b>次の問い</b>${next.question}</a>` : ""}
         <nav class="page-links" aria-label="記事の移動">
           <a class="back" href="${prev ? link(prev) : "#/"}">${icon("arrow")}${prev ? "前の記事" : "トップ"}</a>
           <a class="primary" href="${next ? link(next) : "#/"}">${next ? "次の記事へ" : "学習ステップに戻る"}${icon("arrow")}</a>
@@ -183,7 +274,8 @@ function article(lesson) {
         <button type="button" aria-haspopup="dialog" aria-controls="menu">${icon("list")}すべての記事を見る</button>
       </aside>
     </div>`;
-  if (lesson.snippet) main.querySelector("pre code").textContent = lesson.snippet;
+  main.querySelectorAll(".command button").forEach(button => button.addEventListener("click", copyCommand));
+  if (lesson.snippet) main.querySelector(".excerpt code").textContent = lesson.snippet;
   main.querySelector(".compare")?.addEventListener("change", event => {
     main.querySelector("output").textContent = lesson.rows[event.target.value][1];
   });

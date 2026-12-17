@@ -1,0 +1,16 @@
+{
+  "model": "../商品購入.j2l",
+  "sources": [
+    "checkout.go"
+  ],
+  "items": [
+    {
+      "id": "paid",
+      "requirement": "決済済みで購入可能なら注文数だけ在庫が減る",
+      "operation": "checkout.go#checkout",
+      "status": "COVERED",
+      "modelLine": 9,
+      "guaranteeLine": 13
+    }
+  ]
+}

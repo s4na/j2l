@@ -1,0 +1,9 @@
+{
+  "initial": "a",
+  "states": {"a": {"担当者": 0}, "b": {"担当者": 1}},
+  "counters": ["交代回数"],
+  "transitions": [
+    {"from": "a", "operation": "交代する", "to": "b", "delta": {"交代回数": 1}},
+    {"from": "b", "operation": "交代する", "to": "a", "delta": {"交代回数": 2}}
+  ]
+}

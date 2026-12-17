@@ -118,6 +118,29 @@ article p + p { margin-top: 17px; }
 figure { margin: 20px 0; border-radius: 12px; padding: 15px 20px; background: #252823; color: white; }
 figcaption { font-weight: 600; color: var(--yellow); font-size: 13px; }
 pre { margin: 7px 0 2px; font-size: 14px; white-space: pre-wrap; line-height: 1.85; }
+.instructions { background: var(--tint); font-size: 14px; line-height: 1.8; border-radius: 12px; padding: 14px 18px; }
+.instructions a { display: inline-block; font-weight: bold; text-decoration: underline; text-underline-offset: 4px; margin: 6px 14px 0 0; }
+.run { margin-bottom: 30px; }
+.run h2 { display: flex; gap: 12px; align-items: baseline; }
+.run h2::before { content: ""; width: 10px; height: 1em; transform: translateY(.13em); border-radius: 3px; background: var(--accent); flex: none; }
+.code-file, .result { margin: 16px 0; background: white; color: var(--ink); border: 1px solid var(--line); border-radius: 12px; }
+.code-file summary { cursor: pointer; font-size: 14px; font-weight: bold; padding: 11px 16px; }
+.code-file summary span { font-weight: normal; color: var(--muted); margin-left: .8em; font-size: 13px; }
+.code-file pre, .result pre { margin: 0; padding: 13px 17px; max-height: 26em; overflow: auto; border-top: 1px solid var(--line); }
+.code-file a { display: block; text-align: right; font-size: 13px; padding: 6px 16px 10px; text-decoration: underline; text-underline-offset: 4px; }
+.command { margin: 16px 0; padding: 10px 17px 14px; }
+.command figcaption, .result figcaption { display: flex; gap: 6px; align-items: center; justify-content: space-between; }
+.command button { color: white; border: 1px solid #73766f; border-radius: 7px; min-height: 36px; padding: 2px 10px; font-size: 13px; }
+.command button:hover { background: #4c5049; }
+.result { padding: 0; overflow: hidden; }
+.result figcaption { color: inherit; padding: 10px 17px; font-size: 14px; }
+.result span { background: #fbe9d4; color: #793b08; padding: 1px 8px; border-radius: 7px; font-size: 12px; }
+.result .exit-0 { background: #dff5e8; color: #14593b; }
+.result .exit-2 { background: #eceef5; color: #46466a; }
+.result pre:focus-visible { outline-offset: -3px; }
+.next-question { display: block; font-weight: bold; font-size: 16px; margin-top: 28px; }
+.next-question b { display: block; color: var(--muted); font-size: 13px; }
+.next-question:hover { text-decoration: underline; }
 dl { margin: 21px 0 26px; background: white; border: 1px solid var(--line); border-radius: 14px; padding: 1px 22px; }
 dl div { display: grid; grid-template-columns: minmax(130px,24%) 1fr; gap: 15px; padding: 15px 0; font-size: 16px; line-height: 1.85; }
 dl div + div { border-top: 1px solid var(--line); }

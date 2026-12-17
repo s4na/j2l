@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>バニラアイス ｜ みどりネットスーパー</title>
+<style>
+  body { background: #f7f7ed; color: #153d35; font: 16px/1.7 system-ui,sans-serif; margin: 0; }
+  main { max-width: 410px; margin: 5vh auto; padding: 24px; }
+  h1 { margin-top: 8px; font-size: 27px; }
+  section { padding: 20px; background: white; border: 1px solid #d7e1d5; border-radius: 18px; }
+  form { margin: 15px 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  select, button { font: inherit; border: 1px solid #17674c; border-radius: 8px; padding: 10px; }
+  button { background: #17674c; color: white; flex: 1; }
+  button:disabled { opacity: .55; }
+  #receipt { overflow-wrap: anywhere; }
+  #receipt:not(:empty)::before { content: "注文番号 "; }
+</style>
+<main>
+  <b>みどりネットスーパー　／　冷凍食品</b>
+  <h1>バニラアイス</h1>
+  <section>
+    <strong id="stock">読み込み中</strong>
+    <form>
+      <label for="qty">数量</label>
+      <select id="qty" data-unit="個">
+        <option value="1">1個</option><option value="2">2個</option><option value="3">3個</option>
+      </select>
+      <button disabled>購入する</button>
+    </form>
+    <p role="status"></p>
+    <div id="receipt"></div>
+  </section>
+  <h2>購入履歴</h2>
+  <ol></ol>
+</main>
+<script type="importmap">{"imports":{"solid-js":"/solid.js"}}</script>
+<script type="module" src="/app.js"></script>
+</html>

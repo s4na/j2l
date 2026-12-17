@@ -1,0 +1,1 @@
+[{"operation":"キャンセル","success":false,"before":{"注文":1,"在庫":0},"after":{"注文":0,"在庫":0},"expected":{"注文":0,"在庫":1}}]

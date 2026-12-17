@@ -1,0 +1,9 @@
+open PurchaseStory
+#eval ((journey id correctDisplay "A").resumed examplePath).committed
+#eval ((journey (fun _ => "B") correctDisplay "A").resumed examplePath).committed
+#eval ((journey id (fun _ => none) "A").resumed examplePath).shown
+#check stable_works
+#check fresh_fails
+#check no_display_fails
+#check Decision.no_blind_choice
+#print axioms decomposition

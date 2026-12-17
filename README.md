@@ -2,7 +2,7 @@
 
 japanese2lean は、日本語で書いた業務仕様を Lean で数学的に検証できるツールです。
 
-初めての方は [はじめての j2l](https://s4na.github.io/j2l/) で、カードの共有相手に何が見えるかを考えるところから学べます。投稿の公開範囲や購入の再開を例に、抽象 Lean で決めた目的、具体 Lean で証明したこと、実装を動かして確認したことを区別します。[j2l でできることと限界](https://s4na.github.io/j2l/#/scope) から目的別に記事を探せます。
+初めての方は [はじめての j2l](https://s4na.github.io/j2l/) で、[雨の日の傘](https://s4na.github.io/j2l/#/intro)や[アイスの置き配](https://s4na.github.io/j2l/#/guarantee)を例に、日本語の仕様、コマンド、実行結果を順に読めます。後半ではネットスーパーで注文中に通信が切れたとき、抽象 Lean で定めた目的、具体 Lean で証明したこと、Go と Rails の画面と DB で確認したことを区別します。[手元で試す手順](examples/guide/)も掲載しています。[j2l でできることと限界](https://s4na.github.io/j2l/#/scope) から目的別に記事を探せます。
 
 決まった文法で前提と保証したい条件を書くと、その前提のもとで条件が必ず成り立つかを Lean が検証します。検証結果と具体例は HTML で共有できます。実装のテストで集めた記録から、権限のない項目の返却、再送による二重登録、ロールバック後の書き残しも調べられます。
 
@@ -685,17 +685,21 @@ Go の CLI は同じディレクトリの Lean 製の `j2l-core` を呼び出し
 
 ### 学習ガイドを更新する
 
-[記事の書き方](AGENTS.md#学習ガイドの保守と記事の書き方)に従って [記事データ](site/lessons.js) を編集します。Node.js 24 と Python 3 がある環境では、次の手順で確認できます。追加パッケージは不要です。
+[記事の書き方](AGENTS.md#学習ガイドの保守と記事の書き方)に従って [記事データ](site/lessons.js) を編集します。[試し方](#試し方) のビルド環境に加えて Node.js 24 と Python 3 を用意します。
 
 ```sh
+make build
+mise exec -- node scripts/guide-runs.mjs
 mise exec -- node --check site/guide.js
 mise exec -- node --test tests/guide.test.mjs
 mise exec -- python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 ```
 
+実行例を追加・変更したら、`mise exec -- node scripts/guide-runs.mjs --write` で [掲載用データ](site/runs.js) を更新し、差分を読んでから上記の検査を繰り返します。期待どおりの反例や記録不足も確認します。ブラウザでの注文と TLC の手順は [検証ワークフロー](.github/workflows/verify.yml) と [例の README](examples/guide/) を参照してください。
+
 [ローカルのガイド](http://127.0.0.1:8000/) を開き、スマホ幅とPC幅で左上のメニューの検索、早見表からの記事の移動、例の切り替えと解答を試します。正解の記録は記事のIDと問題の版ごとにブラウザのローカルストレージに保存されます。例の切り替えには記事に書いた結果が使われ、ブラウザで j2l は実行されません。
 
-[GitHub Actions](.github/workflows/pages.yml) で各PRの記事データと抜粋を検査します。`main` の `site/` または公開ワークフローが更新されると、検査の成功後に `site/` のみが GitHub Pages に公開されます。公開元は GitHub Actions に設定します。再公開する場合は Actions の Learning guide で `main` を指定して実行します。
+[GitHub Actions](.github/workflows/pages.yml) で各PRの入力、抜粋、実行結果と終了コードを検査します。`main` の `site/`、`examples/guide/`、`scripts/guide-runs.mjs`、公開ワークフローのいずれかが更新されると、検査の成功後に `site/` のみが GitHub Pages に公開されます。公開元は GitHub Actions に設定します。再公開する場合は Actions の Learning guide で `main` を指定して実行します。
 
 ### リポジトリ全体を検査する
 
