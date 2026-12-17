@@ -2,12 +2,15 @@
 
 japanese2lean は、日本語で書いた業務仕様を Lean で数学的に検証できるツールです。
 
+初めての方は [はじめての j2l](https://s4na.github.io/j2l/) から読み始められます。チケット購入を例に、仕様の書き方、Lean の証明、状態の変化、実装との照合を確認問題つきで学べます。
+
 決まった文法で前提と保証したい条件を書くと、その前提のもとで条件が必ず成り立つかを Lean が検証します。検証結果と具体例は HTML で共有できます。実装のテストで集めた記録から、権限のない項目の返却、再送による二重登録、ロールバック後の書き残しも調べられます。
 
 ## このリポジトリにあるもの
 
 | やりたいこと | 最初に見る場所 |
 |---|---|
+| ユーザーストーリーから証明と E2E の関係を知る | [購入の再開を追う設計図](docs/architecture.md) |
 | 反例と証明の違いを知る | [雨と傘、ペンギン、Rails のパスワード再設定の例](#使用例) |
 | ユーザーストーリーを検証する | [購入の再開](examples/purchase-story/)で、目的を満たす条件をLeanで証明し、Go・Railsの画面とDBの実測を `j2l story` で照合する |
 | 業務要件から検査項目を探す | [discover の使い方](profiles/README.md#業務要件から検査項目を探す)で、確認したいルールを質問に答えて選ぶ |
@@ -679,6 +682,22 @@ Go の CLI は同じディレクトリの Lean 製の `j2l-core` を呼び出し
 内部の条件式の評価と論理的な意味の対応は [Lean で証明](Japanese2Lean/Semantics.lean)しています。[共通エンジンと Go・TypeScript・Ruby の連携計画](docs/roadmap.md) に、今後の検証範囲と実装を照合する手順をまとめています。
 
 ## 変更を検査する
+
+### 学習ガイドを更新する
+
+[記事の書き方](AGENTS.md#学習ガイドの保守と記事の書き方)に従って [記事データ](site/lessons.js) を編集します。Node.js 24 と Python 3 がある環境では、次の手順で確認できます。追加パッケージは不要です。
+
+```sh
+mise exec -- node --check site/guide.js
+mise exec -- node --test tests/guide.test.mjs
+mise exec -- python3 -m http.server 8000 --bind 127.0.0.1 --directory site
+```
+
+[ローカルのガイド](http://127.0.0.1:8000/) を開き、スマホ幅とPC幅で記事の移動と解答を試します。正解した記事のIDはブラウザのローカルストレージに保存されます。
+
+[GitHub Actions](.github/workflows/pages.yml) で各PRの記事データと抜粋を検査します。`main` の `site/` または公開ワークフローが更新されると、検査の成功後に `site/` のみが GitHub Pages に公開されます。公開元は GitHub Actions に設定します。再公開する場合は Actions の Learning guide で `main` を指定して実行します。
+
+### リポジトリ全体を検査する
 
 リポジトリ直下で `make lint` を実行すると、Git が追跡する通常ファイルと、無視されていない新規ファイルの行数を検査します。文書やロックファイルも含め、1,000 行以上のファイルがあれば分割してください。末尾に改行がない行も数えます。GitHub Actions の `lint` ジョブも同じ検査を実行します。
 
