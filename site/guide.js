@@ -1,20 +1,22 @@
-import { chapters } from "./lessons.js";
+import { chapters, topics } from "./lessons.js";
 
 const lessons = chapters.flatMap(chapter => chapter.lessons);
 const main = document.querySelector("#main");
 const menu = document.querySelector("#menu");
 const contents = document.querySelector("#contents");
+const search = document.querySelector("#search");
 const progress = document.querySelector("#progress");
-const storagePrefix = "j2l.guide.completed.v1.";
+const storageKey = ({ id, quizVersion = 1 }) => `j2l.guide.completed.v${quizVersion}.${id}`;
 const num = n => String(n).padStart(2, "0");
 const icon = name => `<svg class="icon" aria-hidden="true"><use href="#${name}"/></svg>`;
 const link = lesson => `#/${lesson.id}`;
+const scopeLink = `<a class="scope-link" href="#/scope">j2lでできることと限界${icon("arrow")}</a>`;
 
 const completed = new Set();
 function readProgress() {
   try {
-    for (const { id } of lessons) {
-      if (localStorage.getItem(storagePrefix + id) === "1") completed.add(id);
+    for (const lesson of lessons) {
+      if (localStorage.getItem(storageKey(lesson)) === "1") completed.add(lesson.id);
     }
   } catch {
     // Private or restricted browsers can still keep progress for this page.
@@ -27,8 +29,8 @@ function updateProgress() {
     <b>${completed.size}</b> / ${lessons.length}`;
 }
 
-function lessonList(chapter) {
-  return `<ul class="links">${chapter.lessons.map(lesson => {
+function lessonList(items) {
+  return `<ul class="links">${items.map(lesson => {
     const done = completed.has(lesson.id);
     return `<li><a href="${link(lesson)}" ${location.hash === link(lesson) ? 'aria-current="page"' : ""}>
       <span class="number ${done ? "done" : ""}">${done ? icon("tick") + '<span class="sr">正解済み</span>' : num(lessons.indexOf(lesson) + 1)}</span>
@@ -36,13 +38,27 @@ function lessonList(chapter) {
   }).join("")}</ul>`;
 }
 
-function showMenu() {
-  contents.innerHTML = `<a href="#/" class="home-link">トップページ</a>` +
-    chapters.map((chapter, i) => `<section class="chapter-${i}">
+function filterContents() {
+  const term = search.value.trim().toLowerCase();
+  const results = chapters.map((chapter, i) => {
+    const matches = chapter.lessons.filter(lesson =>
+      [chapter.title, lesson.title, lesson.question, lesson.lead, lesson.explain,
+        lesson.example, ...lesson.rows.flat(), lesson.point].join(" ").toLowerCase().includes(term));
+    if (!matches.length) return "";
+    return `<section class="chapter-${i}">
       <h3><img src="./art/${chapter.art}.svg" alt="">第${i + 1}章　${chapter.title}</h3>
-      ${lessonList(chapter)}</section>`).join("");
-  menu.showModal();
+      ${lessonList(matches)}</section>`;
+  }).join("");
+  contents.innerHTML = term ? results || '<p role="status">該当する記事がありません。</p>'
+    : `<a href="#/" class="home-link">トップページ</a>${scopeLink}${results}`;
   contents.scrollTop = 0;
+}
+
+search.addEventListener("input", filterContents);
+function showMenu() {
+  search.value = "";
+  filterContents();
+  menu.showModal();
   contents.querySelector('[aria-current]')?.scrollIntoView({ block: "nearest" });
 }
 
@@ -63,11 +79,12 @@ function home() {
       <div class="intro">
         <p class="eyebrow">JAPANESE TO LEAN</p>
         <h1>はじめての <span>j2l</span></h1>
-        <p class="lead">日本語で書いた仕様は、どこまで確かめられる？<br>チケット購入を例に、Leanでの証明とテストの違いを<br class="wide">基礎から一つずつ学びます。</p>
+        <p class="lead">カードを共有したら、管理用メモも見える？<br>身近な疑問から、業務のルールを書いて確かめる<br class="wide">仕組みと、証明できる範囲を学びます。</p>
         <div class="start">
           <a class="primary" href="${link(next ?? lessons[0])}">${label}${icon("arrow")}</a>
           <span class="time">${icon("clock")}全${lessons.length}記事・約${minutes}分</span>
         </div>
+        ${scopeLink}
       </div>
       <img class="hero-art" width="540" height="390" src="./art/book.svg" alt="">
     </section>
@@ -81,10 +98,44 @@ function home() {
             <div><span>CHAPTER ${num(i + 1)}</span><h3>${chapter.title}</h3></div>
             <img src="./art/${chapter.art}.svg" width="76" height="70" alt="">
           </a>
-          ${lessonList(chapter)}</section>`).join("")}
+          ${lessonList(chapter.lessons)}</section>`).join("")}
       </div>
     </section>`;
   main.querySelector(".course-head button").addEventListener("click", showMenu);
+}
+
+function scope() {
+  main.innerHTML = `
+    <section class="scope">
+      <nav class="crumb" aria-label="現在地"><a href="#/">トップ</a>${icon("chevron")}早見表</nav>
+      <h1>j2lでできることと限界</h1>
+      <p>日本語で書いたルールを調べるときと、アプリを動かして結果を調べるときでは、分かることが違います。知りたいことから記事を選んでください。</p>
+      <div class="topics">${topics.map(topic => {
+        const lesson = lessons.find(item => item.id === topic.id);
+        return `<section>
+          <h2>${topic.task}</h2>
+          <p class="method">${topic.method}</p>
+          <p>${topic.result}</p>
+          <p class="limit"><b>限界と前提</b>${topic.limit}</p>
+          <a href="${link(lesson)}">${lesson.title}${icon("arrow")}</a>
+        </section>`;
+      }).join("")}</div>
+      <a class="back" href="#/">${icon("arrow")}学習ステップに戻る</a>
+    </section>`;
+}
+
+function comparison(lesson) {
+  if (!lesson.compare) {
+    return `<dl>${lesson.rows.map(([term, description]) => `<div><dt>${term}</dt><dd>${description}</dd></div>`).join("")}</dl>`;
+  }
+  return `<fieldset class="compare">
+    <legend>${lesson.compare}</legend>
+    <div>${lesson.rows.map(([term], i) => `<label>
+      <input type="radio" name="scenario" value="${i}" ${i === 0 ? "checked" : ""}>${term}</label>`).join("")}
+    </div>
+    <output aria-live="polite">${lesson.rows[0][1]}</output>
+    <p>教材の例を切り替えて表示します。ここではj2lを実行していません。</p>
+  </fieldset>`;
 }
 
 function article(lesson) {
@@ -93,6 +144,8 @@ function article(lesson) {
   const next = lessons[i + 1];
   const chapter = chapters.find(c => c.lessons.includes(lesson));
   const index = chapters.indexOf(chapter);
+  const [path, section] = lesson.source.split("#");
+  const anchor = section ? "#" + section.toLowerCase().replaceAll(" ", "-") : "";
   main.innerHTML = `
     <div class="reader chapter-${index}">
       <article>
@@ -104,11 +157,11 @@ function article(lesson) {
         <h1>${lesson.question}</h1>
         <p>${lesson.lead}</p>
         <p>${lesson.explain}</p>
-        <h2>チケット購入の例</h2>
+        <h2>例で確かめる</h2>
         <p>${lesson.example}</p>
-        ${lesson.snippet ? '<figure><figcaption>日本語の仕様から抜粋</figcaption><pre><code></code></pre></figure>' : ""}
-        <dl>${lesson.rows.map(([term, description]) => `<div><dt>${term}</dt><dd>${description}</dd></div>`).join("")}</dl>
-        <section class="point"><h2>ここがポイント</h2><p>${lesson.point}</p></section>
+        ${lesson.snippet ? `<figure><figcaption>${path.endsWith(".lean") ? "Leanのコード" : "日本語の仕様"}から抜粋</figcaption><pre><code></code></pre></figure>` : ""}
+        ${comparison(lesson)}
+        <section class="point"><h2>ここまでで分かることと限界</h2><p>${lesson.point}</p></section>
         <section class="quiz" aria-labelledby="quiz-title">
           <h2 id="quiz-title">確認問題</h2>
           <p>${lesson.quiz}</p>
@@ -116,7 +169,7 @@ function article(lesson) {
             <button type="button"><span>${"ABC"[n]}</span>${option}</button>`).join("")}</div>
           <div role="status" id="answer"></div>
         </section>
-        <a class="source" href="https://github.com/s4na/j2l/blob/main/${lesson.source}">参考資料をGitHubで読む ↗</a>
+        <div class="references"><a class="source" href="https://github.com/s4na/j2l/blob/main/${path}${anchor}">参考資料をGitHubで読む ↗</a>${scopeLink}</div>
         <nav class="page-links" aria-label="記事の移動">
           <a class="back" href="${prev ? link(prev) : "#/"}">${icon("arrow")}${prev ? "前の記事" : "トップ"}</a>
           <a class="primary" href="${next ? link(next) : "#/"}">${next ? "次の記事へ" : "学習ステップに戻る"}${icon("arrow")}</a>
@@ -126,11 +179,14 @@ function article(lesson) {
       <aside>
         <img class="chapter-art" src="./art/${chapter.art}.svg" width="76" height="70" alt="">
         <h2>第${index + 1}章　${chapter.title}</h2>
-        <nav aria-label="この章の記事">${lessonList(chapter)}</nav>
+        <nav aria-label="この章の記事">${lessonList(chapter.lessons)}</nav>
         <button type="button" aria-haspopup="dialog" aria-controls="menu">${icon("list")}すべての記事を見る</button>
       </aside>
     </div>`;
   if (lesson.snippet) main.querySelector("pre code").textContent = lesson.snippet;
+  main.querySelector(".compare")?.addEventListener("change", event => {
+    main.querySelector("output").textContent = lesson.rows[event.target.value][1];
+  });
   main.querySelector("aside button").addEventListener("click", showMenu);
   const buttons = main.querySelectorAll(".options button");
   const answer = main.querySelector("#answer");
@@ -143,13 +199,13 @@ function article(lesson) {
     completed.add(lesson.id);
     try {
       // Keep a separate key so another tab cannot overwrite this answer.
-      localStorage.setItem(storagePrefix + lesson.id, "1");
+      localStorage.setItem(storageKey(lesson), "1");
       readProgress();
     } catch {
       main.querySelector(".storage").textContent = "このブラウザでは保存できないため、ページを再読み込みすると今回の進み具合は失われます。";
     }
     updateProgress();
-    main.querySelector("aside nav").innerHTML = lessonList(chapter);
+    main.querySelector("aside nav").innerHTML = lessonList(chapter.lessons);
   }));
 }
 
@@ -158,9 +214,11 @@ function render() {
   readProgress();
   updateProgress();
   const lesson = lessons.find(l => link(l) === location.hash);
-  if (lesson) article(lesson);
+  const overview = location.hash === "#/scope";
+  if (overview) scope();
+  else if (lesson) article(lesson);
   else home();
-  document.title = (lesson ? lesson.title : "はじめての j2l") + "｜j2l 学習ガイド";
+  document.title = (lesson?.title ?? main.querySelector("h1").textContent) + "｜j2l 学習ガイド";
   main.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
