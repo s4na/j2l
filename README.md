@@ -548,7 +548,7 @@ DSL の構文は `bin/j2l lint`、整形は `bin/j2l fmt -check` に対象ファ
 
 ## 依存関係の更新
 
-[Dependabot](.github/dependabot.yml) は Go、npm、Bundler、GitHub Actions の更新を毎日確認します。通常の更新では公開から7日経過した版を対象にします。GitHub のセキュリティ更新にはこの待機期間が適用されません。
+[Dependabot](.github/dependabot.yml) は Go、npm、Bundler、GitHub Actions の更新を毎日確認します。通常の更新では公開から7日経過した版を対象にします。複数の Actions が同じワークフローを書き換える場合に備え、Actions の更新は1件の PR にまとめます。GitHub のセキュリティ更新にはこの待機期間が適用されません。
 
 [自動マージ](.github/workflows/dependabot-merge.yml) は15分ごとに、同じリポジトリで Dependabot が作成した main 向けの PR を確認します。zizmor を含む通常の検査がすべてそろい、対象ファイルに応じた検査も含めて全件成功した場合に、そのコミットをマージします。常に実行するジョブの名前を変更した場合は、自動マージの一覧も更新してください。
 

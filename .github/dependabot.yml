@@ -30,3 +30,8 @@ updates:
       interval: daily
     cooldown:
       default-days: 7
+    # Merge one workflow revision instead of combining edits from several PRs.
+    groups:
+      actions:
+        patterns:
+          - "*"
