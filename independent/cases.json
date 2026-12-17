@@ -1,0 +1,26 @@
+{
+  "renewal": [
+    {"cancelled":false,"alreadyPaid":false,"paid":false,"want":0},
+    {"cancelled":false,"alreadyPaid":false,"paid":true,"want":980},
+    {"cancelled":false,"alreadyPaid":true,"paid":false,"want":0},
+    {"cancelled":false,"alreadyPaid":true,"paid":true,"want":0},
+    {"cancelled":true,"alreadyPaid":false,"paid":false,"want":0},
+    {"cancelled":true,"alreadyPaid":false,"paid":true,"want":0},
+    {"cancelled":true,"alreadyPaid":true,"paid":false,"want":0},
+    {"cancelled":true,"alreadyPaid":true,"paid":true,"want":0}
+  ],
+  "checkout": [
+    {"stock":0,"quantity":-1,"paid":true,"want":0},
+    {"stock":0,"quantity":0,"paid":true,"want":0},
+    {"stock":0,"quantity":1,"paid":true,"want":0},
+    {"stock":1,"quantity":1,"paid":true,"want":0},
+    {"stock":7,"quantity":-3,"paid":true,"want":7},
+    {"stock":7,"quantity":0,"paid":true,"want":7},
+    {"stock":7,"quantity":1,"paid":true,"want":6},
+    {"stock":7,"quantity":6,"paid":true,"want":1},
+    {"stock":7,"quantity":7,"paid":true,"want":0},
+    {"stock":7,"quantity":8,"paid":true,"want":7},
+    {"stock":7,"quantity":3,"paid":false,"want":7},
+    {"stock":7,"quantity":7,"paid":false,"want":7}
+  ]
+}

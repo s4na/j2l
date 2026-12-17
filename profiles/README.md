@@ -22,6 +22,18 @@ JSON
 
 `出力.閲覧範囲` の違反で終了コード 1 が返ります。テストでは、`allowed` と `allowedFields` を権限表やモデルから決め、`present` と `fields` を実際の応答から取ります。両方を同じ応答から作ると、実装の誤りを見逃します。[Go と Rails の応答を照合する例](../tests/demo-go-app/privacy/privacy.test.mjs)では、モデルが示す閲覧範囲と、アプリが返した一覧・詳細を比較しています。
 
+## 課金と在庫を仕様とは別に検査する
+
+`bin/jpl audit std:renewal --events examples/profiles/renewal.json` で、更新と再処理の両方を検査できます。契約額や処理前の状態は契約台帳や在庫記録から、処理後の値は実際の結果から渡してください。[Go のテスト](../adapters/goimpl/settlement_test.go)では同じ記録形式で二重課金と過剰販売を検出します。
+
+| 検査計画 | 必要な記録と検査範囲 |
+|---|---|
+| [std:renewal](../examples/profiles/renewal.json) | 同一契約・同一期間の解約状況 `cancelled`、処理前の入金状況 `alreadyPaid`、決済結果 `paid`、契約額 `fee` と今回の入金額 `charged` を照合します。全額を一度に受け取る契約が対象です。 |
+| [std:checkout](../examples/profiles/checkout.json) | 注文前の在庫 `stock`、注文数 `quantity`、決済結果 `paid` と注文後の在庫 `remaining` を照合します。分納や取り置きは扱いません。 |
+| [std:refund](../examples/profiles/refund.json) | 同じ取引の入金額 `received` から返金済みの累計 `refunded` を引き、今回の返金額 `refund` が残額以内か検査します。 |
+
+各行を独立に扱います。並行処理で複数の要求が同じ古い入金状況を読んだ場合は、確定した台帳の件数も別途確認してください。
+
 ## 何を記録するか
 
 [各計画の入力例](../examples/profiles/)はそのまま CLI に渡せます。入力は JSON 配列です。各行には、操作名を表す文字列 `operation` と下表の項目が必要です。記録に実際のセッションの秘密値や個人情報を含めないでください。検査対象の ID はテスト用の一貫した識別子に置き換えられます。

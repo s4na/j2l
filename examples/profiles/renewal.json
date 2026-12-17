@@ -1,0 +1,4 @@
+[
+  {"operation":"更新","cancelled":false,"alreadyPaid":false,"paid":true,"fee":980,"charged":980},
+  {"operation":"再処理","cancelled":false,"alreadyPaid":true,"paid":true,"fee":980,"charged":0}
+]

@@ -17,6 +17,9 @@ func TestProfiles(t *testing.T) {
 	// One working trace for each profile, then perturb just the evidence.
 	// Each change must trigger a violation, not an input error or missing data.
 	cases := map[string][]string{
+		"renewal":    {`"alreadyPaid":true`, `"cancelled":true`, `"paid":false`, `"charged":0`, `"fee":-1`},
+		"checkout":   {`"quantity":3`, `"paid":false`, `"remaining":-1`, `"quantity":0`, `"quantity":-1`},
+		"refund":     {`"refund":601`, `"refund":-1`, `"refunded":-1`, `"refunded":1001,"refund":0`},
 		"roles":      {`"user":"u3"`, `"roles":["viewer"]`, `"scopes":["team:b"]`, `"allowed":false`},
 		"history":    {`"step":3`, `"after":{"v":3}`},
 		"redelivery": {`"input":"other"`, `"result":"changed"`, `"commits":2`},

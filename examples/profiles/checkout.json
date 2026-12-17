@@ -1,0 +1,4 @@
+[
+  {"operation":"購入","stock":2,"quantity":2,"paid":true,"remaining":0},
+  {"operation":"決済失敗","stock":2,"quantity":2,"paid":false,"remaining":2}
+]
