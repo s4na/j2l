@@ -152,4 +152,5 @@ grep -Fq '"title":"会議の準備確認中"' "$dir/title.json"
 bin/jpl refine-http examples/field-visibility/contract.json "$dir/title.json"
 lake build Japanese2Lean.AssociationTable
 lake env lean tests/AssociationComparison.lean
+bash scripts/mutations.sh
 echo 'すべてのテストに成功しました。'
