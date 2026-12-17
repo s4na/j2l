@@ -23,11 +23,21 @@ func main() {
 }
 
 func usage() int {
-	fmt.Fprintln(os.Stderr, "使い方  j2l (check|html|explore|induct|quint) FILE | j2l replay MODEL TRACE.json | j2l refine MODEL MACHINE.json | j2l refine-http CONTRACT.json TRACE.json | j2l verify FILE [tlc|apalache|veil|all] | j2l cases FILE ACTION [INT...] | j2l libraries [FILE...] | j2l profiles [std:NAME] | j2l inventory PATH... | j2l expand PLAN | j2l audit (PLAN|FILE.j2llib|std:NAME) [--events FILE | --terraform FILE] [--require OP] [--source PATH] [--json] | j2l lint FILE... | j2l fmt [-w|-check] FILE...")
+	fmt.Fprintln(os.Stderr, generalHelp)
 	return 2
 }
 
 func run(core string, args []string) int {
+	isHelp := func(arg string) bool { return arg == "-h" || arg == "--help" }
+	if len(args) == 1 && (isHelp(args[0]) || args[0] == "help") {
+		fmt.Println(generalHelp)
+		return 0
+	}
+	if len(args) == 2 && ((args[0] == "explore" && isHelp(args[1])) ||
+		(args[0] == "help" && args[1] == "explore")) {
+		fmt.Println(exploreHelp)
+		return 0
+	}
 	if len(args) > 0 && args[0] == "profiles" {
 		return profileCatalog(args[1:])
 	}
