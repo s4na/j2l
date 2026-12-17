@@ -41,11 +41,11 @@ bin/j2l coverage examples/coverage.json --json
 
 ```sh
 make build
-bin/j2l coverage --ruby examples/structure.json
-bin/j2l coverage --ruby examples/structure.json --json
+bin/j2l coverage --ruby examples/structure/plan.json
+bin/j2l coverage --ruby examples/structure/plan.json --json
 ```
 
-[予約の例](../examples/structure.json)では、メソッドは1件中1件、分岐は1件中0件が対応します。予約を承認しないときの分岐が MISSING になり、終了コードは1です。代入と呼び出しは対象がないので、percent は null です。
+[予約の例](../examples/structure/plan.json)では、メソッドは1件中1件、分岐は1件中0件が対応します。希望席数が残席を超えたときの分岐が MISSING になり、終了コードは1です。代入と呼び出しは対象がないので、percent は null です。
 
 ### 初めて対応付けるとき
 
@@ -56,7 +56,7 @@ bin/j2l coverage --ruby examples/structure.json --json
 ```
 
 1. `bin/j2l coverage --ruby structure.json --json` を実行します。対応付けがなくても全箇所が sites に出ます。対象のアプリは実行しません。
-2. modelSHA256 を対応表の最上位に転記します。確認した箇所ごとに sites の id と methodSHA256、対応するモデルの操作行 modelLine（1始まり）を1組にして links に追加します。[記入例](../examples/structure.json)を参照してください。1つの id は1回だけ指定します。同じ操作行には複数の箇所を対応付けられます。
+2. modelSHA256 を対応表の最上位に転記します。確認した箇所ごとに sites の id と methodSHA256、対応するモデルの操作行 modelLine（1始まり）を1組にして links に追加します。[記入例](../examples/structure/plan.json)を参照してください。1つの id は1回だけ指定します。同じ操作行には複数の箇所を対応付けられます。
 3. 対応表をバージョン管理し、CI で同じコマンドを実行します。対象範囲と Ruby のバージョンを固定してください。Ripper の構文木がバージョンによって変わる場合があります。
 
 ### 変更の読み方
