@@ -546,6 +546,12 @@ Go の CLI は同じディレクトリの Lean 製の `j2l-core` を呼び出し
 
 DSL の構文は `bin/j2l lint`、整形は `bin/j2l fmt -check` に対象ファイルを渡して確認します。[検査のタイミング](AGENTS.md#整形lintci-の実行タイミング)も参照してください。
 
+## 依存関係の更新
+
+[Dependabot](.github/dependabot.yml) は Go、npm、Bundler、GitHub Actions の更新を毎日確認します。通常の更新では公開から7日経過した版を対象にします。GitHub のセキュリティ更新にはこの待機期間が適用されません。
+
+[自動マージ](.github/workflows/dependabot-merge.yml) は15分ごとに、同じリポジトリで Dependabot が作成した main 向けの PR を確認します。zizmor を含む通常の検査がすべてそろい、対象ファイルに応じた検査も含めて全件成功した場合に、そのコミットをマージします。常に実行するジョブの名前を変更した場合は、自動マージの一覧も更新してください。
+
 ## ライセンス
 
 japanese2lean 本体には、[MIT License](LICENSE)（Copyright © 2026 s4na）が適用されます。
