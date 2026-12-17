@@ -1,77 +1,13 @@
 # frozen_string_literal: true
 
-# make build && ruby examples/password_authentication.rb
-ENV["RAILS_ENV"] = "test"
-ENV["DATABASE_URL"] = "sqlite3::memory:"
-require "bundler/inline"
-
-gemfile do
-  source "https://rubygems.org"
-  gem "rails", "8.1.4.1"
-  gem "sqlite3", "2.10.2"
-  gem "bcrypt", "3.1.22"
-end
-
-require "rails"
-require "active_record/railtie"
-require "action_controller/railtie"
-require "action_mailer/railtie"
+require_relative "app"
 require "action_dispatch/testing/integration"
-require "tmpdir"
-require "fileutils"
 require "json"
 require "open3"
 
-J2L = File.expand_path("../bin/j2l", __dir__)
+J2L = File.expand_path("../../bin/j2l", __dir__)
+SPEC = File.join(__dir__, "パスワード認証.j2l")
 abort "先に make build を実行してください" unless File.executable?(J2L)
-ROOT = Dir.mktmpdir("j2l-password")
-at_exit { FileUtils.remove_entry(ROOT) }
-
-class PasswordApp < Rails::Application
-  config.root = ROOT
-  config.eager_load = false
-  config.secret_key_base = SecureRandom.hex(64)
-  config.logger = Logger.new(nil)
-  config.hosts << "www.example.com"
-  config.action_mailer.delivery_method = :test
-  config.action_dispatch.show_exceptions = :none
-end
-
-PasswordApp.initialize!
-ActiveRecord::Schema.verbose = false
-ActiveRecord::Schema.define do
-  create_table :users do |t|
-    t.string :password_digest, null: false
-    t.string :link_digest
-  end
-end
-
-class User < ActiveRecord::Base
-  has_secure_password reset_token: false
-
-  def issue!
-    token = SecureRandom.urlsafe_base64
-    update!(link_digest: Digest::SHA256.hexdigest(token))
-    ActionMailer::Base.mail(
-      from: "app@example.com", to: "user@example.com", subject: "パスワード再設定",
-      body: "https://www.example.com/reset/#{token}"
-    ).deliver_now
-  end
-
-  def change!(value)
-    update!(password: value, link_digest: nil)
-  end
-
-  def valid_link?(token)
-    link_digest == Digest::SHA256.hexdigest(token)
-  end
-
-  def redeem!(token, value)
-    return false unless valid_link?(token)
-
-    update!(password: value, link_digest: nil)
-  end
-end
 
 # 比較用に、通常の変更時だけリンクを残す。
 class BeforeFix < User
@@ -80,114 +16,9 @@ class BeforeFix < User
   end
 end
 
-class AccountsController < ActionController::Base
-  class_attribute :model
-  before_action { @user = model.sole }
-
-  def show
-    render inline: <<~ERB
-      <% if session[:user_id] == @user.id %>
-        <h1>マイページ</h1>
-        <p>本人だけのメモ</p>
-      <% else %>
-        <h1>ログイン</h1>
-        <%= form_with url: "/login" do |f| %>
-          <%= f.password_field :password %>
-          <%= f.submit "ログイン" %>
-        <% end %>
-      <% end %>
-    ERB
-  end
-
-  def login
-    reset_session
-    session[:user_id] = @user.id if @user.authenticate(params.require(:password))
-    head(session[:user_id] ? :ok : :unauthorized)
-  end
-
-  def logout
-    reset_session
-    head :ok
-  end
-
-  def issue
-    @user.issue!
-    head :ok
-  end
-
-  def change
-    return head :unauthorized unless session[:user_id] == @user.id
-
-    @user.change!(params.require(:password))
-    head :ok
-  end
-
-  def edit
-    return head :forbidden unless @user.valid_link?(params.require(:token))
-
-    render inline: <<~ERB
-      <%= form_with url: request.path do |f| %>
-        <%= f.password_field :password %>
-        <%= f.submit "再設定" %>
-      <% end %>
-    ERB
-  end
-
-  def reset
-    changed = @user.redeem!(params.require(:token), params.require(:password))
-    head(changed ? :ok : :forbidden)
-  end
-end
-
-PasswordApp.routes.draw do
-  root "accounts#show"
-  post "/login", to: "accounts#login"
-  post "/logout", to: "accounts#logout"
-  post "/issue", to: "accounts#issue"
-  post "/change", to: "accounts#change"
-  get "/reset/:token", to: "accounts#edit"
-  post "/reset/:token", to: "accounts#reset"
-end
-
-SPEC = <<~J2L
-  システム「パスワード認証」
-    # パスワードは A が 0、B が 1。ほかの項目は 1 が「はい」。
-    初期 パスワード = 0
-    初期 ログイン中 = 0
-    初期 メモを表示 = 0
-    初期 リンクが有効 = 0
-    不変 パスワード は 0以上 かつ パスワード は 1以下
-    不変 ログイン中 は 0以上 かつ ログイン中 は 1以下
-    不変 リンクが有効 は 0以上 かつ リンクが有効 は 1以下
-    不変 メモを表示 = ログイン中
-
-    操作「Aでログイン」
-      更新 ログイン中 = 1 - パスワード
-      更新 メモを表示 = 1 - パスワード
-
-    操作「Bでログイン」
-      更新 ログイン中 = パスワード
-      更新 メモを表示 = パスワード
-
-    操作「ログアウト」
-      更新 ログイン中 = 0
-      更新 メモを表示 = 0
-
-    操作「再設定メールを送る」
-      更新 リンクが有効 = 1
-
-    操作「パスワードを変更する」
-      更新 パスワード = もし ログイン中 = 1 なら 1 - パスワード それ以外 パスワード
-      更新 リンクが有効 = もし ログイン中 = 1 なら 0 それ以外 リンクが有効
-
-    操作「最後のリンクで再設定する」
-      更新 パスワード = もし リンクが有効 = 1 なら 1 - パスワード それ以外 パスワード
-      更新 リンクが有効 = 0
-J2L
-
 class Browser < ActionDispatch::Integration::Session
   PASSWORDS = %w[example-password-A example-password-B].freeze
-  OPERATIONS = SPEC.scan(/操作「([^」]+)」/).flatten.freeze
+  OPERATIONS = File.read(SPEC).scan(/操作「([^」]+)」/).flatten.freeze
 
   def initialize
     super(PasswordApp)
@@ -271,13 +102,11 @@ def collect(model)
   { initial: "0", states:, counters: [], transitions: }
 end
 
-spec = File.join(ROOT, "password.j2l")
 table = File.join(ROOT, "rails.json")
-File.write(spec, SPEC)
 [BeforeFix, User].each do |model|
   machine = collect(model)
   File.write(table, JSON.generate(machine))
-  out, status = Open3.capture2(J2L, "refine", spec, table)
+  out, status = Open3.capture2(J2L, "refine", SPEC, table)
   abort "j2l refine の実行に失敗しました" unless [0, 1].include?(status.exitstatus)
   result = JSON.parse(out)
   if model == BeforeFix

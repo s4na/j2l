@@ -31,11 +31,19 @@ japanese2lean は、日本語で書いた業務仕様を Lean で数学的に検
 
 ## 使用例
 
+[試し方](#試し方)に従ってリポジトリの直下で `make build` を実行してください。最初の2例は反例が見つかるため、終了コードは 1 です。
+
 ### 🐧 羽があれば、みんな空を飛べる？
 
 ペンギンは鳥です。鳥には羽があります。でも、ペンギンは空を飛べません。
 
 「羽があれば、みんな空を飛べる」というルールを、ペンギンに当てはめてみましょう。
+
+```sh
+bin/j2l check examples/intro/ペンギン.j2l
+```
+
+[ペンギンの仕様](examples/intro/ペンギン.j2l)
 
 ```text
 仕様「羽があれば空を飛べる？」
@@ -72,6 +80,12 @@ japanese2lean は、日本語で書いた業務仕様を Lean で数学的に検
 
 空を見上げたら、青い。海を見ても、青い。じゃあ、空と海は同じものでしょうか？
 
+```sh
+bin/j2l check examples/intro/空と海.j2l
+```
+
+[空と海の仕様](examples/intro/空と海.j2l)
+
 ```text
 仕様「空と海は同じもの？」
 
@@ -106,11 +120,11 @@ j2l では、わかっていることを「前提」に、確かめたいこと�
 
 このアプリでは、パスワードを変更したら、それまでに発行したリンクを無効にするのがルールです。
 
-[Rails アプリと検証コード](examples/password_authentication.rb)を1つの Ruby ファイルにまとめました。Ruby 4.0 と Bundler に加え、[試し方](#試し方)にあるビルド環境を使います。初回は Bundler が不足している gem をインストールします。DB はメモリ上の SQLite で、再設定メールはテスト用の受信箱に届きます。外部にメールは送りません。
+[Rails の実装](examples/rails-password/app.rb)、[日本語の仕様](examples/rails-password/パスワード認証.j2l)、[テスト](examples/rails-password/app_test.rb)を同じディレクトリに置いています。Ruby 4.0 と Bundler に加え、[試し方](#試し方)にあるビルド環境を使います。初回は Bundler が不足している gem をインストールします。DB はメモリ上の SQLite で、再設定メールはテスト用の受信箱に届きます。外部にメールは送りません。
 
 ```sh
 make build
-ruby examples/password_authentication.rb
+ruby examples/rails-password/app_test.rb
 ```
 
 修正前のモデルはパスワードだけを更新するため、再設定リンクが残ります。修正後は同じ更新でリンクの照合に使う値も消します。
