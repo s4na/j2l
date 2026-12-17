@@ -1,0 +1,4 @@
+CREATE TEMPORARY TABLE jpl_customers (id INTEGER PRIMARY KEY);
+CREATE TEMPORARY TABLE jpl_orders (id INTEGER PRIMARY KEY, order_no INTEGER NOT NULL, customer_id INTEGER NOT NULL);
+INSERT INTO jpl_customers VALUES (1), (2);
+INSERT INTO jpl_orders VALUES (1, 101, 1), (2, 102, 2), (3, 103, 1);

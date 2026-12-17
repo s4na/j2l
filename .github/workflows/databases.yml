@@ -1,0 +1,70 @@
+name: MySQL and PostgreSQL
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: &database_paths
+      - .github/workflows/databases.yml
+      - tests/database/**
+      - tests/demo-rails-app/**
+      - cmd/jpl/**
+      - framework/**
+      - internal/strictjson/**
+      - kernel/**
+      - libraries/**
+      - profiles/**
+      - go.mod
+      - go.sum
+  push:
+    branches: [main]
+    paths: *database_paths
+permissions:
+  contents: read
+jobs:
+  databases:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      MISE_MINIMUM_RELEASE_AGE: 7d
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Prepare database clients and native gem dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends mysql-client postgresql-client libmysqlclient-dev libyaml-dev
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          version: 2026.12.5
+          minimum_release_age: 7d
+          cache: false
+          install_args: go@1.25.10 ruby@4.0.8
+      - name: Build the audit CLI and install the optional Rails adapters
+        env:
+          BUNDLE_WITH: databases
+          BUNDLE_FROZEN: "true"
+        run: |
+          mise exec go@1.25.10 -- go build -o bin/jpl ./cmd/jpl
+          mise exec go@1.25.10 -- go vet -tags databases ./tests/database
+          cd tests/demo-rails-app
+          mise exec ruby@4.0.8 -- bundle install
+      - name: Test direct SQL, Go and Rails against both servers
+        run: |
+          export JPL_DB_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$JPL_DB_PASSWORD"
+          export MYSQL_PASSWORD="$JPL_DB_PASSWORD" POSTGRES_PASSWORD="$JPL_DB_PASSWORD"
+          docker run -d --name jpl-mysql -p 127.0.0.1:13306:3306 \
+            -e MYSQL_DATABASE=jpl_test -e MYSQL_USER=jpl -e MYSQL_PASSWORD -e MYSQL_RANDOM_ROOT_PASSWORD=yes \
+            mysql:8.4.11@sha256:0f51e63e537a1f176423fa03ef559aabe6fa4372a53160a44bc7e75da7d15364
+          docker run -d --name jpl-postgres -p 127.0.0.1:15432:5432 \
+            -e POSTGRES_DB=jpl_test -e POSTGRES_USER=jpl -e POSTGRES_PASSWORD \
+            postgres:17.11@sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f
+          for i in {1..60}; do
+            if MYSQL_PWD="$JPL_DB_PASSWORD" mysql -h 127.0.0.1 -P 13306 -u jpl jpl_test -e 'SELECT 1' &&
+               PGPASSWORD="$JPL_DB_PASSWORD" psql -h 127.0.0.1 -p 15432 -U jpl -d jpl_test -c 'SELECT 1'; then
+              break
+            fi
+            sleep 1
+          done
+          JPL_DB_PORT=13306 mise exec go@1.25.10 ruby@4.0.8 -- bash tests/database/test.sh mysql
+          JPL_DB_PORT=15432 mise exec go@1.25.10 ruby@4.0.8 -- bash tests/database/test.sh postgres

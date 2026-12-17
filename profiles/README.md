@@ -39,6 +39,7 @@ JSON
 | [std:rails](rails.json)・[入力例](../examples/profiles/rails.json) | Rails で受け付けた項目、DB の変更、保存の成否、一覧の行と項目、SQL の実行回数を検査する |
 | [std:sql](sql.json)・[入力例](../examples/profiles/sql.json) | 入力例のラベル `sample`、SQL 文の識別子 `shape`、引数の数 `bindings`、調べたい値を引数として渡したかを示す `bound` を使う。下記参照 |
 | [std:text](text.json)・[入力例](../examples/profiles/text.json) | 文字列専用の表示先で、元の文字列 `expected` と DOM の `displayed` が一致し、子要素数 `children` が 0 |
+| [std:integrity](integrity.json)・[入力例](../examples/profiles/integrity.json) | 必須のキーと参照先を持つ表で、行数 `rows`、異なるキーの数 `distinctKeys`、参照先がある行数 `linkedRows` がすべて等しく、0以上になる。[MySQL と PostgreSQL の集計例](../tests/database/) |
 | [std:atomicity](atomicity.json)・[入力例](../examples/profiles/atomicity.json) | `success` が真なら `after` が `expected` と、偽なら `before` と一致する。3つの状態は整数の写像で、すべて空なら違反 |
 | [std:history](history.json)・[入力例](../examples/profiles/history.json) | `std:atomicity` の各状態に1項目以上を記録し、対象の ID `stream` と正の整数 `step` を加える。前回の `after` と今回の `before` が一致し、`step` が1ずつ増える |
 | [std:concurrency](concurrency.json)・[入力例](../examples/profiles/concurrency.json) | 追加だけを行う区間で、2件以上の要求 ID `attempts`、新規受理した ID `accepted`、新規保存した ID `committed` を配列で渡す。受理と保存の ID が重複なく一致し、件数が `before` から保存件数分だけ増えて `after` になる |

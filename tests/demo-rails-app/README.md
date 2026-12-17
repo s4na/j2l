@@ -25,6 +25,8 @@ bundle exec ruby records_test.rb
 
 [テスト](records_test.rb)は一時的な SQLite に投稿を作り、テスト専用のコントローラーを Rack 経由で呼び出します。外部に公開するルートは追加しません。本文の更新と、空の本文を拒否する場合はどちらも正常です。
 
+同じテストを [MySQL と PostgreSQL](../database/) でも実行できます。追加の DB アダプターは `databases` グループを指定したときだけインストールされます。
+
 以下の変更を一つずつ加え、[std:rails](../../profiles/README.md#railsの更新と一覧を調べる) が該当する条件の違反を報告するかを調べます。
 
 - `permit!` で著者も受け付ける。許可した項目とは別に、DB でメモまで更新する場合も試す。

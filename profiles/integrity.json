@@ -1,0 +1,15 @@
+{
+  "imports": ["std:database/transaction"],
+  "checks": [
+    {
+      "operation": "*",
+      "property": "DB.キーの一意性",
+      "args": {"行数":"rows", "異なるキーの数":"distinctKeys"}
+    },
+    {
+      "operation": "*",
+      "property": "DB.参照先の存在",
+      "args": {"行数":"rows", "参照先がある行数":"linkedRows"}
+    }
+  ]
+}
