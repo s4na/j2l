@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"encoding/json"
 	"fmt"
 	"io"
 	"maps"
@@ -15,10 +16,11 @@ import (
 
 func discover(args []string) int {
 	ask := len(args) == 2 && args[0] == "--ask"
-	if ask {
+	asJSON := len(args) == 2 && args[0] == "--json"
+	if ask || asJSON {
 		args = args[1:]
 	}
-	if len(args) != 1 || args[0] == "--ask" || (ask && args[0] == "-") {
+	if len(args) != 1 || strings.HasPrefix(args[0], "--") || (ask && args[0] == "-") {
 		return usage()
 	}
 	var data []byte
@@ -33,6 +35,12 @@ func discover(args []string) int {
 	}
 	if !utf8.Valid(data) || strings.TrimSpace(string(data)) == "" {
 		return problem(fmt.Errorf("UTF-8 で業務要件を記入してください"))
+	}
+	if asJSON {
+		if err := json.NewEncoder(os.Stdout).Encode(profiles.DiscoverLines(string(data))); err != nil {
+			return problem(err)
+		}
+		return 0
 	}
 	var answers io.Reader
 	if ask {
