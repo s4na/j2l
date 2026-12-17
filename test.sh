@@ -16,6 +16,14 @@ expect() {
 
 for file in examples/*.j2l; do expect 0 "$file" 証明済み; done
 for file in examples/intro/*.j2l; do expect 1 "$file" 反例あり; done
+penguin=examples/intro/ペンギン.j2l
+expect 1 "$penguin" '鳥である = 真、空を飛べる = 偽、羽がある = 真'
+sed 's/羽があるもの は 空を飛べる/鳥であるもの は 羽がある/' "$penguin" > "$dir/bird"
+expect 0 "$dir/bird" 証明済み
+sed 's/空を飛べない/羽がない/' "$penguin" > "$dir/wing"
+expect 1 "$dir/wing" 前提矛盾
+sed 's/ペンギン は 空/ツバメ は 空/' "$penguin" > "$dir/mixed"
+expect 2 "$dir/mixed" 同じ対象
 ticket=examples/チケット購入.j2l
 age=examples/年齢制限.j2l
 sed '/購入枚数 は 在庫数/d' "$ticket" > "$dir/oversell"

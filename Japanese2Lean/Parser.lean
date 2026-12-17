@@ -135,9 +135,49 @@ private def addLine (s : Spec) (part n : Nat) (src : String) : Result Spec := do
   | 4 => return {s with claims := s.claims ++ [← condition s n src]}
   | _ => throw "「入力」から始めてください"
 
+-- 一つの対象の性質を真偽値として共有する。主語の違う事実は混ぜない。
+private def propertyNode (s : Spec) (word : String) : Result (Spec × Node .boolean) := do
+  let negative := word.endsWith "ない"
+  let name := if word.endsWith "がない" then before word "ない" ++ "ある"
+    else if negative then before word "ない" ++ "る" else word
+  if word == "ない" || word == "である" || word.isEmpty then throw "性質が必要です"
+  let i := s.inputs.findIdx (·.name == name)
+  let mut out := s
+  if i == s.inputs.length then
+    checkName s name
+    out := {s with inputs := s.inputs ++ [⟨name, none, "", true⟩]}
+  return (out, if negative then .neg (.flag i) else .flag i)
+
+private def addFactLine (s : Spec) (subject : String) (part n : Nat) (src : String) :
+    Result (Spec × String) := do
+  let words := (src.splitOn " ").filter (· != "")
+  if part == 1 then
+    let (who, prop) ← match words with
+      | [who, "は", kind, "である"] => pure (who, kind ++ "である")
+      | [who, "は", prop] => pure (who, prop)
+      | _ => throw "事実は「対象 は 分類 である」または「対象 は 性質」と書いてください"
+    if !subject.isEmpty && subject != who then throw "一つの仕様の事実は同じ対象について書いてください"
+    let (out, p) ← propertyNode s prop
+    return ({out with assumptions := s.assumptions ++ [⟨n, src, p⟩]}, who)
+  if subject.isEmpty then throw "事実を先に書いてください"
+  let (lhs, rhs) ← match part, words with
+    | 2, [kind, "には", prop] => pure (kind ++ "である", prop)
+    | 3, [what, "は", prop] => do
+      unless what.endsWith "もの" do throw "保証は「羽があるもの は 空を飛べる」の形で書いてください"
+      pure (before what "もの", prop)
+    | 2, _ => throw "規則は「分類 には 性質」と書いてください"
+    | _, _ => throw "保証は「羽があるもの は 空を飛べる」の形で書いてください"
+  let (out, a) ← propertyNode s lhs
+  let (out, b) ← propertyNode out rhs
+  let c : Condition := ⟨n, src, .implies a b⟩
+  if part == 2 then return ({out with assumptions := s.assumptions ++ [c]}, subject)
+  return ({out with claims := s.claims ++ [c]}, subject)
+
 def parse (source : String) : Result Spec := do
   let mut s : Spec := {title := ""}
   let mut part := 0
+  let mut facts := false
+  let mut subject := ""
   for (raw, i) in (source.splitOn "\n").zipIdx do
     let line := trim (raw.replace "　" " " |>.replace "\t" " ")
     if line.isEmpty || line.startsWith "#" then continue
@@ -146,13 +186,19 @@ def parse (source : String) : Result Spec := do
         throw s!"{i+1}行目に 仕様「名前」 が必要です"
       s := {s with title := before (line.drop 3).toString "」"}
       continue
-    let headers := ["入力", "前提", "操作", "保証"]
+    if part == 0 && line == "事実" then facts := true
+    let headers := if facts then ["事実", "規則", "保証"] else ["入力", "前提", "操作", "保証"]
     let j := headers.findIdx (· == line)
     if j < headers.length then
       if j+1 ≤ part || (part == 0 && j != 0) then throw s!"{i+1}行目の見出しの順番が違います"
       part := j+1
+    else if facts then
+      let (next, who) ← (addFactLine s subject part (i+1) line).mapError fun msg => s!"{i+1}行目 {msg}"
+      s := next
+      subject := who
     else
       s ← (addLine s part (i+1) line).mapError fun msg => s!"{i+1}行目 {msg}"
+  if facts && (subject.isEmpty || s.claims.isEmpty) then throw "事実と保証をそれぞれ1件以上書いてください"
   if s.inputs.isEmpty || s.claims.isEmpty then throw "入力と保証をそれぞれ1件以上書いてください"
   return s
 end J2l
