@@ -16,6 +16,7 @@ bin/jpl libraries std:web/access
 
 | 検査計画の `imports` に書く名前 | 性質の例 | 確認すること |
 |---|---|---|
+| [std:commerce/settlement](commerce/settlement.jpllib) | 取引.定期課金、取引.在庫の引き当て、取引.返金上限 | 契約ごとの入金、注文後の在庫、返金の残額 |
 | [std:stdlib/base](stdlib/base.jpllib) | `基本.保存` | 使用済みの量と残りが負にならず、合計が総量と一致する |
 | [std:web/access](web/access.jpllib) | `Web.利用履歴` | 許可された操作で、本人に発行された有効なセッションが使われている |
 | [std:web/roles](web/roles.jpllib) | `権限.役割による判定` | 指定した範囲で対象者が必要な役割のいずれかを持つときに限り、操作を許可する |

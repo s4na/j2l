@@ -1,0 +1,8 @@
+{
+  "imports": ["std:commerce/settlement"],
+  "checks": [{
+    "operation": "*",
+    "property": "取引.定期課金",
+    "args": {"解約済み":"cancelled", "入金済み":"alreadyPaid", "決済成功":"paid", "契約額":"fee", "今回の入金額":"charged"}
+  }]
+}

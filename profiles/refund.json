@@ -1,0 +1,8 @@
+{
+  "imports": ["std:commerce/settlement"],
+  "checks": [{
+    "operation": "*",
+    "property": "取引.返金上限",
+    "args": {"入金額":"received", "返金済み":"refunded", "今回の返金額":"refund"}
+  }]
+}

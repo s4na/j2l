@@ -1,0 +1,8 @@
+{
+  "imports": ["std:commerce/settlement"],
+  "checks": [{
+    "operation": "*",
+    "property": "取引.在庫の引き当て",
+    "args": {"注文前":"stock", "注文数":"quantity", "決済成功":"paid", "注文後":"remaining"}
+  }]
+}
