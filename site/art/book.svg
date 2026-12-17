@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 390" fill="none" stroke="#202120" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" fill="#d8cdc0" stroke="none"/>
+    </pattern>
+    <pattern id="hatch" width="6" height="6" patternTransform="rotate(35)" patternUnits="userSpaceOnUse">
+      <path d="M1 0v6" stroke-width="1.4"/>
+    </pattern>
+    <path id="spark" d="M0 -17Q2 -2 14 0Q2 2 0 17Q-2 2 -14 0Q-2 -2 0 -17Z"/>
+  </defs>
+  <ellipse cx="282" cy="288" rx="217" ry="60" fill="url(#dots)" stroke="none" transform="rotate(-8 282 288)"/>
+  <g stroke-width="2.4">
+    <path d="M58 231C-17 162 44 85 102 123S72 206 81 138C88 89 169 53 236 64" stroke-dasharray="5 8"/>
+    <path d="M410 288c57 11 119-19 99-55q-9-17-29-21" stroke-dasharray="5 8"/>
+  </g>
+  <g stroke-width="3.6">
+    <!-- Cloth cover and the layers of paper -->
+    <path d="M49 232L174 116L421 143L496 240L495 248L326 352Q307 368 285 351L52 244Z" fill="#202120"/>
+    <path d="M49 231L174 116L421 136L496 239L326 344Q305 360 285 344Z" fill="#ffbe27"/>
+    <path d="M50 230L165 108L266 153L415 130L496 238L325 339Q304 351 284 339Z" fill="#ffd24d"/>
+    <path d="M65 210L300 274L473 207L477 232L309 333Q297 337 284 328L65 227Z" fill="#fff5d7"/>
+    <path d="M302 280L473 208L477 232L309 333L301 331Z" fill="#f3e5c0"/>
+    <g stroke-width="1.5">
+      <path d="M73 219L251 296M99 235L284 315M324 313L470 229M359 284L458 228"/>
+    </g>
+    <path d="M62 209L167 89Q221 79 283 158L301 323Q210 246 62 209Z" fill="#fffdf6"/>
+    <path d="M302 322L273 159Q321 106 410 106L476 211Q377 244 302 322Z" fill="#fffdf6"/>
+    <path d="M67 201L154 87Q222 77 274 154L301 320Q202 227 67 201Z" fill="white"/>
+    <path d="M301 320L274 154Q302 102 391 88L468 200Q367 230 301 320Z" fill="white"/>
+    <path d="M275 156Q281 144 286 142L306 306L301 318Z" fill="url(#hatch)" stroke-width="1"/>
+    <!-- The left page -->
+    <path d="M144 137L165 108Q203 110 237 143L230 181Q187 148 144 137Z" fill="#ffe492" stroke-width="2.6"/>
+    <path d="M179 120L165 128L178 137M211 135L220 147L207 149M201 122L186 144" stroke-width="3.2"/>
+    <path d="M133 156Q184 167 249 216M123 169Q180 184 245 232M112 182Q170 199 209 227" stroke-width="3"/>
+    <!-- The right page -->
+    <path d="M308 156Q336 131 374 125M314 171Q343 146 393 136" stroke-width="3.2"/>
+    <path d="M323 195L336 185L342 201L329 211ZM332 223L345 213L351 229L338 239Z" fill="#a1ddbe" stroke-width="2.4"/>
+    <path d="M355 187Q377 172 401 166M364 213Q386 196 427 186" stroke-width="3"/>
+    <path d="M200 277L232 293L194 336L189 315L164 318Z" fill="#fb8f68"/>
+    <path d="M199 278L231 292L225 299L193 285Z" fill="url(#hatch)" stroke="none"/>
+  </g>
+  <!-- Ticket -->
+  <g transform="translate(187 49) rotate(-13)" stroke-width="3.4">
+    <path d="M5 0H138Q143 0 143 5V25a11 11 0 0 0 0 22V66Q143 71 138 71H5Q0 71 0 66V47a11 11 0 0 0 0-22V5Q0 0 5 0Z" fill="#202120" transform="translate(2 5)"/>
+    <path d="M5 0H138Q143 0 143 5V25a11 11 0 0 0 0 22V66Q143 71 138 71H5Q0 71 0 66V47a11 11 0 0 0 0-22V5Q0 0 5 0Z" fill="#ffcf43"/>
+    <path d="M102 4V68" stroke-width="2.4" stroke-dasharray="5 6"/>
+    <path d="M31 23H82M31 35H67M31 48H49" stroke-width="4"/>
+    <path d="M117 20V51M125 20V51" stroke-width="2.7"/>
+  </g>
+  <!-- Checkmark -->
+  <g stroke-width="3.6" transform="rotate(9 437 106)">
+    <circle cx="441" cy="111" r="45" fill="#202120"/>
+    <circle cx="437" cy="106" r="45" fill="#90d9b4"/>
+    <path d="M411 106L430 124L462 87" stroke-width="9"/>
+  </g>
+  <g stroke-width="2.5">
+    <use href="#spark" x="133" y="50" fill="#ffcb32"/>
+    <use href="#spark" x="103" y="294" fill="#ffcc36"/>
+    <use href="#spark" x="487" y="171" fill="#202120" transform="translate(97 34) scale(.8)"/>
+    <use href="#spark" x="452" y="316" fill="#ffcc36"/>
+    <path d="M371 59l8-20M383 64l16-12M360 56l-1-11M41 261l-9 14M57 264l-1 12" stroke-width="3.4"/>
+    <circle cx="82" cy="79" r="4" fill="#202120"/>
+    <circle cx="504" cy="82" r="5" fill="#ffa183"/>
+    <circle cx="132" cy="323" r="3" fill="#202120"/>
+    <circle cx="392" cy="333" r="4.5" fill="#8dc6fa"/>
+  </g>
+</svg>
