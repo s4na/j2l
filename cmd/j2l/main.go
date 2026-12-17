@@ -23,7 +23,7 @@ func main() {
 }
 
 func usage() int {
-	fmt.Fprintln(os.Stderr, "使い方  j2l (check|html|explore|induct|quint) FILE | j2l replay MODEL TRACE.json | j2l refine MODEL MACHINE.json | j2l refine-http CONTRACT.json TRACE.json | j2l verify FILE [tlc|apalache|veil|all] | j2l cases FILE ACTION [INT...] | j2l libraries [FILE...] | j2l profiles [std:NAME] | j2l inventory PATH... | j2l expand PLAN | j2l audit (PLAN|FILE.j2llib|std:NAME) [--events FILE | --terraform FILE] [--require OP] [--source PATH] [--json] | j2l lint FILE... | j2l fmt [-w|-check] FILE...")
+	fmt.Fprintln(os.Stderr, "使い方  j2l (check|mutate|html|explore|induct|quint) FILE | j2l replay MODEL TRACE.json | j2l refine MODEL MACHINE.json | j2l refine-http CONTRACT.json TRACE.json | j2l verify FILE [tlc|apalache|veil|all] | j2l cases FILE ACTION [INT...] | j2l libraries [FILE...] | j2l profiles [std:NAME] | j2l inventory PATH... | j2l expand PLAN | j2l audit (PLAN|FILE.j2llib|std:NAME) [--events FILE | --terraform FILE] [--require OP] [--source PATH] [--json] | j2l lint FILE... | j2l fmt [-w|-check] FILE...")
 	return 2
 }
 
@@ -44,7 +44,7 @@ func run(core string, args []string) int {
 		return inventoryCLI(core, args[1:])
 	case "verify":
 		return verify(core, args[1:])
-	case "check", "html", "cases", "explore", "quint", "induct", "replay", "refine", "refine-http":
+	case "check", "mutate", "html", "cases", "explore", "quint", "induct", "replay", "refine", "refine-http":
 		var input []byte
 		if args[0] == "refine-http" {
 			if len(args) != 3 {

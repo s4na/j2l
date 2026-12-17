@@ -6,6 +6,7 @@ import Japanese2Lean.Replay
 import Japanese2Lean.RefineCommand
 import Japanese2Lean.Html
 import Japanese2Lean.Cases
+import Japanese2Lean.Mutation
 
 open J2l
 
@@ -37,17 +38,19 @@ private def run (args : List String) : IO UInt32 := do
     let s ← IO.ofExcept (parse (← IO.FS.readFile file))
     IO.println (← casesJson s action hints)
     return 0
-  let [cmd, file] := args | throw (IO.userError "使い方  j2l (check|html|explore|induct) ファイル.j2l")
-  unless cmd == "check" || cmd == "html" || cmd == "explore" || cmd == "induct" do
-    throw (IO.userError "使い方  j2l (check|html|explore|induct) ファイル.j2l")
+  let [cmd, file] := args | throw (IO.userError "使い方  j2l (check|mutate|html|explore|induct) ファイル.j2l")
+  unless cmd == "mutate" || cmd == "check" || cmd == "html" || cmd == "explore" || cmd == "induct" do
+    throw (IO.userError "使い方  j2l (check|mutate|html|explore|induct) ファイル.j2l")
   let source ← IO.FS.readFile file
   if Machine.isMachine source then
+    if cmd == "mutate" then throw (IO.userError "mutate は「仕様」用です。システムには対応していません")
     if cmd == "html" then throw (IO.userError "システムのHTML出力には未対応です")
     let model ← IO.ofExcept (Machine.parseModel source)
     if cmd == "induct" then return ← Machine.induct model
     return ← Machine.check model (cmd == "explore")
   if cmd == "explore" || cmd == "induct" then throw (IO.userError s!"{cmd} はシステム用です")
   let s ← IO.ofExcept ((parse source).mapError ("仕様エラー　" ++ ·))
+  if cmd == "mutate" then return ← Mutation.run s
   let r ← verify s
   if cmd == "html" then
     IO.println (Html.render s r source)
