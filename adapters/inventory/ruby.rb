@@ -73,7 +73,7 @@ def sites_in(body, name, location)
                when :call, :command_call
                  target = node[3]
                  "call"
-               when :vcall, :fcall, :command
+               when :vcall, :fcall, :command, :super, :zsuper, :yield, :yield0, :aref
                  "call"
                end
     if category

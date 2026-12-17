@@ -228,3 +228,26 @@ end`})
 		}
 	}
 }
+
+func TestRubyDelegationSites(t *testing.T) {
+	dir := rubyTree(t, map[string]string{"delegate.rb": `def run(value)
+  super(value)
+  super
+  yield(value)
+  yield
+  value[0]
+end`})
+	sites, err := RubySites(dir, []string{"delegate.rb"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var calls []string
+	for _, site := range sites {
+		if site.Kind == "call" && site.Method == "run" {
+			calls = append(calls, site.Syntax)
+		}
+	}
+	if strings.Join(calls, ",") != "super,zsuper,yield,yield0,aref" {
+		t.Fatal(sites)
+	}
+}

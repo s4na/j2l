@@ -193,3 +193,5 @@ bin/j2l inventory --ruby-sites examples/demo-rails-app/app/models/order.rb
 Ruby のメソッド定義（method）、条件（branch）、代入（assignment）、呼び出し（call）を JSON 配列で列挙します。対象は .rb のみです。定義がないか解決できない場合は unknown も返します。通常の inventory の操作名と同じ method を使います。line と column は1始まりの行とバイト列位置です。条件や代入は条件式や左辺の先頭トークン、位置が取れない場合はメソッド名を指します。unknown は両方0です。
 
 syntax は Ripper の構文名です。if、unless、後置条件、三項演算、elsif、when、while、until を条件として数えます。代入にはローカル変数も含み、データの永続化を意味しません。メソッド外、動的定義、短絡評価、例外経路などは網羅しません。各分岐の実行や到達を示す結果ではありません。
+
+引数の既定値も走査します。呼び出しには通常のメソッド呼び出しに加えて、super、yield、添字による読み出しを含みます。super と yield は引数の先頭トークンを指し、引数から位置を取得できないときはメソッド名を指します。演算子や代入による暗黙のメソッド呼び出しは数えません。
