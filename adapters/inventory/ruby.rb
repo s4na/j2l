@@ -105,13 +105,13 @@ def methods_in(tree, details)
       _, method, location = node[1]
       name = scope ? "#{scope}#{singleton ? '.' : '#'}#{method}" : method
       definitions[name] << location
-      bodies[location] = node.last if details
+      bodies[location] = node.last(2) if details
     when :defs
       target = receiver_name(node[1], scope, singleton)
       if target
         _, method, location = node[3]
         definitions["#{target}.#{method}"] << location
-        bodies[location] = node.last if details
+        bodies[location] = node.last(2) if details
       else
         unknown = true
       end

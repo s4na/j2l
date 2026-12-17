@@ -206,3 +206,25 @@ func TestPostfixLoopConditions(t *testing.T) {
 		t.Fatal(sites)
 	}
 }
+
+func TestRubyDefaultExpressions(t *testing.T) {
+	dir := rubyTree(t, map[string]string{"defaults.rb": `class Example
+  def run(ok = ready? ? start : stop); end
+  def self.run(ok: ready? ? start : stop); end
+end`})
+	sites, err := RubySites(dir, []string{"defaults.rb"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for line, method := range map[int]string{2: "Example#run", 3: "Example.run"} {
+		var kinds []string
+		for _, site := range sites {
+			if site.Method == method && site.Line == line {
+				kinds = append(kinds, site.Kind)
+			}
+		}
+		if strings.Join(kinds, ",") != "method,branch,call,call,call" {
+			t.Fatal(sites)
+		}
+	}
+}
