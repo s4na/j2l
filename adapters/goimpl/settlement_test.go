@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/s4na/japanese2lean/framework"
-	"github.com/s4na/japanese2lean/profiles"
+	"github.com/s4na/j2l/framework"
+	"github.com/s4na/j2l/profiles"
 )
 
 // Contract terms and pre-call facts come from the test, never the returned value.

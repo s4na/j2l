@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/s4na/japanese2lean/kernel"
-	"github.com/s4na/japanese2lean/libraries"
+	"github.com/s4na/j2l/kernel"
+	"github.com/s4na/j2l/libraries"
 )
 
 func TestLibrary(t *testing.T) {

@@ -7,8 +7,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/s4na/japanese2lean/internal/strictjson"
-	"github.com/s4na/japanese2lean/kernel"
+	"github.com/s4na/j2l/internal/strictjson"
+	"github.com/s4na/j2l/kernel"
 )
 
 type Result struct {

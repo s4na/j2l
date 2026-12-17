@@ -9,9 +9,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/s4na/japanese2lean/internal/strictjson"
-	"github.com/s4na/japanese2lean/kernel"
-	"github.com/s4na/japanese2lean/libraries"
+	"github.com/s4na/j2l/internal/strictjson"
+	"github.com/s4na/j2l/kernel"
+	"github.com/s4na/j2l/libraries"
 )
 
 // Comparisons follow input order. Wildcard adjacent bindings span operations.

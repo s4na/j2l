@@ -8,7 +8,7 @@ import (
 	"io/fs"
 	"strings"
 
-	"github.com/s4na/japanese2lean/framework"
+	"github.com/s4na/j2l/framework"
 )
 
 //go:embed *.json

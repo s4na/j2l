@@ -1,4 +1,4 @@
-module github.com/s4na/japanese2lean
+module github.com/s4na/j2l
 
 go 1.22
 

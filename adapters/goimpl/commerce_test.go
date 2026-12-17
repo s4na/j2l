@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/s4na/japanese2lean/adapters/goimpl"
+	"github.com/s4na/j2l/adapters/goimpl"
 )
 
 func renewal(paid, cancelled, alreadyPaid bool) int64 {

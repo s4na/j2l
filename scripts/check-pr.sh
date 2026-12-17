@@ -5,7 +5,7 @@ if [[ $# != 1 || ! $1 =~ ^[1-9][0-9]*$ ]]; then
   echo '使い方  bash scripts/check-pr.sh PR番号' >&2
   exit 2
 fi
-repo=s4na/japanese2lean
+repo=s4na/j2l
 api="repos/$repo"
 pr=$1
 info=$(gh api "$api/pulls/$pr")
