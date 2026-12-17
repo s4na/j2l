@@ -10,7 +10,7 @@ const generalHelp = `j2l は日本語で書いた仕様を Lean で検証しま�
   bin/j2l explore --help                      JSON の読み方と反例の調べ方を確認する
 
 仕様を書く
-  discover [--ask] FILE            業務要件から検査候補を探す（--ask で対話）
+  discover [--ask|--json] FILE     業務要件から検査候補を探す（--ask で対話）
   check FILE                       仕様またはシステムを検証する
   html FILE                        単独の仕様の検証結果を HTML で出力する
   lint FILE...                     仕様の記述を検査する

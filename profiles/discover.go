@@ -33,16 +33,25 @@ var topics = []topic{
 }
 
 type Candidate struct {
-	Profile  string
-	Question string
-	Scenario string
-	Word     string
-	Line     int
+	Profile  string `json:"profile"`
+	Question string `json:"question"`
+	Scenario string `json:"scenario"`
+	Word     string `json:"word"`
+	Line     int    `json:"line"`
 }
 
 // Discover suggests each plan once, citing the first matching line.
 func Discover(source string) []Candidate {
-	var result []Candidate
+	return discover(source, false)
+}
+
+// DiscoverLines reports one match per profile and line, using keyword order.
+func DiscoverLines(source string) []Candidate {
+	return discover(source, true)
+}
+
+func discover(source string, all bool) []Candidate {
+	result := []Candidate{}
 	lines := strings.Split(source, "\n")
 nextTopic:
 	for _, t := range topics {
@@ -51,7 +60,10 @@ nextTopic:
 			for _, word := range words {
 				if strings.Contains(line, word) {
 					result = append(result, Candidate{"std:" + t.name, t.question, t.scenario, word, i + 1})
-					continue nextTopic
+					if !all {
+						continue nextTopic
+					}
+					break
 				}
 			}
 		}

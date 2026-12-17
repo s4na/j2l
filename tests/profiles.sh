@@ -84,3 +84,8 @@ test "$status" = 2
 bin/j2l discover - < independent/requirements.md > "$tmp/suggestions"
 grep -Fq 'std:checkout' "$tmp/suggestions"
 grep -Fq 'std:renewal' "$tmp/suggestions"
+
+# Keep all matching lines, even when the interactive prompt is deduplicated.
+printf 'ログインとログアウト\n\nセッション\n' | bin/j2l discover --json - |
+  jq -e '[.[] | select(.profile=="std:session") | [.line,.word]] == [[1,"ログイン"],[3,"セッション"]]'
+echo '明日は晴れる。' | bin/j2l discover --json - | jq -e '. == []'
