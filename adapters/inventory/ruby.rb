@@ -66,7 +66,7 @@ def sites_in(body, name, location)
     next if [:def, :defs, :class, :module, :sclass].include?(kind)
     target = node[1]
     category = case kind
-               when :if, :unless, :if_mod, :unless_mod, :ifop, :elsif, :when, :while, :until
+               when :if, :unless, :if_mod, :unless_mod, :ifop, :elsif, :when, :while, :until, :while_mod, :until_mod
                  "branch"
                when :assign, :opassign, :massign
                  "assignment"

@@ -186,3 +186,23 @@ raise "not executed"
 		t.Fatal(sites)
 	}
 }
+
+func TestPostfixLoopConditions(t *testing.T) {
+	dir := rubyTree(t, map[string]string{"loops.rb": "def run\n  tick while ready?\n  tick until done?\nend\n"})
+	sites, err := RubySites(dir, []string{"loops.rb"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lines []int
+	for _, site := range sites {
+		if site.Kind == "branch" {
+			if site.Column != 14 {
+				t.Fatal(site)
+			}
+			lines = append(lines, site.Line)
+		}
+	}
+	if len(lines) != 2 || lines[0] != 2 || lines[1] != 3 {
+		t.Fatal(sites)
+	}
+}
