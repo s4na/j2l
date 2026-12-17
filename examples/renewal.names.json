@@ -1,0 +1,9 @@
+{
+  "action": "今回の入金額",
+  "function": "renewal",
+  "inputs": [
+    {"input": "解約済み", "parameter": "cancelled"},
+    {"input": "今月分の入金済み", "parameter": "alreadyPaid"},
+    {"input": "決済成功", "parameter": "paid"}
+  ]
+}

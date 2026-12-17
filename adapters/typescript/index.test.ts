@@ -69,3 +69,42 @@ test("対応表と異なる関数は実行しない", async () => {
   await assert.rejects(checkMapped("../../bin/jpl", "../../examples/会員割引.jpl",
     names, ["int", "bool"], other), /関数 other/);
 });
+
+test("サブスク更新の全8通りを照合し、解約後の課金を検出する", async () => {
+  const spec = "../../examples/サブスク更新.jpl";
+  const mapping: Mapping = JSON.parse(readFileSync("../../examples/renewal.names.json", "utf8"));
+  const kinds = ["bool", "bool", "bool"] as const;
+  function renewal(alreadyPaid: boolean, paid: boolean, cancelled: boolean) {
+    return paid && !cancelled && !alreadyPaid ? 980 : 0;
+  }
+  function chargeAfterCancellation(alreadyPaid: boolean, paid: boolean, cancelled: boolean) {
+    return paid && !alreadyPaid ? 980 : 0;
+  }
+  assert.equal(await checkMapped("../../bin/jpl", spec, mapping, kinds, renewal), 8);
+  await assert.rejects(checkMapped("../../bin/jpl", spec,
+    { ...mapping, function: "chargeAfterCancellation" }, kinds, chargeAfterCancellation),
+    /期待値 0、実測値 980/);
+});
+
+test("商品購入の境界値を照合し、決済失敗時の在庫減少を検出する", async () => {
+  const spec = "../../examples/商品購入.jpl";
+  const mapping: Mapping = JSON.parse(readFileSync("../../examples/checkout.names.json", "utf8"));
+  const kinds = ["bool", "int", "int"] as const;
+  const seen = new Set<string>();
+  function checkout(paid: boolean, quantity: number, stock: number) {
+    seen.add(JSON.stringify([paid, quantity, stock]));
+    return paid && quantity > 0 && stock >= quantity ? stock - quantity : stock;
+  }
+  function deductOnFailure(paid: boolean, quantity: number, stock: number) {
+    return quantity > 0 && stock >= quantity ? stock - quantity : stock;
+  }
+  const count = await checkMapped("../../bin/jpl", spec, mapping, kinds, checkout);
+  assert.equal(count, seen.size);
+  for (const args of [[true, 1, 2], [true, 2, 2], [true, 3, 2], [true, 1, 0],
+    [true, 0, 2], [true, -1, 2], [false, 1, 2]]) {
+    assert.ok(seen.has(JSON.stringify(args)), JSON.stringify(args));
+  }
+  await assert.rejects(checkMapped("../../bin/jpl", spec,
+    { ...mapping, function: "deductOnFailure" }, kinds, deductOnFailure),
+    /期待値 1、実測値 0/);
+});

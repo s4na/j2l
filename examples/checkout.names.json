@@ -1,0 +1,9 @@
+{
+  "action": "注文後の在庫数",
+  "function": "checkout",
+  "inputs": [
+    {"input": "在庫数", "parameter": "stock"},
+    {"input": "注文数", "parameter": "quantity"},
+    {"input": "決済成功", "parameter": "paid"}
+  ]
+}
