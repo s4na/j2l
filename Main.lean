@@ -1,3 +1,4 @@
+import Japanese2Lean.StoryCommand
 import Japanese2Lean.Assess
 import Japanese2Lean.HttpCommand
 import Japanese2Lean.Quint
@@ -12,6 +13,11 @@ import Japanese2Lean.Mutation
 open J2l
 
 private def run (args : List String) : IO UInt32 := do
+  if let ["story", file] := args then
+    let plan ← IO.ofExcept (Story.parsePlan (← IO.FS.readFile file))
+    let (code, report) ← IO.ofExcept (Story.inspect plan (← (← IO.getStdin).readToEnd))
+    IO.println report.compress
+    return code
   if args == ["refine-http"] then
     let (ok, result) ← IO.ofExcept (Http.refineHttp (← (← IO.getStdin).readToEnd))
     IO.println result.compress
@@ -22,7 +28,10 @@ private def run (args : List String) : IO UInt32 := do
     return ← Machine.assess m (if src.isEmpty then none else some src)
   if args == ["parse"] then
     let source ← (← IO.getStdin).readToEnd
-    let result := if Machine.isMachine source then (Machine.parseModel source).map (fun _ => ()) else (parse source).map (fun _ => ())
+    let result :=
+      if Story.isStory source then (Story.parsePlan source).map (fun _ => ())
+      else if Machine.isMachine source then (Machine.parseModel source).map (fun _ => ())
+      else (parse source).map (fun _ => ())
     if let .error msg := result then
       IO.eprintln msg
       return 1
@@ -47,6 +56,8 @@ private def run (args : List String) : IO UInt32 := do
   unless cmd == "mutate" || cmd == "check" || cmd == "html" || cmd == "explore" || cmd == "induct" do
     throw (IO.userError "使い方  j2l (check|mutate|html|explore|induct) ファイル.j2l")
   let source ← IO.FS.readFile file
+  if Story.isStory source then
+    throw (IO.userError "ユーザーストーリーは実行記録と照合します。j2l story FILE TRACE.json を使ってください")
   if Machine.isMachine source then
     if cmd == "mutate" then throw (IO.userError "mutate は「仕様」用です。システムには対応していません")
     if cmd == "html" then throw (IO.userError "システムのHTML出力には未対応です")

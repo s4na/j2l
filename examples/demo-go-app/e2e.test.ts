@@ -35,7 +35,11 @@ after(async () => {
 });
 
 async function serve(file: string, run: (url: string) => Promise<void>, exe = "./dist/tickets") {
-  const proc = spawn(exe, ["-state", file], { stdio: ["ignore", "pipe", "inherit"] });
+  const rails = { cwd: "../demo-rails-app", env: { ...process.env, RAILS_ENV: "test", TICKET_DB: file } };
+  if (exe === "rails") execFileSync("bundle", ["exec", "bin/rails", "db:migrate"], rails);
+  const proc = exe === "rails"
+    ? spawn("bundle", ["exec", "ruby", "server.rb"], { ...rails, stdio: ["ignore", "pipe", "inherit"] })
+    : spawn(exe, ["-state", file], { stdio: ["ignore", "pipe", "inherit"] });
   const lines = createInterface({ input: proc.stdout });
   try {
     const { value: url } = await lines[Symbol.asyncIterator]().next();
@@ -193,22 +197,108 @@ test("応答だけ正しく保存が一手遅れる実装を再起動で検出�
   await assert.rejects(restart(join(dir, "broken"), exe), /再起動後の注文が一致しません/);
 });
 
-test("コミット後に応答を失っても同じ注文IDで再試行できる", async () => {
-  await serve(join(dir, "retry"), async url => {
+// Each isolated DB represents one purchase intent, independently of the keys the UI sends.
+async function observe(page: Page, file: string) {
+  const db = new DatabaseSync(file, { readOnly: true });
+  try {
+    const committed = db.prepare("SELECT id, qty, cancelled FROM orders").all().map(row => {
+      assert.equal(row.qty, 1);
+      assert.equal(row.cancelled, 0);
+      return row.id;
+    });
+    const receipt = page.locator("#receipt");
+    const shown = await receipt.isVisible() ? await receipt.innerText() : null;
+    return { committed, shown: shown || null };
+  } finally {
+    db.close();
+  }
+}
+
+test("購入の再開をユーザーストーリーと照合する", async () => {
+  const rails = process.env.J2L_STORY_API === "rails";
+  const paths = [
+    { path: "通常購入", loss: "none", reopen: false },
+    { path: "確定前の中断後に画面を開き直す", loss: "before", reopen: true },
+    { path: "確定後の応答喪失から同じ画面で再送する", loss: "after", reopen: false },
+    { path: "確定後の応答喪失から画面を開き直す", loss: "after", reopen: true },
+  ];
+  type Evidence = Awaited<ReturnType<typeof observe>>;
+  const runs: { path: string; before: Evidence; after: Evidence }[] = [];
+  for (const { path, loss, reopen } of paths) {
+    const file = join(dir, "story-" + runs.length + ".sqlite");
+    await serve(file, async url => {
+      const page = await browser.newPage();
+      try {
+        // Rails only serves the API. Use the same Solid app, without mocking the API.
+        if (rails) {
+          await page.route(url + "/", route => route.fulfill({ path: "index.html" }));
+          await page.route(url + "/app.js", route => route.fulfill({ path: "dist/app.js" }));
+          await page.route(url + "/solid.js", route => route.fulfill({ path: "node_modules/solid-js/dist/solid.js" }));
+        }
+        await page.goto(url);
+        await inspect(page, initial);
+        const keys: string[] = [];
+        page.on("request", request => {
+          if (request.method() === "POST") keys.push(request.headers()["idempotency-key"]);
+        });
+        if (loss !== "none") {
+          await page.route("**/api/orders?qty=1", async route => {
+            if (loss === "after") {
+              const response = await route.fetch();
+              assert.equal(response.status(), 201);
+            }
+            await route.abort();
+          }, { times: 1 });
+          await page.getByRole("button", { name: "購入する" }).click();
+          const retry = page.getByRole("button", { name: "再送する" });
+          await retry.waitFor();
+          if (reopen) {
+            await page.reload();
+            await retry.waitFor();
+          }
+          assert.equal(await page.locator("select").isDisabled(), true);
+        }
+        const before = await observe(page, file);
+        assert.equal(before.committed.length, loss === "after" ? 1 : 0);
+        const reply = page.waitForResponse(r => r.request().method() === "POST");
+        await page.getByRole("button", { name: loss === "none" ? "購入する" : "再送する" }).click();
+        assert.equal((await reply).status(), loss === "after" ? 200 : 201);
+        await inspect(page, { stock: 2, orders: [1] });
+        const after = await observe(page, file);
+        runs.push({ path, before, after });
+        assert.equal(keys.length, loss === "none" ? 1 : 2);
+        assert.ok(keys[0] && keys.every(key => key === keys[0]));
+        assert.equal(after.shown, keys[0]);
+        await page.reload();
+        await inspect(page, { stock: 2, orders: [1] });
+        assert.equal(await page.locator("button").innerText(), "購入する");
+      } finally {
+        await page.close();
+      }
+    }, rails ? "rails" : undefined);
+  }
+  const report = JSON.parse(execFileSync("../../bin/j2l", ["story", "../purchase-story/購入の再開.j2l", "-"],
+    { input: JSON.stringify(runs), encoding: "utf8" }));
+  assert.equal(report.status, "実行確認");
+  assert.equal(report.observed, paths.length);
+  console.log(rails ? "Rails" : "Go", report);
+});
+
+test("注文IDを保存できないときは送信しない", async () => {
+  await serve(join(dir, "no-storage"), async url => {
     const page = await browser.newPage();
     try {
       await page.goto(url);
       await inspect(page, initial);
-      await page.route("**/api/orders?qty=1", async route => {
-        const response = await route.fetch();
-        assert.equal(response.status(), 201);
-        await route.abort();
-      }, { times: 1 });
+      await page.evaluate(() => {
+        Storage.prototype.setItem = () => { throw new Error("storage unavailable"); };
+      });
+      let requests = 0;
+      page.on("request", request => { if (request.method() === "POST") requests++; });
       await page.getByRole("button", { name: "購入する" }).click();
-      await page.getByRole("button", { name: "再送する" }).click();
-      await inspect(page, { stock: 2, orders: [1] });
-      await page.reload();
-      await inspect(page, { stock: 2, orders: [1] });
+      await page.getByText("注文を保存できないため送信しませんでした。").waitFor();
+      assert.equal(requests, 0);
+      assert.deepEqual((await observe(page, join(dir, "no-storage"))).committed, []);
     } finally {
       await page.close();
     }

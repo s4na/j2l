@@ -1,0 +1,6 @@
+[
+  {"path":"通常購入","before":{"committed":[],"shown":null},"after":{"committed":["a"],"shown":"a"}},
+  {"path":"確定前の中断後に画面を開き直す","before":{"committed":[],"shown":null},"after":{"committed":["b"],"shown":"b"}},
+  {"path":"確定後の応答喪失から同じ画面で再送する","before":{"committed":["c"],"shown":null},"after":{"committed":["c"],"shown":"c"}},
+  {"path":"確定後の応答喪失から画面を開き直す","before":{"committed":["d"],"shown":null},"after":{"committed":["d"],"shown":"d"}}
+]

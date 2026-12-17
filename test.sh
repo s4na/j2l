@@ -153,6 +153,7 @@ bash tests/engine-soundness.sh
 bash tests/induction.sh
 bash tests/refinement.sh
 bash tests/http.sh
+bash examples/purchase-story/test.sh
 bin/j2l fmt -check examples/field-visibility/管理用メモ.j2l
 bin/j2l lint examples/field-visibility/管理用メモ.j2l
 bash examples/field-visibility/run.sh

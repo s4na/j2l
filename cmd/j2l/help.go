@@ -33,6 +33,7 @@ const generalHelp = `j2l は日本語で書いた仕様を Lean で検証しま�
   verify MODEL [tlc|apalache|veil|all]  外部の検証ツールも使う
 
 実装や記録を検査する
+  story FILE TRACE.json            中断した手続きの確定と結果表示を経路ごとに照合する（- で標準入力）
   libraries [FILE...]              ライブラリを一覧する
   profiles [std:NAME]              標準の検査計画を調べる
   inventory [--ruby-sites] PATH... 検査対象を列挙する

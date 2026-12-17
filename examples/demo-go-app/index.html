@@ -13,7 +13,9 @@ section{padding:24px 32px}h2{font-size:17px;margin:0}strong{font-size:24px}
 form{display:flex;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}
 button,select{font:inherit;padding:10px 16px;border-radius:8px;border:1px solid #bcc9df}
 button{flex:1;background:#29449a;color:white;border:none;font-weight:bold;cursor:pointer}
-button:disabled{opacity:.55}p{min-height:1.6em;color:#384d78}hr{border:0;border-top:2px dashed #d5dbeb;margin:0 0 20px}
+button:disabled{opacity:.55}p{min-height:1.6em;color:#384d78}
+#receipt{overflow-wrap:anywhere}#receipt:not(:empty)::before{content:"注文番号 "}
+hr{border:0;border-top:2px dashed #d5dbeb;margin:0 0 20px}
 ol{padding-left:24px}li{padding:6px 0;border-bottom:1px solid #eef1f7}
 </style>
 <main><article>
@@ -24,6 +26,7 @@ ol{padding-left:24px}li{padding:6px 0;border-bottom:1px solid #eef1f7}
 <option value="1">1枚</option><option value="2">2枚</option><option value="3">3枚</option><option value="4">4枚</option>
 </select><button disabled>購入する</button></form>
 <p role="status"></p>
+<div id="receipt"></div>
 <hr><h2>購入履歴</h2><ol></ol>
 </section></article></main>
 <script type="importmap">{"imports":{"solid-js":"/solid.js"}}</script>
