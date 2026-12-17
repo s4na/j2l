@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -58,7 +59,7 @@ func run(core string, args []string) int {
 		return coverageCLI(core, args[1:])
 	case "verify":
 		return verify(core, args[1:])
-	case "assess", "check", "mutate", "html", "cases", "explore", "quint", "induct", "replay", "refine", "refine-http":
+	case "story", "assess", "check", "mutate", "html", "cases", "explore", "quint", "induct", "replay", "refine", "refine-http":
 		var input []byte
 		if args[0] == "refine-http" {
 			if len(args) != 3 {
@@ -78,11 +79,17 @@ func run(core string, args []string) int {
 			}
 			input = append(append([]byte{'['}, bytes.Join(parts, []byte{','})...), ']')
 			args = args[:1]
-		} else if args[0] == "replay" || args[0] == "refine" || (args[0] == "assess" && len(args) != 2) {
+		} else if args[0] == "story" || args[0] == "replay" || args[0] == "refine" || (args[0] == "assess" && len(args) != 2) {
 			if len(args) != 3 {
 				return usage()
 			}
-			data, err := os.ReadFile(args[2])
+			var data []byte
+			var err error
+			if args[0] == "story" && args[2] == "-" {
+				data, err = io.ReadAll(os.Stdin)
+			} else {
+				data, err = os.ReadFile(args[2])
+			}
 			if err == nil {
 				var row any
 				err = strictjson.Decode(data, &row)

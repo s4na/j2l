@@ -10,13 +10,19 @@ import (
 func format(src string) string {
 	var b strings.Builder
 	indent, section := "", ""
-	machine := false
+	machine, story := false, false
 	for _, raw := range strings.Split(src, "\n") {
 		line := trim(raw)
 		switch {
 		case line == "":
 			continue
 		case strings.HasPrefix(line, "#"):
+			b.WriteString(indent + line + "\n")
+		case strings.HasPrefix(line, "ユーザーストーリー「"):
+			story = true
+			b.WriteString(line + "\n")
+			indent = "  "
+		case story:
 			b.WriteString(indent + line + "\n")
 		case strings.HasPrefix(line, "システム「"):
 			machine = true
