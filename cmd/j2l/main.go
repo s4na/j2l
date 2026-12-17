@@ -54,7 +54,7 @@ func run(core string, args []string) int {
 		return inventoryCLI(core, args[1:])
 	case "verify":
 		return verify(core, args[1:])
-	case "check", "html", "cases", "explore", "quint", "induct", "replay", "refine", "refine-http":
+	case "assess", "check", "html", "cases", "explore", "quint", "induct", "replay", "refine", "refine-http":
 		var input []byte
 		if args[0] == "refine-http" {
 			if len(args) != 3 {
@@ -74,7 +74,7 @@ func run(core string, args []string) int {
 			}
 			input = append(append([]byte{'['}, bytes.Join(parts, []byte{','})...), ']')
 			args = args[:1]
-		} else if args[0] == "replay" || args[0] == "refine" {
+		} else if args[0] == "replay" || args[0] == "refine" || (args[0] == "assess" && len(args) != 2) {
 			if len(args) != 3 {
 				return usage()
 			}

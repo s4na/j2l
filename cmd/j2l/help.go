@@ -19,6 +19,7 @@ const generalHelp = `j2l は日本語で書いた仕様を Lean で検証しま�
 
 システムの動きを調べる
   explore MODEL                    到達できる状態と遷移を調べる
+  assess MODEL [TRACE.json]        モデルの変更を各条件が検出できるか調べる
   induct MODEL                     帰納法で検証する
   replay MODEL TRACE.json          操作の記録を再生する
   refine MODEL MACHINE.json        実装側の状態遷移と照合する

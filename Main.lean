@@ -1,3 +1,4 @@
+import Japanese2Lean.Assess
 import Japanese2Lean.HttpCommand
 import Japanese2Lean.Quint
 import Japanese2Lean.Explore
@@ -14,6 +15,10 @@ private def run (args : List String) : IO UInt32 := do
     let (ok, result) ← IO.ofExcept (Http.refineHttp (← (← IO.getStdin).readToEnd))
     IO.println result.compress
     return if ok then 0 else 1
+  if let ["assess", file] := args then
+    let m ← IO.ofExcept (Machine.parseModel (← IO.FS.readFile file))
+    let src ← (← IO.getStdin).readToEnd
+    return ← Machine.assess m (if src.isEmpty then none else some src)
   if args == ["parse"] then
     let source ← (← IO.getStdin).readToEnd
     let result := if Machine.isMachine source then (Machine.parseModel source).map (fun _ => ()) else (parse source).map (fun _ => ())

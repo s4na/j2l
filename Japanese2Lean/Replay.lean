@@ -97,12 +97,14 @@ private def compareTrace (m : Model) (t : Trace m) : Option Failure :=
     else some (mismatch m 0 "初期" m.initial t.initial)
 
 -- Replay only the recorded path. All other paths and liveness belong to check.
-def replay (m : Model) (src : String) : Except String (Bool × Json) := do
-  let t ← readTrace m src
+def compareRecorded (m : Model) (t : Trace m) : Except String (Bool × Json) := do
   match compareTrace m t with
   | none => return (true, Json.mkObj [("status", "一致"), ("steps", toJson t.steps.length)])
   | some (.mismatch report) => return (false, report)
   | some (.invalid msg) => throw msg
+
+def replay (m : Model) (src : String) : Except String (Bool × Json) := do
+  compareRecorded m (← readTrace m src)
 
 -- Integer expressions describe values relationally. A conditional picks a
 -- branch by the propositional meaning of its predicate, not its Boolean result.
@@ -203,7 +205,7 @@ theorem replay_iff (m : Model) (src : String) :
   cases h : readTrace m src with
   | error msg => simp [Bind.bind, Except.bind]
   | ok t =>
-    simp [Bind.bind, Except.bind, ← compareTrace_iff]
+    simp [Bind.bind, Except.bind, ← compareTrace_iff, compareRecorded]
     cases hx : compareTrace m t with
     | none => simp [pure, Except.pure]
     | some err => cases err <;> simp [pure, Except.pure, throw]
