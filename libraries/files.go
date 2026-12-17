@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-//go:embed */*.jpllib
+//go:embed */*.j2llib
 var builtin embed.FS
 
 func Read(from, path string) (string, string, error) {
@@ -20,9 +20,9 @@ func Read(from, path string) (string, string, error) {
 		}
 		switch name {
 		case "commerce/sales", "infrastructure/cloud":
-			return "", "", fmt.Errorf("%s は利用例に移しました。examples/framework/%s.jpllib をコピーし、読み込み元からの相対パスで指定してください", path, filepath.Base(name))
+			return "", "", fmt.Errorf("%s は利用例に移しました。examples/framework/%s.j2llib をコピーし、読み込み元からの相対パスで指定してください", path, filepath.Base(name))
 		}
-		data, err := builtin.ReadFile(name + ".jpllib")
+		data, err := builtin.ReadFile(name + ".j2llib")
 		return path, string(data), err
 	}
 	if strings.HasPrefix(from, "std:") {
@@ -40,9 +40,9 @@ func Read(from, path string) (string, string, error) {
 }
 
 func Names() []string {
-	files, _ := fs.Glob(builtin, "*/*.jpllib")
+	files, _ := fs.Glob(builtin, "*/*.j2llib")
 	for i, file := range files {
-		files[i] = "std:" + strings.TrimSuffix(file, ".jpllib")
+		files[i] = "std:" + strings.TrimSuffix(file, ".j2llib")
 	}
 	return files
 }

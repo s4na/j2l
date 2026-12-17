@@ -38,7 +38,7 @@ func TestCompare(t *testing.T) {
 		{"match", payment, ""}, {"off by one", boundaryBug, "10000"}, {"implementation boundary", hiddenBug, "7345"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			count, err := goimpl.Check(context.Background(), "../../bin/jpl", "../../examples/会員割引.jpl", "支払金額", tc.fn)
+			count, err := goimpl.Check(context.Background(), "../../bin/j2l", "../../examples/会員割引.j2l", "支払金額", tc.fn)
 			if tc.failure == "" {
 				if err != nil || count < 6 {
 					t.Fatalf("cases=%d err=%v", count, err)

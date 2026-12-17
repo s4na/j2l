@@ -8,8 +8,8 @@
 
 ```sh
 set -o pipefail
-mysql -NB < integrity.sql | bin/jpl audit std:integrity --events -
-psql -XqAt -v ON_ERROR_STOP=1 -f integrity.sql | bin/jpl audit std:integrity --events -
+mysql -NB < integrity.sql | bin/j2l audit std:integrity --events -
+psql -XqAt -v ON_ERROR_STOP=1 -f integrity.sql | bin/j2l audit std:integrity --events -
 ```
 
 - 注文番号は必須で、表全体で一意とします。`COUNT(DISTINCT ...)` が行数を下回ると、重複または NULL があると分かります。文字列の比較には DB の照合順序が使われます。
@@ -18,24 +18,24 @@ psql -XqAt -v ON_ERROR_STOP=1 -f integrity.sql | bin/jpl audit std:integrity --e
 
 ## 一時表で再現する
 
-MySQL 8.4 または PostgreSQL 17 を 127.0.0.1 で起動し、専用の空の DB `jpl_test` と、一時表を作成できるユーザー `jpl` を用意します。業務用の DB には接続しないでください。[CI の起動例](../../.github/workflows/databases.yml) も参照できます。
+MySQL 8.4 または PostgreSQL 17 を 127.0.0.1 で起動し、専用の空の DB `j2l_test` と、一時表を作成できるユーザー `j2l` を用意します。業務用の DB には接続しないでください。[CI の起動例](../../.github/workflows/databases.yml) も参照できます。
 
-Bash、jq、対象 DB のクライアントと、ビルド済みの `bin/jpl` を使います。Go 経由では Go 1.22 以上、Rails 経由では Ruby 4.0、Bundler、MySQL クライアントの開発用ライブラリも必要です。次のコマンドはリポジトリ直下で実行してください。
+Bash、jq、対象 DB のクライアントと、ビルド済みの `bin/j2l` を使います。Go 経由では Go 1.22 以上、Rails 経由では Ruby 4.0、Bundler、MySQL クライアントの開発用ライブラリも必要です。次のコマンドはリポジトリ直下で実行してください。
 
 ```sh
-read -rs -p 'テスト用パスワード ' JPL_DB_PASSWORD
-export JPL_DB_PASSWORD
+read -rs -p 'テスト用パスワード ' J2L_DB_PASSWORD
+export J2L_DB_PASSWORD
 bash tests/database/test.sh mysql direct
 bash tests/database/test.sh postgres direct
 ```
 
-ポートは MySQL が 3306、PostgreSQL が 5432 です。変更した場合は `JPL_DB_PORT` を指定します。接続先ごとにパスワードが違う場合は、実行前に設定し直してください。次の例では全経路を検査します。末尾に `go` または `rails` を付けると経路を選べます。
+ポートは MySQL が 3306、PostgreSQL が 5432 です。変更した場合は `J2L_DB_PORT` を指定します。接続先ごとにパスワードが違う場合は、実行前に設定し直してください。次の例では全経路を検査します。末尾に `go` または `rails` を付けると経路を選べます。
 
 ```sh
 (cd tests/demo-rails-app && BUNDLE_WITH=databases bundle install)
 bash tests/database/test.sh mysql
 bash tests/database/test.sh postgres
-unset JPL_DB_PASSWORD
+unset J2L_DB_PASSWORD
 ```
 
 | 経路 | 正常な処理 | 違反として検出する処理 |

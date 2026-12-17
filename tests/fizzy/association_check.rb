@@ -9,7 +9,7 @@ module AssociationCheck
   module_function
 
   def verify(label, program, machine, expected: 0, rows: nil)
-    out, err, status = Open3.capture3(ENV.fetch("JPL_ASSOCIATIONS"), program, machine)
+    out, err, status = Open3.capture3(ENV.fetch("J2L_ASSOCIATIONS"), program, machine)
     unless status.exitstatus == expected
       raise "#{label}: expected exit #{expected}, got #{status.exitstatus}: #{out} #{err}"
     end

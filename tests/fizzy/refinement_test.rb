@@ -2,7 +2,7 @@ require "test_helper"
 
 # Compare the extracted finite machine against independently observed Rails
 # requests. Each case starts at the same fixture in its own savepoint.
-class JplRefinementTest < ActionDispatch::IntegrationTest
+class J2lRefinementTest < ActionDispatch::IntegrationTest
   STATES = %w[open closed postponed].freeze
   ACTIONS = %w[完了する 再開する 保留にする].freeze
   CANCEL = "（取消）"
@@ -11,7 +11,7 @@ class JplRefinementTest < ActionDispatch::IntegrationTest
   TRACES = {"closed" => "close-postpone.json", "postponed" => "double-postpone.json"}.freeze
 
   test "each extracted transition agrees with HTTP, the card view and stored effects" do
-    machine = JSON.parse(File.read(ENV.fetch("JPL_MACHINE")))
+    machine = JSON.parse(File.read(ENV.fetch("J2L_MACHINE")))
     @states = machine.fetch("states")
     assert_equal STATES.sort, @states.keys.sort
     assert_equal "open", machine.fetch("initial")
@@ -46,7 +46,7 @@ class JplRefinementTest < ActionDispatch::IntegrationTest
             end
           end
           after = assert_effects(row, before)
-          if !past && operation == "保留にする" && TRACES.key?(from) && ENV["JPL_OBSERVATIONS"]
+          if !past && operation == "保留にする" && TRACES.key?(from) && ENV["J2L_OBSERVATIONS"]
             record_trace(from, operation, original, initial, before, after)
           end
           checked += 1
@@ -55,7 +55,7 @@ class JplRefinementTest < ActionDispatch::IntegrationTest
       end
     end
     assert_equal 36, checked
-    puts "JPL_REFINEMENT rows=#{checked}"
+    puts "J2L_REFINEMENT rows=#{checked}"
   end
 
   private
@@ -98,7 +98,7 @@ class JplRefinementTest < ActionDispatch::IntegrationTest
       {operation: PREPARE.fetch(from), after: relative.call(before)},
       {operation: operation, after: relative.call(after)}
     ]
-    path = File.join(ENV.fetch("JPL_OBSERVATIONS"), TRACES.fetch(from))
+    path = File.join(ENV.fetch("J2L_OBSERVATIONS"), TRACES.fetch(from))
     File.write(path, JSON.generate(initial: relative.call(initial), steps: steps))
   end
 

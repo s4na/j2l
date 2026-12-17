@@ -1,6 +1,6 @@
 import Japanese2Lean.HttpShape
 
-namespace Jpl.Http
+namespace J2l.Http
 open Lean (Json)
 
 /-- A rule relates one whole exchange to an independently specified source
@@ -101,4 +101,4 @@ theorem all_words {c : Contract} {table : List (Sample c)}
     have walk := Runs.cons mem run
     exact ⟨_, by simp [eq], walk, refinement ok walk⟩
 
-end Jpl.Http
+end J2l.Http

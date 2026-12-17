@@ -26,23 +26,23 @@ func check(err error) {
 }
 
 func main() {
-	driver := os.Getenv("JPL_DB")
-	addr := "127.0.0.1:" + os.Getenv("JPL_DB_PORT")
-	password := os.Getenv("JPL_DB_PASSWORD")
+	driver := os.Getenv("J2L_DB")
+	addr := "127.0.0.1:" + os.Getenv("J2L_DB_PORT")
+	password := os.Getenv("J2L_DB_PASSWORD")
 	var dsn, lookup string
 	switch driver {
 	case "mysql":
 		cfg := mysql.NewConfig()
-		cfg.User, cfg.Passwd, cfg.Net, cfg.Addr, cfg.DBName = "jpl", password, "tcp", addr, "jpl_test"
+		cfg.User, cfg.Passwd, cfg.Net, cfg.Addr, cfg.DBName = "j2l", password, "tcp", addr, "j2l_test"
 		dsn = cfg.FormatDSN()
-		lookup = "SELECT order_no FROM jpl_orders WHERE id = ?"
+		lookup = "SELECT order_no FROM j2l_orders WHERE id = ?"
 	case "postgres":
-		u := url.URL{Scheme: driver, Host: addr, User: url.UserPassword("jpl", password),
-			Path: "/jpl_test", RawQuery: "hostaddr=127.0.0.1&sslmode=disable"}
+		u := url.URL{Scheme: driver, Host: addr, User: url.UserPassword("j2l", password),
+			Path: "/j2l_test", RawQuery: "hostaddr=127.0.0.1&sslmode=disable"}
 		dsn = u.String()
-		lookup = "SELECT order_no FROM jpl_orders WHERE id = $1"
+		lookup = "SELECT order_no FROM j2l_orders WHERE id = $1"
 	default:
-		log.Fatal("JPL_DB must be mysql or postgres")
+		log.Fatal("J2L_DB must be mysql or postgres")
 	}
 
 	ctx := context.Background()
@@ -68,8 +68,8 @@ func main() {
 	}
 	snapshot(conn.QueryRowContext(ctx, string(query)))
 	for _, stmt := range []string{
-		"UPDATE jpl_orders SET order_no = 101 WHERE id = 2",
-		"UPDATE jpl_orders SET customer_id = 99 WHERE id = 2",
+		"UPDATE j2l_orders SET order_no = 101 WHERE id = 2",
+		"UPDATE j2l_orders SET customer_id = 99 WHERE id = 2",
 	} {
 		tx, err := conn.BeginTx(ctx, nil)
 		check(err)
@@ -79,7 +79,7 @@ func main() {
 		check(tx.Rollback())
 	}
 	for _, partial := range []bool{false, true} {
-		const first = "INSERT INTO jpl_orders VALUES (4,104,1)"
+		const first = "INSERT INTO j2l_orders VALUES (4,104,1)"
 		if partial {
 			_, err = conn.ExecContext(ctx, first)
 			check(err)
@@ -90,7 +90,7 @@ func main() {
 			_, err = tx.ExecContext(ctx, first)
 			check(err)
 		}
-		_, err = tx.ExecContext(ctx, "INSERT INTO jpl_orders VALUES (5,105,2)")
+		_, err = tx.ExecContext(ctx, "INSERT INTO j2l_orders VALUES (5,105,2)")
 		check(err)
 		check(tx.Rollback())
 		snapshot(conn.QueryRowContext(ctx, string(query)))
@@ -111,5 +111,5 @@ func main() {
 	}
 	observe(1, lookup, 1)
 	observe(2, lookup, 2)
-	observe(3, "SELECT order_no FROM jpl_orders WHERE id = 3")
+	observe(3, "SELECT order_no FROM j2l_orders WHERE id = 3")
 }

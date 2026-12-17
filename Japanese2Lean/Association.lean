@@ -1,6 +1,6 @@
 import Init
 
-namespace Jpl.Association
+namespace J2l.Association
 
 /-!
 A request operates on singular associations with successful writes, no external
@@ -286,4 +286,4 @@ theorem step_correct (cmd : Cmd) (db : Flags) (rollback : Bool) (past : List Str
     simp only [empty_view] at d e
     exact Prod.ext d e
 
-end Jpl.Association
+end J2l.Association

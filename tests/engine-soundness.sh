@@ -5,7 +5,7 @@ trap 'rm -rf "$tmp"' EXIT
 
 verdict() {
   local file=$1 code=$2 label=$3 status=0
-  bin/jpl check "$file" > "$tmp/out" || status=$?
+  bin/j2l check "$file" > "$tmp/out" || status=$?
   if [[ $status != "$code" || $(head -n 1 "$tmp/out") != *"　$label" ]] ||
       { [[ $code != 0 ]] && grep -Fq '証明済み' "$tmp/out"; }; then
     echo "expected $label (exit $code)" >&2
@@ -81,11 +81,11 @@ cat > "$tmp/trace" <<'JSON'
   {"operation":"入金","after":{"残高":9007199254740993,"入金前":9007199254740992}}
 ]}
 JSON
-bin/jpl replay "$tmp/model" "$tmp/trace" > "$tmp/out"
+bin/j2l replay "$tmp/model" "$tmp/trace" > "$tmp/out"
 grep -Fq '"status":"一致"' "$tmp/out"
 sed 's/9007199254740993/9007199254740992/' "$tmp/trace" > "$tmp/rounded"
 status=0
-bin/jpl replay "$tmp/model" "$tmp/rounded" > "$tmp/out" || status=$?
+bin/j2l replay "$tmp/model" "$tmp/rounded" > "$tmp/out" || status=$?
 test "$status" = 1
 grep -Fq '"field":"残高"' "$tmp/out"
 grep -Eq '"expected":9007199254740993[,}]' "$tmp/out"
@@ -95,7 +95,7 @@ grep -Eq '"actual":9007199254740992[,}]' "$tmp/out"
 # not turn this into either a successful replay or an application defect.
 sed 's/確定後 入金前 = 変更前[.]残高/確定後 入金前 = 残高/' "$tmp/model" > "$tmp/invalid"
 status=0
-bin/jpl replay "$tmp/invalid" "$tmp/trace" > "$tmp/out" 2> "$tmp/err" || status=$?
+bin/j2l replay "$tmp/invalid" "$tmp/trace" > "$tmp/out" 2> "$tmp/err" || status=$?
 test "$status" = 2
 test ! -s "$tmp/out"
 grep -Fq '入金前 = 残高' "$tmp/err"

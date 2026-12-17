@@ -45,7 +45,7 @@ type independentRow struct {
 func compareIndependent(t *testing.T, spec, action string, names []string, rows []independentRow, hints []string) {
 	t.Helper()
 	args := append([]string{"cases", spec, action}, hints...)
-	data, err := exec.Command("../../bin/jpl", args...).Output()
+	data, err := exec.Command("../../bin/j2l", args...).Output()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,7 +108,7 @@ func TestIndependentExamples(t *testing.T) {
 			key := strings.Join([]string{flag(*c.Cancelled), flag(*c.AlreadyPaid), flag(*c.Paid)}, ",")
 			rows = append(rows, independentRow{key, *c.Want, renewal(*c.Paid, *c.Cancelled, *c.AlreadyPaid)})
 		}
-		compareIndependent(t, "../../examples/サブスク更新.jpl", "今回の入金額", []string{"解約済み", "今月分の入金済み", "決済成功"}, rows, nil)
+		compareIndependent(t, "../../examples/サブスク更新.j2l", "今回の入金額", []string{"解約済み", "今月分の入金済み", "決済成功"}, rows, nil)
 	})
 	t.Run("購入", func(t *testing.T) {
 		if len(cases.Checkout) == 0 {
@@ -124,6 +124,6 @@ func TestIndependentExamples(t *testing.T) {
 			hints = append(hints, strconv.FormatInt(*c.Stock, 10), strconv.FormatInt(*c.Quantity, 10))
 			rows = append(rows, independentRow{key, *c.Want, checkout(*c.Quantity, *c.Stock, *c.Paid)})
 		}
-		compareIndependent(t, "../../examples/商品購入.jpl", "注文後の在庫数", []string{"在庫数", "注文数", "決済成功"}, rows, hints)
+		compareIndependent(t, "../../examples/商品購入.j2l", "注文後の在庫数", []string{"在庫数", "注文数", "決済成功"}, rows, hints)
 	})
 }

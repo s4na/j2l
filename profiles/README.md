@@ -8,14 +8,14 @@
 
 ```sh
 make build
-bin/jpl profiles
-bin/jpl audit std:response --require 一覧 --require 詳細 --events examples/profiles/response.json
+bin/j2l profiles
+bin/j2l audit std:response --require 一覧 --require 詳細 --events examples/profiles/response.json
 ```
 
 [入力例](../examples/profiles/response.json) は、本文だけを一覧で読める人と、詳細を読めない人の記録です。次は、本文と一緒に本人用のメモを返してしまった例です。
 
 ```sh
-bin/jpl audit std:response --events - <<'JSON'
+bin/j2l audit std:response --events - <<'JSON'
 [{"operation":"一覧","allowed":true,"present":true,"allowedFields":["body"],"fields":["body","memo"]}]
 JSON
 ```
@@ -24,7 +24,7 @@ JSON
 
 ## 課金と在庫を仕様とは別に検査する
 
-`bin/jpl audit std:renewal --events examples/profiles/renewal.json` で、更新と再処理の両方を検査できます。契約額や処理前の状態は契約台帳や在庫記録から、処理後の値は実際の結果から渡してください。[Go のテスト](../adapters/goimpl/settlement_test.go)では同じ記録形式で二重課金と過剰販売を検出します。
+`bin/j2l audit std:renewal --events examples/profiles/renewal.json` で、更新と再処理の両方を検査できます。契約額や処理前の状態は契約台帳や在庫記録から、処理後の値は実際の結果から渡してください。[Go のテスト](../adapters/goimpl/settlement_test.go)では同じ記録形式で二重課金と過剰販売を検出します。
 
 | 検査計画 | 必要な記録と検査範囲 |
 |---|---|
@@ -67,8 +67,8 @@ JSON
 ### 更新と再送を追う
 
 ```sh
-bin/jpl audit std:history --events examples/profiles/history.json
-bin/jpl audit std:redelivery --events examples/profiles/redelivery.json
+bin/j2l audit std:history --events examples/profiles/history.json
+bin/j2l audit std:redelivery --events examples/profiles/redelivery.json
 ```
 
 履歴は `stream` ごとに入力順で調べます。操作名が「完了する」から「再開する」に変わっても同じ対象なら連番を続けます。対象ごとに2件以上なければ、連続性は未確認です。
@@ -82,7 +82,7 @@ bin/jpl audit std:redelivery --events examples/profiles/redelivery.json
 ### SQLと応答と画面表示をまとめて調べる
 
 ```sh
-bin/jpl audit std:security --events examples/profiles/security.json --json
+bin/j2l audit std:security --events examples/profiles/security.json --json
 ```
 
 [入力例](../examples/profiles/security.json)のように、次の3種類の記録を同じ配列に入れます。いずれかを省くと「未確認」になります。検査項目を絞るには `std:sql`、`std:access`、`std:response`、`std:text` などを個別に使います。
@@ -110,7 +110,7 @@ go test -count=1 -v -run '^TestSecurity' ./profiles ./tests/demo-go-app
 1件を同期的に更新する操作と、全行で同じ項目を公開する一覧を対象にします。[入力例](../examples/profiles/rails.json)のように `更新` と `一覧` の両方を記録します。どちらかが欠けると「未確認」になります。片方だけ使うときは、[検査計画](rails.json)から必要な `checks` を選びます。
 
 ```sh
-bin/jpl audit std:rails --events examples/profiles/rails.json --json
+bin/j2l audit std:rails --events examples/profiles/rails.json --json
 ```
 
 | 操作 | テスト側で決める条件 | 実装から記録する値 |
@@ -129,7 +129,7 @@ bin/jpl audit std:rails --events examples/profiles/rails.json --json
 ### SQL の引数を確かめる
 
 ```sh
-bin/jpl audit std:sql --events examples/profiles/sql.json --json
+bin/j2l audit std:sql --events examples/profiles/sql.json --json
 ```
 
 [入力例](../examples/profiles/sql.json)では同じ検索に2種類の入力を渡しています。各回で引数が1個以上あり、対象の値が引数に含まれたことを確認します。同じ操作の2件目以降は、初回と入力例のラベルが異なり、SQL 文の識別子と引数の数が一致することも調べます。操作ごとに2件以上必要です。SQL 文の構造が変わる検索条件は操作名を分けてください。
@@ -145,15 +145,15 @@ bin/jpl audit std:sql --events examples/profiles/sql.json --json
 すべての `operation` が `*` の標準の計画は、渡されたすべての操作に適用されます。記録のない操作も検査対象に含めるには、次のいずれかを指定します。
 
 - `--require 操作名` を繰り返すと、必須の操作ごとに記録があるか確認できます。
-- `--source パス` を繰り返すと、[ソースから抽出した関数](../docs/framework.md#検査漏れを調べる)と照合できます。標準の計画で使う場合、`operation` には同じ場所から実行した `bin/jpl inventory パス` の出力を使います。関数の実行と記録の収集はアプリ側で行います。検査条件を共有する関数が入ったファイルを選んでください。
+- `--source パス` を繰り返すと、[ソースから抽出した関数](../docs/framework.md#検査漏れを調べる)と照合できます。標準の計画で使う場合、`operation` には同じ場所から実行した `bin/j2l inventory パス` の出力を使います。関数の実行と記録の収集はアプリ側で行います。検査条件を共有する関数が入ったファイルを選んでください。
 
 [CLI テスト](../tests/profiles.sh)では関数を追加して記録を取らなかった場合に「未確認」になることを確かめます。空の記録、項目の欠落、型の不一致も未確認です。違反または未確認があれば終了コード 1、JSON の重複キーや計画の誤りは 2、すべて確認できたときは 0 です。`--json` で各判定を取得できます。
 
 ## 自分のアプリに合わせる
 
 ```sh
-bin/jpl profiles std:response > bin/my-response.json
-bin/jpl audit bin/my-response.json --events examples/profiles/response.json
+bin/j2l profiles std:response > bin/my-response.json
+bin/j2l audit bin/my-response.json --events examples/profiles/response.json
 ```
 
 出力した JSON の `args` をアプリの記録に合わせて変更できます。特定の操作だけに適用したい場合は `operation` の `*` を操作名に置き換えます。複数の性質を組み合わせる場合は [検証フレームワーク](../framework/README.md)、条件そのものを書く場合は [ライブラリ](../libraries/README.md) を参照してください。

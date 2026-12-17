@@ -19,11 +19,11 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
-	os.Exit(run(filepath.Join(filepath.Dir(exe), "jpl-core"), os.Args[1:]))
+	os.Exit(run(filepath.Join(filepath.Dir(exe), "j2l-core"), os.Args[1:]))
 }
 
 func usage() int {
-	fmt.Fprintln(os.Stderr, "使い方  jpl (check|html|explore|induct|quint) FILE | jpl replay MODEL TRACE.json | jpl refine MODEL MACHINE.json | jpl refine-http CONTRACT.json TRACE.json | jpl verify FILE [tlc|apalache|veil|all] | jpl cases FILE ACTION [INT...] | jpl libraries [FILE...] | jpl profiles [std:NAME] | jpl inventory PATH... | jpl expand PLAN | jpl audit (PLAN|FILE.jpllib|std:NAME) [--events FILE | --terraform FILE] [--require OP] [--source PATH] [--json] | jpl lint FILE... | jpl fmt [-w|-check] FILE...")
+	fmt.Fprintln(os.Stderr, "使い方  j2l (check|html|explore|induct|quint) FILE | j2l replay MODEL TRACE.json | j2l refine MODEL MACHINE.json | j2l refine-http CONTRACT.json TRACE.json | j2l verify FILE [tlc|apalache|veil|all] | j2l cases FILE ACTION [INT...] | j2l libraries [FILE...] | j2l profiles [std:NAME] | j2l inventory PATH... | j2l expand PLAN | j2l audit (PLAN|FILE.j2llib|std:NAME) [--events FILE | --terraform FILE] [--require OP] [--source PATH] [--json] | j2l lint FILE... | j2l fmt [-w|-check] FILE...")
 	return 2
 }
 
@@ -140,7 +140,7 @@ func process(core string, paths []string, mode string) int {
 			continue
 		}
 		src := string(data)
-		if filepath.Ext(path) == ".jpllib" {
+		if filepath.Ext(path) == ".j2llib" {
 			status = max(status, libraryFile(path, src, mode))
 			continue
 		}

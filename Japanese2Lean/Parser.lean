@@ -1,6 +1,6 @@
 import Japanese2Lean.Model
 
-namespace Jpl
+namespace J2l
 private abbrev Result := Except String
 
 private def trim (s : String) := s.trimAscii.toString
@@ -155,4 +155,4 @@ def parse (source : String) : Result Spec := do
       s ← (addLine s part (i+1) line).mapError fun msg => s!"{i+1}行目 {msg}"
   if s.inputs.isEmpty || s.claims.isEmpty then throw "入力と保証をそれぞれ1件以上書いてください"
   return s
-end Jpl
+end J2l

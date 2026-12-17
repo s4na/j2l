@@ -1,7 +1,7 @@
 import Japanese2Lean.Machine
 import Lean.Data.Json
 
-namespace Jpl.Machine
+namespace J2l.Machine
 open Lean (Json toJson)
 
 private def readState (m : Model) (data : Json) (step : Nat) : Except String Env := do
@@ -208,4 +208,4 @@ theorem replay_iff (m : Model) (src : String) :
     | none => simp [pure, Except.pure]
     | some err => cases err <;> simp [pure, Except.pure, throw]
 
-end Jpl.Machine
+end J2l.Machine

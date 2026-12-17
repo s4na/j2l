@@ -7,7 +7,7 @@ replay() {
   local want=$1 trace=$2 status=0
   shift 2
   printf '%s\n' "$trace" > "$tmp/trace.json"
-  bin/jpl replay systems/販売.jpl "$tmp/trace.json" > "$tmp/out" 2> "$tmp/err" || status=$?
+  bin/j2l replay systems/販売.j2l "$tmp/trace.json" > "$tmp/out" 2> "$tmp/err" || status=$?
   if [[ $status != "$want" ]]; then
     echo "replay: expected exit $want, got $status" >&2
     cat "$tmp/trace.json" "$tmp/out" "$tmp/err" >&2

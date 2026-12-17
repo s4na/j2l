@@ -1,5 +1,5 @@
 import Japanese2Lean.Model
-namespace Jpl.Node
+namespace J2l.Node
 
 -- Mathematical interpretation of predicates over the evaluated integer terms.
 def holds (xs : Env) : Node .boolean → Prop
@@ -39,4 +39,4 @@ theorem choose_eval (xs : Env) (p : Node .boolean) (a b : Node .number) [Decidab
   · next h => rw [ite_eq_left ((eval_iff xs p).mp h)]
   · next h => rw [ite_eq_right (mt (eval_iff xs p).mpr h)]
 
-end Jpl.Node
+end J2l.Node

@@ -1,6 +1,6 @@
 # 実行していない操作列まで仕様と照合する
 
-`bin/jpl refine MODEL MACHINE.json` は、実装の動きを表す遷移表と日本語の仕様を比べます。調べる性質は「どの操作を何回繰り返しても、表の各手の結果が仕様に従うか」です。遷移表が実装の動きを正しく表すことが前提です。実装から表を作る方法はアプリごとに異なります。[Fizzy の例](../tests/fizzy/README.md) では、Ruby から取り出した命令列と表を別の Lean の検査器で照合します。Rails の関連キャッシュ、HTTP、DB の実測とも比べます。
+`bin/j2l refine MODEL MACHINE.json` は、実装の動きを表す遷移表と日本語の仕様を比べます。調べる性質は「どの操作を何回繰り返しても、表の各手の結果が仕様に従うか」です。遷移表が実装の動きを正しく表すことが前提です。実装から表を作る方法はアプリごとに異なります。[Fizzy の例](../tests/fizzy/README.md) では、Ruby から取り出した命令列と表を別の Lean の検査器で照合します。Rails の関連キャッシュ、HTTP、DB の実測とも比べます。
 
 ## 試し方
 
@@ -8,7 +8,7 @@
 
 ```sh
 make build
-cat > bin/duty.jpl <<'SPEC'
+cat > bin/duty.j2l <<'SPEC'
 システム「当番の交代」
   初期 担当者 = 0
   初期 交代回数 = 0
@@ -30,7 +30,7 @@ cat > bin/duty.json <<'JSON'
   ]
 }
 JSON
-bin/jpl refine bin/duty.jpl bin/duty.json
+bin/j2l refine bin/duty.j2l bin/duty.json
 ```
 
 結果は「条件付きで証明済み」です。2行目の増分だけを2にすると、`b` から交代したときに、交代回数が期待値2に対して3になると分かります。`steps` は初期状態からそこまでの操作列です。

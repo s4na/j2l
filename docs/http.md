@@ -1,6 +1,6 @@
 # HTTP の入出力と保存結果をまとめて照合する
 
-`jpl refine-http` は、各状態で各操作を1回ずつ実行した記録を、あらかじめ書いた仕様と照合します。たとえば、応答の ID が正しくても、仕様にない項目が配列の中に一つでもあれば不一致になります。
+`j2l refine-http` は、各状態で各操作を1回ずつ実行した記録を、あらかじめ書いた仕様と照合します。たとえば、応答の ID が正しくても、仕様にない項目が配列の中に一つでもあれば不一致になります。
 
 ## 手元で試す
 
@@ -51,7 +51,7 @@
 ```
 
 ```sh
-bin/jpl refine-http contract.json trace.json
+bin/j2l refine-http contract.json trace.json
 ```
 
 上の例は「一致」になります。記録の `response.body.json` に `"internal_note": "例"` を加えると、次のように最初の不一致が返ります。

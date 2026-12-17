@@ -1,7 +1,7 @@
 import Japanese2Lean.Refinement
 import Std.Data.HashMap
 
-namespace Jpl.Refinement
+namespace J2l.Refinement
 open Lean (Json toJson)
 
 -- Named concrete states may project to the same model valuation. Keep their
@@ -123,4 +123,4 @@ def refine (m : Machine.Model) (input : String) : IO (Bool × Json) := do
     ("states", toJson t.states.length), ("transitions", toJson t.links.length),
     ("counters", toJson t.counters.length)])
 
-end Jpl.Refinement
+end J2l.Refinement

@@ -3,7 +3,7 @@ require "test_helper"
 require "open3"
 require "tempfile"
 
-class JplContractsTest < ActionDispatch::IntegrationTest
+class J2lContractsTest < ActionDispatch::IntegrationTest
   test "board membership changes appear in the reader's JSON index" do
     board = boards(:private)
     reader = users(:david)
@@ -51,7 +51,7 @@ class JplContractsTest < ActionDispatch::IntegrationTest
   test "every model transition agrees with the card API and stored effects" do
     sign_in_as :kevin
     card = cards(:logo)
-    traces = JSON.parse(File.read(ENV.fetch("JPL_TRACES")))
+    traces = JSON.parse(File.read(ENV.fetch("J2L_TRACES")))
     states = traces.to_h { |t| [t.fetch("steps"), Integer(t.fetch("state").fetch(0))] }
     actions = %w[完了する 再開する]
     assert_equal [[], [actions.first]].product(actions).map(&:flatten).sort, states.keys.sort
@@ -132,7 +132,7 @@ class JplContractsTest < ActionDispatch::IntegrationTest
     Tempfile.create("observations") do |file|
       file.write(JSON.generate(rows))
       file.flush
-      out, err, status = Open3.capture3(ENV.fetch("JPL_BIN"), "audit", "std:#{profile}",
+      out, err, status = Open3.capture3(ENV.fetch("J2L_BIN"), "audit", "std:#{profile}",
         "--events", file.path, "--json")
       assert_equal exit_code, status.exitstatus, "#{err}\n#{out}"
       JSON.parse(out)

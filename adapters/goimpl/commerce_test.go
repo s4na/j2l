@@ -101,7 +101,7 @@ func TestCommerceMapped(t *testing.T) {
 			if tc.defect != "" {
 				m.Function = tc.defect
 			}
-			count, err := goimpl.CheckMapped(context.Background(), "../../bin/jpl", "../../examples/"+tc.spec+".jpl", m, tc.fn)
+			count, err := goimpl.CheckMapped(context.Background(), "../../bin/j2l", "../../examples/"+tc.spec+".j2l", m, tc.fn)
 			if tc.wantError != "" {
 				if err == nil || !strings.Contains(err.Error(), tc.wantError) {
 					t.Fatalf("想定した違反 %q を検出できませんでした: %v", tc.wantError, err)

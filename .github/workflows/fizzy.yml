@@ -10,7 +10,7 @@ on:
       - Main.lean
       - lean-toolchain
       - lakefile.toml
-      - cmd/jpl/**
+      - cmd/j2l/**
       - internal/strictjson/**
       - adapters/inventory/**
       - framework/**

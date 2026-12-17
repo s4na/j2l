@@ -15,17 +15,17 @@ git diff --no-renames --no-ext-diff --name-only -z --diff-filter=MDT "$start" "$
 review=0
 while IFS= read -r -d '' file; do
   case "$file" in
-    *.jpl|*.jpllib) reason='保証、前提、操作または入力範囲の変更' ;;
+    *.j2l|*.j2llib) reason='保証、前提、操作または入力範囲の変更' ;;
     *.names.json) reason='名前の対応変更' ;;
-    *.json|*.golden|*.expected|requirements/*|independent/*|.agents/skills/jpl-independent/*) reason='期待値、要件または検査設定の変更' ;;
+    *.json|*.golden|*.expected|requirements/*|independent/*|.agents/skills/j2l-independent/*) reason='期待値、要件または検査設定の変更' ;;
     *.md) continue ;;
     tests/*|*_test.*|*.test.*|*.spec.*|test.sh|*/test.sh) reason='テストの変更' ;;
-    .github/workflows/*|scripts/*|Makefile|Japanese2Lean/*|Main.lean|kernel/*|framework/*|profiles/*|cmd/jpl/*|adapters/goimpl/*|adapters/typescript/*)
+    .github/workflows/*|scripts/*|Makefile|Japanese2Lean/*|Main.lean|kernel/*|framework/*|profiles/*|cmd/j2l/*|adapters/goimpl/*|adapters/typescript/*)
       reason='検証処理の変更' ;;
     *) continue ;;
   esac
   printf '要確認  %s  %q\n' "$reason" "$file"
-  if [[ "$file" = *.jpl || "$file" = *.jpllib ]]; then
+  if [[ "$file" = *.j2l || "$file" = *.j2llib ]]; then
     # Show the actual lines to reviewers without interpreting them as workflow commands.
     git --literal-pathspecs diff --no-ext-diff --no-textconv --no-renames --unified=0 "$start" "$head" -- "$file" |
       LC_ALL=C awk '/^[-+]/ && !/^(---|[+][+][+]) / { print "    | " $0 }'

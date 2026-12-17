@@ -6,7 +6,7 @@ on:
       - .github/workflows/databases.yml
       - tests/database/**
       - tests/demo-rails-app/**
-      - cmd/jpl/**
+      - cmd/j2l/**
       - framework/**
       - internal/strictjson/**
       - kernel/**
@@ -44,27 +44,27 @@ jobs:
           BUNDLE_WITH: databases
           BUNDLE_FROZEN: "true"
         run: |
-          mise exec go@1.25.10 -- go build -o bin/jpl ./cmd/jpl
+          mise exec go@1.25.10 -- go build -o bin/j2l ./cmd/j2l
           mise exec go@1.25.10 -- go vet -tags databases ./tests/database
           cd tests/demo-rails-app
           mise exec ruby@4.0.8 -- bundle install
       - name: Test direct SQL, Go and Rails against both servers
         run: |
-          export JPL_DB_PASSWORD="$(openssl rand -hex 24)"
-          echo "::add-mask::$JPL_DB_PASSWORD"
-          export MYSQL_PASSWORD="$JPL_DB_PASSWORD" POSTGRES_PASSWORD="$JPL_DB_PASSWORD"
-          docker run -d --name jpl-mysql -p 127.0.0.1:13306:3306 \
-            -e MYSQL_DATABASE=jpl_test -e MYSQL_USER=jpl -e MYSQL_PASSWORD -e MYSQL_RANDOM_ROOT_PASSWORD=yes \
+          export J2L_DB_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$J2L_DB_PASSWORD"
+          export MYSQL_PASSWORD="$J2L_DB_PASSWORD" POSTGRES_PASSWORD="$J2L_DB_PASSWORD"
+          docker run -d --name j2l-mysql -p 127.0.0.1:13306:3306 \
+            -e MYSQL_DATABASE=j2l_test -e MYSQL_USER=j2l -e MYSQL_PASSWORD -e MYSQL_RANDOM_ROOT_PASSWORD=yes \
             mysql:8.4.11@sha256:0f51e63e537a1f176423fa03ef559aabe6fa4372a53160a44bc7e75da7d15364
-          docker run -d --name jpl-postgres -p 127.0.0.1:15432:5432 \
-            -e POSTGRES_DB=jpl_test -e POSTGRES_USER=jpl -e POSTGRES_PASSWORD \
+          docker run -d --name j2l-postgres -p 127.0.0.1:15432:5432 \
+            -e POSTGRES_DB=j2l_test -e POSTGRES_USER=j2l -e POSTGRES_PASSWORD \
             postgres:17.11@sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f
           for i in {1..60}; do
-            if MYSQL_PWD="$JPL_DB_PASSWORD" mysql -h 127.0.0.1 -P 13306 -u jpl jpl_test -e 'SELECT 1' &&
-               PGPASSWORD="$JPL_DB_PASSWORD" psql -h 127.0.0.1 -p 15432 -U jpl -d jpl_test -c 'SELECT 1'; then
+            if MYSQL_PWD="$J2L_DB_PASSWORD" mysql -h 127.0.0.1 -P 13306 -u j2l j2l_test -e 'SELECT 1' &&
+               PGPASSWORD="$J2L_DB_PASSWORD" psql -h 127.0.0.1 -p 15432 -U j2l -d j2l_test -c 'SELECT 1'; then
               break
             fi
             sleep 1
           done
-          JPL_DB_PORT=13306 mise exec go@1.25.10 ruby@4.0.8 -- bash tests/database/test.sh mysql
-          JPL_DB_PORT=15432 mise exec go@1.25.10 ruby@4.0.8 -- bash tests/database/test.sh postgres
+          J2L_DB_PORT=13306 mise exec go@1.25.10 ruby@4.0.8 -- bash tests/database/test.sh mysql
+          J2L_DB_PORT=15432 mise exec go@1.25.10 ruby@4.0.8 -- bash tests/database/test.sh postgres

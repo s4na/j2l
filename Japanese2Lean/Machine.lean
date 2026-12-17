@@ -1,6 +1,6 @@
 import Japanese2Lean.Verifier
 
-namespace Jpl
+namespace J2l
 namespace Machine
 
 structure Action where
@@ -124,4 +124,4 @@ def inductionCode (m : Model) : String := Id.run do
   return code ++ s!"theorem preserved {binders} (h : Reach {args}) : {inv} := by\n  induction h <;> omega\n" ++ posts
 
 end Machine
-end Jpl
+end J2l

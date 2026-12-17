@@ -9,11 +9,11 @@
 ```sh
 bash adapters/quint/setup.sh
 export PATH="$PWD/adapters/quint/node_modules/.bin:$PATH"
-bin/jpl quint systems/販売.jpl > jpl.qnt
-quint typecheck jpl.qnt
-quint verify jpl.qnt --backend tlc --invariant safe
-quint verify jpl.qnt --backend apalache --invariant safe --max-steps 10
-quint verify jpl.qnt --backend veil --invariant safe
+bin/j2l quint systems/販売.j2l > j2l.qnt
+quint typecheck j2l.qnt
+quint verify j2l.qnt --backend tlc --invariant safe
+quint verify j2l.qnt --backend apalache --invariant safe --max-steps 10
+quint verify j2l.qnt --backend veil --invariant safe
 ```
 
 [変換処理](../../Japanese2Lean/Quint.lean) は、Lean の証明と同じ [状態モデル](../../Japanese2Lean/Machine.lean) を使います。

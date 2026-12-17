@@ -4,7 +4,7 @@ require "json"
 require_relative "connect"
 
 class TestOrder < ActiveRecord::Base
-  self.table_name = "jpl_orders"
+  self.table_name = "j2l_orders"
   self.primary_key = "id"
 end
 

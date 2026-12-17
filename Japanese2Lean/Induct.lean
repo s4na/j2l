@@ -1,6 +1,6 @@
 import Japanese2Lean.Machine
 
-namespace Jpl.Machine
+namespace J2l.Machine
 
 -- The generated Reach relation quantifies over finite derivations. Its
 -- induction rule needs neither an enumerated graph nor a bound on counters.
@@ -17,4 +17,4 @@ def induct (m : Model) : IO UInt32 := do
   IO.println "各操作を実行できる状態に到達するかは確認していません。"
   return 0
 
-end Jpl.Machine
+end J2l.Machine

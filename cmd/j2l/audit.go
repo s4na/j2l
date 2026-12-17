@@ -155,12 +155,12 @@ func modelReport(core string, p *framework.Plan, asJSON bool, expand bool) int {
 		fmt.Print(src)
 		return 0
 	}
-	dir, err := os.MkdirTemp("", "jpl-model-")
+	dir, err := os.MkdirTemp("", "j2l-model-")
 	if err != nil {
 		return problem(err)
 	}
 	defer os.RemoveAll(dir)
-	file := filepath.Join(dir, "expanded.jpl")
+	file := filepath.Join(dir, "expanded.j2l")
 	if err = os.WriteFile(file, []byte(src), 0600); err != nil {
 		return problem(err)
 	}
@@ -213,9 +213,9 @@ func audit(core string, args []string) int {
 			return problem(errors.New("標準の検査計画には --events で実行記録を渡してください"))
 		}
 		load = profiles.Load
-	} else if filepath.Ext(args[1]) == ".jpllib" {
+	} else if filepath.Ext(args[1]) == ".j2llib" {
 		if *tf != "" || args[0] == "expand" || len(paths) > 0 {
-			return problem(errors.New("概念の照合には audit FILE.jpllib --events FILE を使ってください"))
+			return problem(errors.New("概念の照合には audit FILE.j2llib --events FILE を使ってください"))
 		}
 		load = framework.LoadConcepts
 	} else if len(paths) > 0 {

@@ -1,6 +1,6 @@
 # Quint の操作列を販売 API で再生する
 
-[販売モデル](../../systems/販売.jpl) に [検査計画](../../examples/framework/model.json) の条件を追加し、Lean で検証して Quint に変換し、TLC で不変条件と事後条件を検査します。次に同じファイルを `quint run --mbt` に渡します。出力した ITF（Informal Trace Format）には、選ばれた操作名と各操作の直後の状態が入ります。[共通テスト](replay_test.go) はこのファイルを一度読み、[Go](../demo-go-app) と [Rails](../demo-rails-app) のサーバーをそれぞれ新しい SQLite ファイルで起動します。
+[販売モデル](../../systems/販売.j2l) に [検査計画](../../examples/framework/model.json) の条件を追加し、Lean で検証して Quint に変換し、TLC で不変条件と事後条件を検査します。次に同じファイルを `quint run --mbt` に渡します。出力した ITF（Informal Trace Format）には、選ばれた操作名と各操作の直後の状態が入ります。[共通テスト](replay_test.go) はこのファイルを一度読み、[Go](../demo-go-app) と [Rails](../demo-rails-app) のサーバーをそれぞれ新しい SQLite ファイルで起動します。
 
 ## 実行
 

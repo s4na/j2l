@@ -30,7 +30,7 @@ func Read(name string) ([]byte, error) {
 			return data, nil
 		}
 	}
-	return nil, fmt.Errorf("標準の検査計画 %q がありません。jpl profiles で一覧を確認してください", name)
+	return nil, fmt.Errorf("標準の検査計画 %q がありません。j2l profiles で一覧を確認してください", name)
 }
 
 func Load(name string) (*framework.Plan, error) {

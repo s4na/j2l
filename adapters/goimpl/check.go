@@ -1,4 +1,4 @@
-// Package goimpl compares a running Go function with cases computed by jpl.
+// Package goimpl compares a running Go function with cases computed by j2l.
 package goimpl
 
 import (
@@ -93,7 +93,7 @@ func check(ctx context.Context, binary, spec, action string, fn any, m *Mapping)
 	data, err := cmd.Output()
 	if err != nil {
 		if e, ok := err.(*exec.ExitError); ok {
-			return 0, fmt.Errorf("jpl: %w %s", err, e.Stderr)
+			return 0, fmt.Errorf("j2l: %w %s", err, e.Stderr)
 		}
 		return 0, err
 	}

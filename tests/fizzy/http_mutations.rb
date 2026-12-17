@@ -10,13 +10,13 @@ module HttpMutations
 
   VIEW = "app/views/cards/_card.json.jbuilder"
   FIELD = "internal_note"
-  CANARY = "JPL_CANARY_NO_LOG"
+  CANARY = "J2L_CANARY_NO_LOG"
   GET_CARD = "取得する"
   JSON_PATH = %w[response body json].freeze
 
   def run
-    root = File.realpath(ENV.fetch("JPL_SCRATCH"))
-    app = File.join(root, "fizzy-#{ENV.fetch('JPL_REVISION')}")
+    root = File.realpath(ENV.fetch("J2L_SCRATCH"))
+    app = File.join(root, "fizzy-#{ENV.fetch('J2L_REVISION')}")
     unless ENV["RAILS_ENV"] == "test" && Dir.pwd == app && !File.exist?(".git") &&
         File.realpath(ENV.fetch("TMPDIR")) == File.join(root, "work")
       raise "expected isolated Rails test tree"
@@ -42,11 +42,11 @@ module HttpMutations
 
   def measure(dir, label, extra: false)
     file = File.join(dir, "#{label}.json")
-    log, run = Open3.capture2e({"JPL_HTTP" => file}, "bundle", "exec", "bin/rails", "test",
+    log, run = Open3.capture2e({"J2L_HTTP" => file}, "bundle", "exec", "bin/rails", "test",
       File.join(__dir__, "http_test.rb"), "--seed", "42")
-    markers = log.lines.grep(/^JPL_HTTP /).map(&:chomp)
+    markers = log.lines.grep(/^J2L_HTTP /).map(&:chomp)
     unless run.success? && log.match?(/^1 runs, [1-9]\d* assertions, 0 failures, 0 errors, 0 skips$/) &&
-        markers == ["JPL_HTTP rows=12 observations=17"] && File.file?(file)
+        markers == ["J2L_HTTP rows=12 observations=17"] && File.file?(file)
       raise "#{label}: incomplete Rails HTTP test"
     end
     evidence = parse(File.read(file))
@@ -124,7 +124,7 @@ module HttpMutations
   end
 
   def verify(label, file, extra_path)
-    out, err, status = Open3.capture3(ENV.fetch("JPL_BIN"), "refine-http", File.join(__dir__, "http.json"), file)
+    out, err, status = Open3.capture3(ENV.fetch("J2L_BIN"), "refine-http", File.join(__dir__, "http.json"), file)
     raise "#{label}: canary in CLI output" if out.include?(CANARY) || err.include?(CANARY)
     raise "#{label}: unexpected refine-http exit" unless status.exitstatus == (extra_path ? 1 : 0)
     result = parse(out)

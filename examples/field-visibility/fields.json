@@ -1,5 +1,5 @@
 {
-  "imports": ["カード.jpllib"],
+  "imports": ["カード.j2llib"],
   "operations": ["管理者がカードを読む", "一般利用者がカードを読む"],
   "checks": [
     {

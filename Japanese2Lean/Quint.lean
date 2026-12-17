@@ -1,6 +1,6 @@
 import Japanese2Lean.Machine
 
-namespace Jpl.Machine
+namespace J2l.Machine
 
 -- Keep user text out of the generated program. Indices follow declaration order.
 private def opSymbol : Op → String
@@ -35,7 +35,7 @@ def quintSource (m : Model) : String := Id.run do
   let n := m.fields.length
   let vars := (List.range n).map names
   let live := !m.recurring.isEmpty
-  let mut q := "module jpl {\n" ++ String.join (vars.map fun v => s!"  var {v}: int\n")
+  let mut q := "module j2l {\n" ++ String.join (vars.map fun v => s!"  var {v}: int\n")
   q := q ++ "  var postOk: bool\n"
   if live then q := q ++ "  var tick: bool\n"
   let init := m.initial.zipIdx.map fun (x,i) => s!"v{i}' = {x}"
@@ -53,7 +53,7 @@ def quintSource (m : Model) : String := Id.run do
     q := q ++ s!"  action move{k} = " ++ block ([guard] ++ writes ++ [s!"postOk' = {post}"] ++ more)
     steps := steps ++ [s!"move{k}"]
     enabled := enabled ++ [guard]
-  -- JPL treats a terminal node as an infinite self-loop.
+  -- J2L treats a terminal node as an infinite self-loop.
   let idle := ["not(" ++ String.intercalate " or " enabled ++ ")"] ++
     (vars.map fun v => s!"{v}' = {v}") ++ ["postOk' = postOk"] ++ if live then ["tick' = not(tick)"] else []
   q := q ++ "  action stopped = " ++ block idle
@@ -65,4 +65,4 @@ def quintSource (m : Model) : String := Id.run do
     q := q ++ "  temporal progress = weakFair(step, tick) implies " ++ conjunction goals ++ "\n"
   return q ++ "}\n"
 
-end Jpl.Machine
+end J2l.Machine

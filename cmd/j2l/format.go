@@ -52,7 +52,7 @@ func replaceFile(path, src string) error {
 	if !info.Mode().IsRegular() {
 		return fmt.Errorf("%s は通常ファイルではありません", path)
 	}
-	f, err := os.CreateTemp(filepath.Dir(path), ".jpl-*")
+	f, err := os.CreateTemp(filepath.Dir(path), ".j2l-*")
 	if err != nil {
 		return err
 	}

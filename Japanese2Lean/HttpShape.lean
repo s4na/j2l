@@ -1,6 +1,6 @@
 import Lean.Data.Json
 
-namespace Jpl.Http
+namespace J2l.Http
 open Lean (Json)
 
 abbrev Bindings := List (String × Json)
@@ -287,4 +287,4 @@ theorem nested_keys {root response env fields obj}
   | none => simp [present, required] at child
   | some v => exact ⟨v, rfl, by simpa [present] using child⟩
 
-end Jpl.Http
+end J2l.Http

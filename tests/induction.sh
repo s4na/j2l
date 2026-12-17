@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -eu
-model=tests/fizzy/history.jpl
+model=tests/fizzy/history.j2l
 tmp=$(mktemp)
 trap 'rm "$tmp"' EXIT
 
 expect_induct() {
   local want=$1 file=$2 message=$3 status=0 output
-  output=$(bin/jpl induct "$file" 2>&1) || status=$?
+  output=$(bin/j2l induct "$file" 2>&1) || status=$?
   if [[ $status != "$want" || $output != *"$message"* || $output == *反例あり* ||
         ( $status != 0 && $output == *証明済み* ) ||
         ( $status == 2 && $output == *未証明* ) ]]; then
@@ -16,8 +16,8 @@ expect_induct() {
   fi
 }
 
-bin/jpl lint "$model"
-bin/jpl fmt -check "$model"
+bin/j2l lint "$model"
+bin/j2l fmt -check "$model"
 expect_induct 0 "$model" '不変条件・事後条件を証明済み'
 
 # On the 65,537th change the total freezes, but individual counts still rise.
@@ -51,9 +51,9 @@ count_model '件数 は 0以上 かつ 件数 は 1と異なる'
 expect_induct 0 "$tmp" '不変条件を証明済み'
 
 # Safety can hold even when an operation is never enabled.
-sed 's/前提 在庫 は 1以上/前提 在庫 は 10以上/' systems/販売.jpl > "$tmp"
+sed 's/前提 在庫 は 1以上/前提 在庫 は 10以上/' systems/販売.j2l > "$tmp"
 expect_induct 0 "$tmp" '到達するかは確認していません'
-expect_induct 2 tests/models/terminal.jpl 常にいずれ
-expect_induct 2 examples/年齢制限.jpl システム用
+expect_induct 2 tests/models/terminal.j2l 常にいずれ
+expect_induct 2 examples/年齢制限.j2l システム用
 # An unavailable Lean executable is a tool failure.
 PATH="$tmp" expect_induct 2 "$model" lean

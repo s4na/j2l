@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# Run from the repository root after building jpl and installing the adapters.
+# Run from the repository root after building j2l and installing the adapters.
 set -eu
 export PATH="$PWD/adapters/quint/node_modules/.bin:$PATH" NO_COLOR=1
 tmp=$(mktemp -d)
 tmp=$(cd "$tmp" && pwd)
 trap 'rm -rf "$tmp"' EXIT
-bin/jpl expand examples/framework/model.json > "$tmp/input.jpl"
-bin/jpl check "$tmp/input.jpl"
-bin/jpl quint "$tmp/input.jpl" > "$tmp/jpl.qnt"
+bin/j2l expand examples/framework/model.json > "$tmp/input.j2l"
+bin/j2l check "$tmp/input.j2l"
+bin/j2l quint "$tmp/input.j2l" > "$tmp/j2l.qnt"
 (
   cd "$tmp"
   set -o pipefail
-  quint verify jpl.qnt --backend tlc --invariant safe --verbosity 1 | tee result
+  quint verify j2l.qnt --backend tlc --invariant safe --verbosity 1 | tee result
   grep -Fq '[ok] No violation found' result
-  quint run jpl.qnt --backend typescript --mbt --invariant safe --seed 42 \
+  quint run j2l.qnt --backend typescript --mbt --invariant safe --seed 42 \
     --max-steps 80 --out-itf trace.json --verbosity 1
 )
 go build -o "$tmp/shop" ./tests/demo-go-app

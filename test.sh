@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -eu
-bin=bin/jpl
+bin=bin/j2l
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
 
@@ -14,9 +14,9 @@ expect() {
   fi
 }
 
-for file in examples/*.jpl; do expect 0 "$file" 証明済み; done
-ticket=examples/チケット購入.jpl
-age=examples/年齢制限.jpl
+for file in examples/*.j2l; do expect 0 "$file" 証明済み; done
+ticket=examples/チケット購入.j2l
+age=examples/年齢制限.j2l
 sed '/購入枚数 は 在庫数/d' "$ticket" > "$dir/oversell"
 expect 1 "$dir/oversell" '購入後の在庫数 = -1枚'
 grep -q 証明済み "$dir/out"
@@ -55,7 +55,7 @@ sed 's/年齢制限/<script>/' "$age" > "$dir/markup"
 grep -Fq '&lt;script&gt;' "$dir/report"
 if grep -Fq '<script>' "$dir/report"; then exit 1; fi
 for n in 17 18 19; do grep -q ">${n}歳<" "$dir/report"; done
-discount=examples/会員割引.jpl
+discount=examples/会員割引.j2l
 sed 's/10000以上 なら /10000より大きい なら /' "$discount" > "$dir/off"
 expect 1 "$dir/off" '会員 = 真、購入金額 = 10000円、割引額 = 0'
 sed 's/購入金額 - 割引額/購入金額 - 会員/' "$discount" > "$dir/type"
@@ -87,7 +87,7 @@ expect 2 "$dir/chained" 'ならば'
 # Existing names containing the punctuation still denote a single input.
 sed 's/管理者/管理者ならば、本人/g' "$dir/logic" > "$dir/name-with-comma"
 expect 0 "$dir/name-with-comma" 証明済み
-sed 's/ ならば /ならば、/g' systems/投稿の公開範囲.jpl > "$dir/visibility"
+sed 's/ ならば /ならば、/g' systems/投稿の公開範囲.j2l > "$dir/visibility"
 expect 0 "$dir/visibility" '8状態 28遷移'
 sed 's/^操作/前提\
   管理者\
@@ -99,8 +99,8 @@ grep -q '>真<' "$dir/discount.html"
 grep -q '>偽<' "$dir/discount.html"
 grep -Fq '<td>真</td><td>10000円</td><td>1000</td><td>9000円</td>' "$dir/discount.html"
 grep -Fq '<td>偽</td><td>10000円</td><td>0</td><td>10000円</td>' "$dir/discount.html"
-$bin lint examples/*.jpl
-$bin fmt -check examples/*.jpl
+$bin lint examples/*.j2l
+$bin fmt -check examples/*.j2l
 sed 's/^  *//' "$age" > "$dir/raw"
 $bin fmt "$dir/raw" | cmp - "$age"
 $bin fmt -check "$dir/raw" > "$dir/out" && exit 1
@@ -111,19 +111,19 @@ cp "$dir/unit" "$dir/original"
 if $bin fmt -w "$dir/unit" 2> "$dir/out"; then exit 1; fi
 cmp "$dir/unit" "$dir/original"
 grep -q 異なる単位 "$dir/out"
-$bin lint systems/*.jpl
-$bin fmt -check systems/*.jpl
-expect 0 systems/投稿の公開範囲.jpl '8状態 28遷移'
-sed 's/更新 共有相手が読める = 一般の人が読める/更新 共有相手が読める = 共有相手が読める/' systems/投稿の公開範囲.jpl > "$dir/leak"
+$bin lint systems/*.j2l
+$bin fmt -check systems/*.j2l
+expect 0 systems/投稿の公開範囲.j2l '8状態 28遷移'
+sed 's/更新 共有相手が読める = 一般の人が読める/更新 共有相手が読める = 共有相手が読める/' systems/投稿の公開範囲.j2l > "$dir/leak"
 expect 1 "$dir/leak" '初期 → チームに共有 → 共有相手がチームを抜ける'
-expect 0 systems/販売.jpl '4状態 12遷移'
-expect 0 systems/再試行.jpl '全到達状態で確認'
-expect 1 tests/models/race.jpl 'Aが確認 → Bが確認 → Aが確定 → Bが確定'
-sed 's/更新 応答済 = 1/更新 応答済 = 0/' systems/再試行.jpl > "$dir/loop"
+expect 0 systems/販売.j2l '4状態 12遷移'
+expect 0 systems/再試行.j2l '全到達状態で確認'
+expect 1 tests/models/race.j2l 'Aが確認 → Bが確認 → Aが確定 → Bが確定'
+sed 's/更新 応答済 = 1/更新 応答済 = 0/' systems/再試行.j2l > "$dir/loop"
 expect 1 "$dir/loop" '繰り返し'
-sed 's/ロールバック後 販売済 = 変更前.販売済/ロールバック後 販売済 = 変更前.販売済 + 1/' systems/販売.jpl > "$dir/rollback"
+sed 's/ロールバック後 販売済 = 変更前.販売済/ロールバック後 販売済 = 変更前.販売済 + 1/' systems/販売.j2l > "$dir/rollback"
 expect 1 "$dir/rollback" '購入（取消）'
-sed 's/前提 在庫 は 1以上/前提 在庫 は 10以上/' systems/販売.jpl > "$dir/dead"
+sed 's/前提 在庫 は 1以上/前提 在庫 は 10以上/' systems/販売.j2l > "$dir/dead"
 expect 1 "$dir/dead" 到達不能
 cat > "$dir/growing" <<'SPEC'
 システム「増加」
@@ -143,13 +143,13 @@ bash tests/engine-soundness.sh
 bash tests/induction.sh
 bash tests/refinement.sh
 bash tests/http.sh
-bin/jpl fmt -check examples/field-visibility/管理用メモ.jpl
-bin/jpl lint examples/field-visibility/管理用メモ.jpl
+bin/j2l fmt -check examples/field-visibility/管理用メモ.j2l
+bin/j2l lint examples/field-visibility/管理用メモ.j2l
 bash examples/field-visibility/run.sh
 lake env lean --run tests/Visibility.lean examples/field-visibility/trace.json
 lake env lean --run tests/Visibility.lean examples/field-visibility/trace.json --wrong-title > "$dir/title.json"
 grep -Fq '"title":"会議の準備確認中"' "$dir/title.json"
-bin/jpl refine-http examples/field-visibility/contract.json "$dir/title.json"
+bin/j2l refine-http examples/field-visibility/contract.json "$dir/title.json"
 lake build Japanese2Lean.AssociationTable
 lake env lean tests/AssociationComparison.lean
 bash tests/spec-guard.sh

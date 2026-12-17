@@ -100,7 +100,7 @@ jobs:
         if: matrix.backend == 'tlc'
         run: |
           go vet -tags quint ./tests/replay
-          bin/jpl inventory tests/demo-rails-app/app/models/order.rb | grep -F 'order.rb#Order.purchase'
+          bin/j2l inventory tests/demo-rails-app/app/models/order.rb | grep -F 'order.rb#Order.purchase'
           bash tests/replay/test.sh
       - name: Install parser for source inventory
         if: matrix.backend == 'tlc'

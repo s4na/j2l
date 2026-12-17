@@ -1,7 +1,7 @@
 require "test_helper"
 require "json"
 
-class JplHttpTest < ActionDispatch::IntegrationTest
+class J2lHttpTest < ActionDispatch::IntegrationTest
   STATES = %w[open closed postponed].freeze
   OPERATIONS = %w[取得する 完了する 再開する 保留にする].freeze
   SENSITIVE = /cookie|auth|token|secret|signature|session|csrf|credential|api-key/i
@@ -42,8 +42,8 @@ class JplHttpTest < ActionDispatch::IntegrationTest
     end
     assert_equal 12, exchanges.size
     assert_equal 17, observations.size
-    File.write(ENV.fetch("JPL_HTTP"), JSON.generate(bindings: bindings, exchanges: exchanges, observations: observations))
-    puts "JPL_HTTP rows=#{exchanges.size} observations=#{observations.size}"
+    File.write(ENV.fetch("J2L_HTTP"), JSON.generate(bindings: bindings, exchanges: exchanges, observations: observations))
+    puts "J2L_HTTP rows=#{exchanges.size} observations=#{observations.size}"
   end
 
   private
