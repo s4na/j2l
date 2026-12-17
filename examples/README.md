@@ -11,10 +11,46 @@ bin/j2l audit std:response --events examples/profiles/response.json --require �
 
 | 使用例 | 実装とテスト |
 |---|---|
-| 反例を見つける | [ペンギン](intro/ペンギン.j2l)と[空と海](intro/空と海.j2l)を `bin/j2l check` で試す |
+| 反例を見つける | [雨と傘](intro/雨と傘.j2l)、[ペンギン](intro/ペンギン.j2l)、[空と海](intro/空と海.j2l)を `bin/j2l check` で試す |
 | パスワード変更後の再設定リンクを調べる | [Rails の実装](rails-password/app.rb)、[仕様](rails-password/パスワード認証.j2l)、[テスト](rails-password/app_test.rb)を[使用例の手順](../README.md#使用例)で実行する |
 | チケット販売を検証する | [Go と Solid](demo-go-app/) と [Rails](demo-rails-app/) に[同じ操作列を送る](replay/) |
 | DB の保存結果を調べる | [MySQL と PostgreSQL の例](database/)を実行する |
+
+## 🌊 空と海は同じもの？
+
+空を見上げたら、青い。海を見ても、青い。じゃあ、空と海は同じものでしょうか？
+
+```sh
+bin/j2l check examples/intro/空と海.j2l
+```
+
+[空と海の仕様](intro/空と海.j2l)
+
+```text
+仕様「空と海は同じもの？」
+
+  入力
+    空が青い は 真偽値
+    海が青い は 真偽値
+    空と海が同じもの は 真偽値
+
+  前提
+    空が青い
+    海が青い
+
+  保証
+    空と海が同じもの
+```
+
+実行結果
+
+```text
+空と海は同じもの？　反例あり
+  13行目　反例あり　空と海が同じもの
+    空が青い = 真、海が青い = 真、空と海が同じもの = 偽
+```
+
+同じ色でも、別々のものかもしれません。「どちらも青い」だけでは、「同じもの」とは言えません。
 
 ## 標準の検査計画を使う
 
