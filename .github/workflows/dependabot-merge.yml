@@ -1,0 +1,48 @@
+name: Merge tested Dependabot updates
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency: dependabot-merge
+
+jobs:
+  merge:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      checks: read
+      contents: write
+      pull-requests: write
+    steps:
+      # Only query GitHub metadata. Never check out or run PR code in this job.
+      - name: Merge tested Dependabot commits
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          pulls=$(gh api --paginate 'repos/{owner}/{repo}/pulls?state=open&base=main&per_page=100' \
+            --jq '.[] | select(.user.login == "dependabot[bot]" and .draft == false
+              and .head.repo.full_name == .base.repo.full_name
+              and (.head.ref | startswith("dependabot/"))) | [.number, .head.sha] | @tsv')
+          result=0
+          while read -r number sha; do
+            [[ -n "$number" ]] || continue
+            # Require every unconditional PR job, plus all path-specific and push checks.
+            if ! checks=$(gh pr checks "$number" --json event,name,state); then
+              echo "Checks unavailable for #$number"
+              continue
+            fi
+            if jq -e '
+              (["lint","verify","zizmor","Quint / tlc","Quint / apalache","Quint / veil"]
+                - [.[] | select(.event == "pull_request") | .name] == [])
+              and all(.state == "SUCCESS")
+            ' <<<"$checks"; then
+              gh pr merge "$number" --merge --match-head-commit "$sha" || result=1
+            fi
+          done <<<"$pulls"
+          exit "$result"
