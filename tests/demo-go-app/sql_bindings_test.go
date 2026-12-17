@@ -12,8 +12,8 @@ import (
 	"testing"
 
 	"github.com/mattn/go-sqlite3"
-	"github.com/s4na/japanese2lean/framework"
-	"github.com/s4na/japanese2lean/profiles"
+	"github.com/s4na/j2l/framework"
+	"github.com/s4na/j2l/profiles"
 )
 
 // This connector observes database/sql's calls to SQLite without replacing

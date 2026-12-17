@@ -12,7 +12,7 @@ import (
 	"strconv"
 
 	_ "github.com/mattn/go-sqlite3"
-	"github.com/s4na/japanese2lean/framework"
+	"github.com/s4na/j2l/framework"
 )
 
 type state struct {

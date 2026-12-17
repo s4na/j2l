@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/s4na/japanese2lean/framework"
-	"github.com/s4na/japanese2lean/profiles"
+	"github.com/s4na/j2l/framework"
+	"github.com/s4na/j2l/profiles"
 )
 
 type row = framework.Observation

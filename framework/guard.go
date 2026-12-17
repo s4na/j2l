@@ -5,8 +5,8 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/s4na/japanese2lean/kernel"
-	"github.com/s4na/japanese2lean/libraries"
+	"github.com/s4na/j2l/kernel"
+	"github.com/s4na/j2l/libraries"
 )
 
 // Guard is for applications that need to validate one operation before commit.

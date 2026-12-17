@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/s4na/japanese2lean/internal/strictjson"
+	"github.com/s4na/j2l/internal/strictjson"
 )
 
 // Deliberately bypass the mapping and compare both sides to a third source.

@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/s4na/japanese2lean/framework"
-	"github.com/s4na/japanese2lean/internal/strictjson"
-	"github.com/s4na/japanese2lean/profiles"
+	"github.com/s4na/j2l/framework"
+	"github.com/s4na/j2l/internal/strictjson"
+	"github.com/s4na/j2l/profiles"
 )
 
 func TestProfiles(t *testing.T) {

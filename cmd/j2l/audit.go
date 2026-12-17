@@ -13,12 +13,12 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/s4na/japanese2lean/adapters/inventory"
-	"github.com/s4na/japanese2lean/adapters/terraform"
-	"github.com/s4na/japanese2lean/framework"
-	"github.com/s4na/japanese2lean/kernel"
-	"github.com/s4na/japanese2lean/libraries"
-	"github.com/s4na/japanese2lean/profiles"
+	"github.com/s4na/j2l/adapters/inventory"
+	"github.com/s4na/j2l/adapters/terraform"
+	"github.com/s4na/j2l/framework"
+	"github.com/s4na/j2l/kernel"
+	"github.com/s4na/j2l/libraries"
+	"github.com/s4na/j2l/profiles"
 )
 
 func problem(err error) int { fmt.Fprintln(os.Stderr, err); return 2 }

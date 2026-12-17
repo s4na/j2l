@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/s4na/japanese2lean/kernel"
+	"github.com/s4na/j2l/kernel"
 )
 
 func TestImplication(t *testing.T) {

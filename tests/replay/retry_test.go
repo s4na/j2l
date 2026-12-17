@@ -7,7 +7,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/s4na/japanese2lean/framework"
+	"github.com/s4na/j2l/framework"
 )
 
 // A retry is a read of the original result. Count committed insertions in

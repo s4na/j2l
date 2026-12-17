@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/s4na/japanese2lean/internal/strictjson"
+	"github.com/s4na/j2l/internal/strictjson"
 )
 
 func mask(value, unknown any) any {
