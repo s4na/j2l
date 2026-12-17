@@ -1,6 +1,6 @@
 # japanese2lean の作業方針
 
-japanese2lean 本体は MIT ライセンスで公開している OSS です。同梱の [jpl-japanese-writing](.agents/skills/jpl-japanese-writing/README.md#ライセンス) はこのライセンスの対象外です。初めてリポジトリを訪れた人が、公開情報だけで変更の意図を理解し、手元で動作を確認できるようにしてください。
+japanese2lean 本体は MIT ライセンスで公開している OSS です。同梱の [j2l-japanese-writing](.agents/skills/j2l-japanese-writing/README.md#ライセンス) はこのライセンスの対象外です。初めてリポジトリを訪れた人が、公開情報だけで変更の意図を理解し、手元で動作を確認できるようにしてください。
 
 ## 公開する内容
 
@@ -10,7 +10,7 @@ japanese2lean 本体は MIT ライセンスで公開している OSS です。�
 
 ## 日本語の DSL を書くとき
 
-`.jpl` や文書・回答に載せる DSL の例を作成、修正、レビューするときは、[jpl-japanese-writing](.agents/skills/jpl-japanese-writing/SKILL.md) を読んで適用してください。仕様名、操作名、コメント、説明が式の意味と合っているか確認してください。
+`.j2l` や文書・回答に載せる DSL の例を作成、修正、レビューするときは、[j2l-japanese-writing](.agents/skills/j2l-japanese-writing/SKILL.md) を読んで適用してください。仕様名、操作名、コメント、説明が式の意味と合っているか確認してください。
 
 ## 言語環境と依存関係
 
@@ -29,8 +29,8 @@ japanese2lean 本体は MIT ライセンスで公開している OSS です。�
 
 ## 整形・lint・CI の実行タイミング
 
-1. **編集中**に、変更したファイルを整形してください。Go は `gofmt -w`、`.jpl` と `.jpllib` は `make build` 後に `bin/jpl fmt -w` を使います。整形するファイルだけを引数に渡し、差分を確認してください。
-2. **コミット前**に、リポジトリ直下で `make lint` と `git diff --cached --check` を実行してください。変更した Go ファイルは `gofmt -l` で出力がないことを確認し、変更した DSL ファイルは `bin/jpl fmt -check` と `bin/jpl lint` で確認してください。
+1. **編集中**に、変更したファイルを整形してください。Go は `gofmt -w`、`.j2l` と `.j2llib` は `make build` 後に `bin/j2l fmt -w` を使います。整形するファイルだけを引数に渡し、差分を確認してください。
+2. **コミット前**に、リポジトリ直下で `make lint` と `git diff --cached --check` を実行してください。変更した Go ファイルは `gofmt -l` で出力がないことを確認し、変更した DSL ファイルは `bin/j2l fmt -check` と `bin/j2l lint` で確認してください。
 3. **プッシュ前**に、変更範囲に応じて下記のテストと [CI](.github/workflows/verify.yml) の該当手順を実行してください。修正したら、影響を受ける整形・lint・テストを再実行してください。
 4. **プッシュ後**に、対象コミットの GitHub Actions が完了するまで確認してください。`lint` を含む各ジョブが失敗した場合はログを調べ、原因を修正して再検証してください。確認できない場合は理由と未確認の範囲を伝えてください。
 

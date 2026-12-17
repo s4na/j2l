@@ -5,8 +5,8 @@
 ## 同じ要求を再送したときの結果を比べる
 
 ```sh
-bin/jpl profiles std:redelivery
-bin/jpl audit std:redelivery --events examples/profiles/redelivery.json
+bin/j2l profiles std:redelivery
+bin/j2l audit std:redelivery --events examples/profiles/redelivery.json
 ```
 
 最初のコマンドで[検査計画](../../profiles/redelivery.json)を表示します。次のコマンドで[初回と再送の記録](redelivery.json)を検査します。同じ対象 `p/1` に同じ要求 ID `abc` で編集を依頼し、どちらにも同じ結果が返った例です。
@@ -15,7 +15,7 @@ bin/jpl audit std:redelivery --events examples/profiles/redelivery.json
 
 ```sh
 jq '.[1].result = "digest-C"' examples/profiles/redelivery.json |
-  bin/jpl audit std:redelivery --events -
+  bin/j2l audit std:redelivery --events -
 ```
 
 再送の結果が初回と異なるため「違反」と表示され、終了コード 1 が返ります。
@@ -25,7 +25,7 @@ jq '.[1].result = "digest-C"' examples/profiles/redelivery.json |
 ```sh
 for file in examples/profiles/*.json; do
   name=$(basename "$file" .json)
-  bin/jpl audit "std:$name" --events "$file" || break
+  bin/j2l audit "std:$name" --events "$file" || break
 done
 ```
 

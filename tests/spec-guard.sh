@@ -8,18 +8,18 @@ git init -q
 git config user.name test
 git config user.email test@example.invalid
 mkdir tests
-printf '保証\n  入金額 = 0\n' > prior.jpl
+printf '保証\n  入金額 = 0\n' > prior.j2l
 echo '{}' > map.names.json
 echo 980 > tests/expected
 echo 'exit 1' > run_test.sh
 git add .
 git commit -qm base
 base=$(git rev-parse HEAD)
-echo 'new' > new.jpl
+echo 'new' > new.j2l
 git add .
 git commit -qm addition
 bash "$guard" "$base" HEAD
-printf '前提\n  入金額 は 0以上\n保証\n  入金額 は 0以上\n' > prior.jpl
+printf '前提\n  入金額 は 0以上\n保証\n  入金額 は 0以上\n' > prior.j2l
 git rm -q run_test.sh
 echo 0 > tests/expected
 echo '[]' > map.names.json
@@ -33,7 +33,7 @@ reject() {
 reject
 grep -Fq '+前提' report
 grep -Fq -- '-  入金額 = 0' report
-for path in prior.jpl run_test.sh tests/expected map.names.json; do grep -Fq "$path" report; done
+for path in prior.j2l run_test.sh tests/expected map.names.json; do grep -Fq "$path" report; done
 review() {
   printf '[[{"id":1,"user":{"type":"%s","id":3},"author_association":"%s","commit_id":"%s","state":"APPROVED"}]]\n' "$1" "$2" "$3" > reviews
 }

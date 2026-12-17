@@ -43,7 +43,7 @@ func TestInvalidComparison(t *testing.T) {
 		strings.Replace(comparePlan, "first.n", "n", 1),
 		strings.Replace(comparePlan, "current.n", "first.m", 1),
 		strings.Replace(comparePlan, "compare", "all", 1),
-		strings.Replace(comparePlan, "\"imports\"", "\"model\":\"x.jpl\",\"imports\"", 1),
+		strings.Replace(comparePlan, "\"imports\"", "\"model\":\"x.j2l\",\"imports\"", 1),
 	} {
 		if _, err := LoadData([]byte(s), "."); err == nil {
 			t.Fatal(s)

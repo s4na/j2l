@@ -31,7 +31,7 @@ func paymentNames(t *testing.T) Mapping {
 }
 
 func TestCheckMapped(t *testing.T) {
-	n, err := CheckMapped(context.Background(), "../../bin/jpl", "../../examples/会員割引.jpl", paymentNames(t), payment)
+	n, err := CheckMapped(context.Background(), "../../bin/j2l", "../../examples/会員割引.j2l", paymentNames(t), payment)
 	if err != nil || n < 6 {
 		t.Fatalf("cases=%d err=%v", n, err)
 	}

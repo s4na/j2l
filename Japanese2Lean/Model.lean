@@ -1,4 +1,4 @@
-namespace Jpl
+namespace J2l
 
 structure Input where
   name : String
@@ -102,4 +102,4 @@ def Spec.accepts (s : Spec) (xs : Env) : Bool :=
   (s.inputs.zip xs).all (fun (i, x) => i.accepts x) &&
   s.assumptions.all (·.eval xs)
 
-end Jpl
+end J2l

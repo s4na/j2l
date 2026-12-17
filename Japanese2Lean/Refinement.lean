@@ -1,6 +1,6 @@
 import Japanese2Lean.Replay
 
-namespace Jpl.Refinement
+namespace J2l.Refinement
 
 /-- A control fixes some fields. Each remaining field is an arbitrary
     integer counter. Row deltas are aligned with the model's field order. -/
@@ -283,4 +283,4 @@ theorem all_words (m : Machine.Model) (states : List (String × Control)) (links
   obtain ⟨path, labels, run⟩ := has_run ok name ctrl hc m.initial ops known
   exact ⟨path, labels, run, simulation ok run hc (initial_matches initial)⟩
 
-end Jpl.Refinement
+end J2l.Refinement

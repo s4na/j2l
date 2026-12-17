@@ -10,7 +10,7 @@ import (
 )
 
 func TestLibrary(t *testing.T) {
-	lib, err := kernel.Load(append(libraries.Names(), "../examples/framework/sales.jpllib"), libraries.Read)
+	lib, err := kernel.Load(append(libraries.Names(), "../examples/framework/sales.j2llib"), libraries.Read)
 	if err != nil {
 		t.Fatal(err)
 	}

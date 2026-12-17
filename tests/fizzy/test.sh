@@ -4,7 +4,7 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd -P)
 revision=be11c24c7621022ac70117f7708b19b41b7a9020
 sha256=eb676c926363223a73d4faef60a28f9bdf325bca023eba670b919aa123385192
-tmp=$(mktemp -d "${TMPDIR:-/tmp}/jpl-fizzy.XXXXXXXX")
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/j2l-fizzy.XXXXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
@@ -13,10 +13,10 @@ tmp=$(cd "$tmp" && pwd -P)
 cd "$root"
 lake build fizzy_associations
 for model in cards contents edit sharing; do
-  "$root/bin/jpl" check "tests/fizzy/$model.jpl"
+  "$root/bin/j2l" check "tests/fizzy/$model.j2l"
 done
-"$root/bin/jpl" induct tests/fizzy/history.jpl
-"$root/bin/jpl" explore tests/fizzy/cards.jpl > "$tmp/traces.json"
+"$root/bin/j2l" induct tests/fizzy/history.j2l
+"$root/bin/j2l" explore tests/fizzy/cards.j2l > "$tmp/traces.json"
 test -s "$tmp/traces.json"
 
 # Resolve mise's Ruby before entering the external project. Never inherit a
@@ -50,7 +50,7 @@ isolated tar -xzf fizzy.tar.gz
 cd "fizzy-$revision"
 
 for dir in models controllers; do
-  isolated "$root/bin/jpl" inventory "app/$dir" > "$tmp/$dir"
+  isolated "$root/bin/j2l" inventory "app/$dir" > "$tmp/$dir"
   awk -v dir="$dir" '
     /#/ && !/#\?$/ { methods++ }
     END {
@@ -82,9 +82,9 @@ if ! isolated bundle exec bin/rails test "$root/tests/fizzy/association_cache_te
   exit 1
 fi
 cat "$tmp/cache.log"
-grep -Fxq 'JPL_CACHE associations=2' "$tmp/cache.log"
+grep -Fxq 'J2L_CACHE associations=2' "$tmp/cache.log"
 grep -Eq '^1 runs, [0-9]+ assertions, 0 failures, 0 errors, 0 skips' "$tmp/cache.log"
 
-isolated JPL_ASSOCIATIONS="$root/.lake/build/bin/fizzy_associations" \
-  JPL_LEAN_BIN="$lean_bin" JPL_BIN="$root/bin/jpl" JPL_TRACES="$tmp/traces.json" JPL_SCRATCH="$tmp" JPL_REVISION="$revision" \
+isolated J2L_ASSOCIATIONS="$root/.lake/build/bin/fizzy_associations" \
+  J2L_LEAN_BIN="$lean_bin" J2L_BIN="$root/bin/j2l" J2L_TRACES="$tmp/traces.json" J2L_SCRATCH="$tmp" J2L_REVISION="$revision" \
   ruby "$root/tests/fizzy/mutations.rb"

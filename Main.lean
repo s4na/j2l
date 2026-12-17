@@ -7,7 +7,7 @@ import Japanese2Lean.RefineCommand
 import Japanese2Lean.Html
 import Japanese2Lean.Cases
 
-open Jpl
+open J2l
 
 private def run (args : List String) : IO UInt32 := do
   if args == ["refine-http"] then
@@ -37,9 +37,9 @@ private def run (args : List String) : IO UInt32 := do
     let s ← IO.ofExcept (parse (← IO.FS.readFile file))
     IO.println (← casesJson s action hints)
     return 0
-  let [cmd, file] := args | throw (IO.userError "使い方  jpl (check|html|explore|induct) ファイル.jpl")
+  let [cmd, file] := args | throw (IO.userError "使い方  j2l (check|html|explore|induct) ファイル.j2l")
   unless cmd == "check" || cmd == "html" || cmd == "explore" || cmd == "induct" do
-    throw (IO.userError "使い方  jpl (check|html|explore|induct) ファイル.jpl")
+    throw (IO.userError "使い方  j2l (check|html|explore|induct) ファイル.j2l")
   let source ← IO.FS.readFile file
   if Machine.isMachine source then
     if cmd == "html" then throw (IO.userError "システムのHTML出力には未対応です")

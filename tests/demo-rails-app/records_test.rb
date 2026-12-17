@@ -37,7 +37,7 @@ Dir.mktmpdir do |dir|
       else
         post.update(permitted)
       end
-      request.env.fetch("jpl.update").merge!(permittedFields: permitted.keys, saved: saved)
+      request.env.fetch("j2l.update").merge!(permittedFields: permitted.keys, saved: saved)
       head(saved || variant == :ignore_failure ? 204 : 422)
     end
 
@@ -50,7 +50,7 @@ Dir.mktmpdir do |dir|
     private
 
     def variant
-      request.env.fetch("jpl.variant")
+      request.env.fetch("j2l.variant")
     end
   end
 
@@ -62,7 +62,7 @@ Dir.mktmpdir do |dir|
     payload = { id: post.id, post: { body: body, author: "reader" } }
     response = Rack::MockRequest.new(RecordsController.action(:update)).patch(
       "/posts", input: JSON.generate(payload), "CONTENT_TYPE" => "application/json",
-      "jpl.variant" => variant, "jpl.update" => observation
+      "j2l.variant" => variant, "j2l.update" => observation
     )
     expected_status = variant == :invalid ? 422 : 204
     raise "#{variant}: unexpected status #{response.status}" unless response.status == expected_status
@@ -83,7 +83,7 @@ Dir.mktmpdir do |dir|
     end
     response = Post.uncached do
       ActiveSupport::Notifications.subscribed(count, "sql.active_record") do
-        Rack::MockRequest.new(RecordsController.action(:index)).get("/posts", "jpl.variant" => variant)
+        Rack::MockRequest.new(RecordsController.action(:index)).get("/posts", "j2l.variant" => variant)
       end
     end
     raise "unexpected status #{response.status}" unless response.status == 200
@@ -104,7 +104,7 @@ Dir.mktmpdir do |dir|
       raise "unexpected query count" unless index[:queries] == (variant == :per_row ? 4 : 1)
       raise "missing posts" unless (allowed_ids - index[:returnedIds]).empty?
 
-      output, status = Open3.capture2("../../bin/jpl", "audit", "std:rails", "--events", "-", "--json",
+      output, status = Open3.capture2("../../bin/j2l", "audit", "std:rails", "--events", "-", "--json",
                                      stdin_data: JSON.generate([update, index]))
       report = JSON.parse(output)
       failures = report.fetch("results").reject { |r| r.fetch("status") == "実行確認" }

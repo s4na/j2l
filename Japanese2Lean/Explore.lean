@@ -1,7 +1,7 @@
 import Japanese2Lean.Machine
 import Lean.Data.Json
 
-namespace Jpl.Machine
+namespace J2l.Machine
 open Lean (Json toJson)
 
 structure Visit where
@@ -94,4 +94,4 @@ def check (m : Model) (json : Bool) : IO UInt32 := do
     IO.println s!"{m.title}　不変条件・事後条件を証明済み　{g.size}状態 {labels.length}遷移"
     for c in m.recurring do IO.println s!"全到達状態で確認　常にいずれ {c.source}"
   return 0
-end Jpl.Machine
+end J2l.Machine

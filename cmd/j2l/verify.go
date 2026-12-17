@@ -29,13 +29,13 @@ func verify(core string, args []string) int {
 		fmt.Fprintln(os.Stderr, err)
 		return 2
 	}
-	dir, err := os.MkdirTemp("", "jpl-verify-")
+	dir, err := os.MkdirTemp("", "j2l-verify-")
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 2
 	}
 	defer os.RemoveAll(dir)
-	path := filepath.Join(dir, "input.jpl")
+	path := filepath.Join(dir, "input.j2l")
 	if err = os.WriteFile(path, source, 0600); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 2
@@ -52,13 +52,13 @@ func verify(core string, args []string) int {
 	if code := run(core, []string{"check", path}); code != 0 {
 		return code
 	}
-	if err = os.WriteFile(filepath.Join(dir, "jpl.qnt"), model, 0600); err != nil {
+	if err = os.WriteFile(filepath.Join(dir, "j2l.qnt"), model, 0600); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 2
 	}
 	bin := filepath.Join(filepath.Dir(core), "..", "adapters", "quint", "node_modules", ".bin", "quint")
 	for _, backend := range backends {
-		flags := []string{"verify", "jpl.qnt", "--invariant", "safe", "--backend", backend, "--verbosity", "1"}
+		flags := []string{"verify", "j2l.qnt", "--invariant", "safe", "--backend", backend, "--verbosity", "1"}
 		scope := "不変条件・事後条件"
 		if backend == "apalache" {
 			flags = append(flags, "--max-steps", "10")

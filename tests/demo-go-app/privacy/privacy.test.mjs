@@ -7,7 +7,7 @@ import { after, test } from "node:test";
 import { isDeepStrictEqual } from "node:util";
 import { chromium } from "playwright-core";
 
-const tmp = mkdtempSync(join(tmpdir(), "jpl-privacy-"));
+const tmp = mkdtempSync(join(tmpdir(), "j2l-privacy-"));
 after(() => rmSync(tmp, { recursive: true, force: true }));
 const read = path => readFileSync(path, "utf8");
 const rails = "../demo-rails-app";
@@ -16,7 +16,7 @@ const runRails = (input, ...args) => execFileSync("bundle", ["exec", ...args], {
 
 // explore returns a shortest prefix plus one edge. Extend through the graph
 // to keep different histories that reach the same state (e.g. trash after publish).
-const edges = JSON.parse(execFileSync("../../bin/jpl", ["explore", "../../systems/投稿の公開範囲.jpl"]));
+const edges = JSON.parse(execFileSync("../../bin/j2l", ["explore", "../../systems/投稿の公開範囲.j2l"]));
 const initial = { steps: [], state: ["0", "1", "0", "0"] };
 const paths = [initial];
 const next = new Map();
@@ -42,7 +42,7 @@ assert.equal(paths.length, 67);
 const body = { body: "星の写真" };
 const full = { ...body, memo: "撮影地点のメモ" };
 function verifyContract(plan, rows) {
-  const report = JSON.parse(execFileSync("../../bin/jpl",
+  const report = JSON.parse(execFileSync("../../bin/j2l",
     ["audit", "../../examples/framework/" + plan + ".json", "--events", "-", "--json"],
     {input: JSON.stringify(rows)}));
   assert.equal(report.checked, report.operations);
@@ -67,7 +67,7 @@ function responseRows(data) {
 }
 
 function checkProfile(name, rows, violation = false) {
-  const result = spawnSync("../../bin/jpl", ["audit", "std:" + name, "--events", "-", "--json"],
+  const result = spawnSync("../../bin/j2l", ["audit", "std:" + name, "--events", "-", "--json"],
     {input: JSON.stringify(rows), encoding: "utf8"});
   assert.equal(result.status, violation ? 1 : 0, result.stderr);
   const report = JSON.parse(result.stdout);
@@ -278,11 +278,11 @@ test("投稿者のメモだけを変えても、ほかの人の一覧と詳細�
   checkProfile("privacy", observations);
 });
 
-test("jpl html は仕様名と元の仕様を文字列として表示する", async t => {
-  const file = join(tmp, "report.jpl");
-  const spec = read("../../examples/年齢制限.jpl").replace("年齢制限", literal.body);
+test("j2l html は仕様名と元の仕様を文字列として表示する", async t => {
+  const file = join(tmp, "report.j2l");
+  const spec = read("../../examples/年齢制限.j2l").replace("年齢制限", literal.body);
   writeFileSync(file, spec);
-  const html = execFileSync("../../bin/jpl", ["html", file], {encoding: "utf8"});
+  const html = execFileSync("../../bin/j2l", ["html", file], {encoding: "utf8"});
   const browser = await chromium.launch({ channel: "chrome" });
   t.after(() => browser.close());
   const page = await browser.newPage({ javaScriptEnabled: false });

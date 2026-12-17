@@ -9,7 +9,7 @@ import (
 
 func TestConcepts(t *testing.T) {
 	const dir = "../examples/framework"
-	p, err := LoadConcepts(dir + "/予約.jpllib")
+	p, err := LoadConcepts(dir + "/予約.j2llib")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +51,7 @@ func TestConcepts(t *testing.T) {
 
 func TestConceptImports(t *testing.T) {
 	// Only the entry file determines which observations are required.
-	file := filepath.Join(t.TempDir(), "spec.jpllib")
+	file := filepath.Join(t.TempDir(), "spec.j2llib")
 	const header = "ライブラリ 例\n読込 std:security/sql\n性質 例外(対象 真偽値)\n  保証 !対象\n"
 	for _, body := range []string{"", "概念 入場\n  属性 年齢 整数\n  制約 年齢 >= 0\n"} {
 		if err := os.WriteFile(file, []byte(header+body), 0600); err != nil {

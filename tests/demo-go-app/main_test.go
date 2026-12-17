@@ -31,7 +31,7 @@ func failWrite(t *testing.T, s *shop, event string) {
 }
 
 func TestReplay(t *testing.T) {
-	data, err := exec.Command("../../bin/jpl", "explore", "../../systems/販売.jpl").Output()
+	data, err := exec.Command("../../bin/j2l", "explore", "../../systems/販売.j2l").Output()
 	if err != nil {
 		t.Fatal(err)
 	}

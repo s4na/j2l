@@ -7,16 +7,16 @@ trap 'rm -rf "$tmp"' EXIT
 
 check_fields() {
   jq --slurpfile contract "$d/contract.json" -f "$d/fields.jq" "$1" > "$tmp/fields.json"
-  bin/jpl audit std:response --events "$tmp/fields.json" --require 管理者がカードを読む --require 一般利用者がカードを読む
+  bin/j2l audit std:response --events "$tmp/fields.json" --require 管理者がカードを読む --require 一般利用者がカードを読む
 }
 
 check_card() {
-  bin/jpl audit "$d/fields.json" --events "$tmp/fields.json"
+  bin/j2l audit "$d/fields.json" --events "$tmp/fields.json"
 }
 
 compare_replies() {
   jq -s -f "$d/privacy.jq" "$1" "$2" |
-    bin/jpl audit std:privacy --events - --require 共有相手への応答
+    bin/j2l audit std:privacy --events - --require 共有相手への応答
 }
 
 expect_violation() {
@@ -31,7 +31,7 @@ expect_violation() {
 echo '1. 利用者ごとに返却項目を検査し、HTTP 契約とも照合する'
 check_fields "$d/trace.json"
 check_card
-bin/jpl refine-http "$d/contract.json" "$d/trace.json"
+bin/j2l refine-http "$d/contract.json" "$d/trace.json"
 
 echo '管理者にメモを返し忘れると、標準の検査は通るがカードのルールに違反する'
 jq 'del(.exchanges[] | select(.request.actor == 10) | .response.body.json.internal_note)' \
@@ -45,7 +45,7 @@ jq '(.exchanges[] | select(.request.actor == 11) | .response.body.json).internal
 expect_violation 出力.閲覧範囲 check_fields "$tmp/extra.json"
 expect_violation カード.返却項目 check_card
 status=0
-bin/jpl refine-http "$d/contract.json" "$tmp/extra.json" > "$tmp/result" || status=$?
+bin/j2l refine-http "$d/contract.json" "$tmp/extra.json" > "$tmp/result" || status=$?
 cat "$tmp/result"
 test "$status" = 1
 grep -Fq '"operation":"一般利用者がカードを読む"' "$tmp/result"
@@ -66,17 +66,17 @@ for stage in before after; do
     "$input" > "$tmp/$stage-leak.json"
   check_fields "$tmp/$stage-leak.json"
   check_card
-  bin/jpl refine-http "$d/contract.json" "$tmp/$stage-leak.json"
+  bin/j2l refine-http "$d/contract.json" "$tmp/$stage-leak.json"
 done
 expect_violation Web.機密情報 compare_replies "$tmp/before-leak.json" "$tmp/after-leak.json"
 
 echo '5. カードを返す条件とメモを返す条件を証明する'
-bin/jpl check "$d/管理用メモ.jpl"
+bin/j2l check "$d/管理用メモ.j2l"
 
 echo '6. メモを返す条件から管理者の確認を外し、反例を探す'
-sed 's/カードを返す = 1 かつ 管理者 なら/カードを返す = 1 なら/' "$d/管理用メモ.jpl" > "$tmp/変更版.jpl"
+sed 's/カードを返す = 1 かつ 管理者 なら/カードを返す = 1 なら/' "$d/管理用メモ.j2l" > "$tmp/変更版.j2l"
 status=0
-bin/jpl check "$tmp/変更版.jpl" > "$tmp/report" || status=$?
+bin/j2l check "$tmp/変更版.j2l" > "$tmp/report" || status=$?
 cat "$tmp/report"
 test "$status" = 1
 grep -Fq '反例あり' "$tmp/report"

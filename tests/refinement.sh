@@ -34,7 +34,7 @@ JSON
 refine() {
   local model=$1 machine=$2 want=$3 status=0
   shift 3
-  bin/jpl refine "$model" "$machine" > "$tmp/out" 2> "$tmp/err" || status=$?
+  bin/j2l refine "$model" "$machine" > "$tmp/out" 2> "$tmp/err" || status=$?
   if [[ $status != "$want" ]]; then
     echo "refine: expected exit $want, got $status" >&2
     cat "$model" "$machine" "$tmp/out" "$tmp/err" >&2
@@ -107,7 +107,7 @@ sed '/トランザクション/a\
     前提 担当者 = 0
 ' "$tmp/model" > "$tmp/guard"
 refine "$tmp/guard" "$tmp/machine" 1 '"status":"不一致"' '"from":"b"' '"reason":"前提不成立"'
-refine tests/models/terminal.jpl "$tmp/machine" 2
+refine tests/models/terminal.j2l "$tmp/machine" 2
 
 # Both committing and cancelling violate the precondition at b.
 refine "$tmp/guard" "$tmp/machine" 1 '"additional":\[\{.*"operation":"交代する（取消）"'

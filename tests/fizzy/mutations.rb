@@ -8,8 +8,8 @@ require_relative "refinement"
 require_relative "http_mutations"
 
 STDOUT.sync = true
-ROOT = File.realpath(ENV.fetch("JPL_SCRATCH"))
-APP = File.join(ROOT, "fizzy-#{ENV.fetch('JPL_REVISION')}")
+ROOT = File.realpath(ENV.fetch("J2L_SCRATCH"))
+APP = File.join(ROOT, "fizzy-#{ENV.fetch('J2L_REVISION')}")
 abort "expected isolated Rails test tree" unless ENV["RAILS_ENV"] == "test" &&
   Dir.pwd == APP && !File.exist?(".git") && File.realpath(ENV.fetch("TMPDIR")) == File.join(ROOT, "work")
 
@@ -57,18 +57,18 @@ end
 def observe(dir, expected_failures)
   # A fresh Rails process prevents a class or template cached for another
   # implementation from hiding a defect. The runner never receives its name.
-  log, status = Open3.capture2e({"JPL_OBSERVATIONS" => dir}, "bundle", "exec", "bin/rails", "test",
+  log, status = Open3.capture2e({"J2L_OBSERVATIONS" => dir}, "bundle", "exec", "bin/rails", "test",
     File.join(__dir__, "probes_test.rb"), File.join(__dir__, "contracts_test.rb"), "--seed", "42")
   summary = log.match(/^7 runs, \d+ assertions, (\d+) failures, 0 errors, 0 skips/)
   raise "incomplete Rails run\n#{log}" unless summary
   failures = Integer(summary[1])
   raise "unexpected exit\n#{log}" unless status.exitstatus == (failures.zero? ? 0 : 1)
   # No assertion in a measurement probe is an acceptable mutation detection.
-  failed = log.scan(/^JplContractsTest#test_(board|every|rolling)_/).flatten.sort
+  failed = log.scan(/^J2lContractsTest#test_(board|every|rolling)_/).flatten.sort
   unless failed == expected_failures && failures == failed.size
     raise "unexpected failing tests: #{failed.inspect}\n#{log}"
   end
-  raise "invalid measurement\n#{log}" if log.include?("JplProbesTest#") ||
+  raise "invalid measurement\n#{log}" if log.include?("J2lProbesTest#") ||
     !MODELS.keys.all? { |name| File.file?(File.join(dir, "#{name}.json")) }
   failures
 end
@@ -82,7 +82,7 @@ def measure(label, baseline = nil, wanted = nil)
       trace = File.join(dir, "#{name}.json")
       traces[name] = JSON.parse(File.read(trace))
       raise "missing observations" unless traces[name].fetch("steps").size == count
-      raw, err, status = Open3.capture3(ENV.fetch("JPL_BIN"), "replay", File.join(__dir__, "#{name}.jpl"), trace)
+      raw, err, status = Open3.capture3(ENV.fetch("J2L_BIN"), "replay", File.join(__dir__, "#{name}.j2l"), trace)
       raise "replay error: #{err}" unless [0, 1].include?(status.exitstatus)
       result = JSON.parse(raw)
       case status.exitstatus

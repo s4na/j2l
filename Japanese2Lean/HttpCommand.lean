@@ -1,6 +1,6 @@
 import Japanese2Lean.Http
 
-namespace Jpl.Http
+namespace J2l.Http
 open Lean (Json toJson)
 
 private abbrev Read := Except String
@@ -185,4 +185,4 @@ def refineHttp (input : String) : Read (Bool × Json) := do
   let counts := if more.isSome then [("observations", toJson observations.length)] else []
   return (true, Json.mkObj (result ++ counts))
 
-end Jpl.Http
+end J2l.Http

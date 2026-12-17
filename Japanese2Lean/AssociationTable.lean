@@ -1,6 +1,6 @@
 import Japanese2Lean.Association
 
-namespace Jpl.Association
+namespace J2l.Association
 
 /-- A request starts with a fresh object. Its label includes the outcome
     (commit or rollback). Fields are read on a separate, fresh object. -/
@@ -154,4 +154,4 @@ theorem table_correct {p : Program} {t : Table} (ok : checkTable p t = true)
     rw [events] at rest
     simp [play, execute, next, db, rest, (checks ok hs).1, pred_correct]
 
-end Jpl.Association
+end J2l.Association

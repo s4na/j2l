@@ -4,15 +4,15 @@ import Japanese2Lean.Refinement
 import Lean.Elab.Command
 import Lean.Util.CollectAxioms
 
-open Jpl Jpl.Machine
+open J2l J2l.Machine
 
 -- Check the dependencies of the equivalence and refinement theorems, including
 -- transitive dependencies. A proof stub or a new axiom must fail the test.
 run_cmd do
   for thm in [``Node.eval_iff, ``replay_iff,
-      ``Jpl.Http.check_iff, ``Jpl.Http.nested_keys, ``Jpl.Http.rejects_extra_key,
-      ``Jpl.Http.inspect_append_iff, ``Jpl.Http.refinement, ``Jpl.Http.all_words,
-      ``Jpl.Refinement.checkRow_sound, ``Jpl.Refinement.simulation, ``Jpl.Refinement.all_words] do
+      ``J2l.Http.check_iff, ``J2l.Http.nested_keys, ``J2l.Http.rejects_extra_key,
+      ``J2l.Http.inspect_append_iff, ``J2l.Http.refinement, ``J2l.Http.all_words,
+      ``J2l.Refinement.checkRow_sound, ``J2l.Refinement.simulation, ``J2l.Refinement.all_words] do
     for ax in ← Lean.collectAxioms thm do
       unless [``propext, ``Classical.choice, ``Quot.sound].contains ax do
         throwError "unexpected axiom in {thm}: {ax}"

@@ -1,24 +1,24 @@
 #!/usr/bin/env bash
 # Run from the repository root. The same assertions apply to all three clients.
 set -euo pipefail
-export JPL_DB="${1:?mysql or postgres}"
-: "${JPL_DB_PASSWORD:?set the password for the local jpl test user}"
-case "$JPL_DB" in
-  mysql) export JPL_DB_PORT=${JPL_DB_PORT:-3306} ;;
+export J2L_DB="${1:?mysql or postgres}"
+: "${J2L_DB_PASSWORD:?set the password for the local j2l test user}"
+case "$J2L_DB" in
+  mysql) export J2L_DB_PORT=${J2L_DB_PORT:-3306} ;;
   postgres)
     # A libpq service or hostaddr can override a host name, even 127.0.0.1.
     unset PGSERVICE PGHOSTADDR PGHOST PGPORT
-    export JPL_DB_PORT=${JPL_DB_PORT:-5432}
+    export J2L_DB_PORT=${J2L_DB_PORT:-5432}
     ;;
   *) exit 2 ;;
 esac
-[[ $JPL_DB_PORT =~ ^[1-9][0-9]{0,4}$ && $JPL_DB_PORT -le 65535 ]] || exit 2
+[[ $J2L_DB_PORT =~ ^[1-9][0-9]{0,4}$ && $J2L_DB_PORT -le 65535 ]] || exit 2
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
 audit() {
   local plan=$1 case_name=$2 expected=$3 records=$4 status=0
-  bin/jpl audit "$plan" --events - --json <<< "$records" > "$tmp/report" || status=$?
+  bin/j2l audit "$plan" --events - --json <<< "$records" > "$tmp/report" || status=$?
   local want=0
   if [[ $expected != '[]' ]]; then want=1; fi
   if [[ $status != "$want" ]] || ! jq -e --argjson expected "$expected" '
@@ -26,11 +26,11 @@ audit() {
     all(.results[]; .status == "実行確認" or .status == "違反") and
     ([.results[] | select(.status == "違反") | .property] | sort) == ($expected | sort)
   ' "$tmp/report" >/dev/null; then
-    echo "$JPL_DB $client $case_name: expected $expected, exit $status" >&2
+    echo "$J2L_DB $client $case_name: expected $expected, exit $status" >&2
     cat "$tmp/report" >&2
     exit 1
   fi
-  echo "$JPL_DB $client $case_name $expected"
+  echo "$J2L_DB $client $case_name $expected"
 }
 
 rollback() {

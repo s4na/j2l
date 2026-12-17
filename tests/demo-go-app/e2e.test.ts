@@ -11,13 +11,13 @@ import { chromium, type Browser, type Page } from "playwright-core";
 import { loadCases } from "../../adapters/typescript/cases.ts";
 
 type State = { stock: number; orders: number[] };
-const dir = await mkdtemp(join(tmpdir(), "jpl-tickets-"));
+const dir = await mkdtemp(join(tmpdir(), "j2l-tickets-"));
 let browser: Browser;
 const model = new Map<string, { stock: number; success: boolean }>();
 
 before(async () => {
   const cases = (name: string) =>
-    loadCases("../../bin/jpl", "purchase.jpl", name, ["int", "int"], ["4"]);
+    loadCases("../../bin/j2l", "purchase.j2l", name, ["int", "int"], ["4"]);
   const stock = await cases("残数");
   const success = await cases("購入成功");
   for (const row of stock) {

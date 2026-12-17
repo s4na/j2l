@@ -1,6 +1,6 @@
 require "test_helper"
 
-class JplAssociationCacheTest < ActiveSupport::TestCase
+class J2lAssociationCacheTest < ActiveSupport::TestCase
   test "triage deletes a row but leaves its destroyed object on the card until reload" do
     actor = users(:kevin)
     Current.account = actor.account
@@ -57,6 +57,6 @@ class JplAssociationCacheTest < ActiveSupport::TestCase
     end
 
     assert_equal 2, checked
-    puts "JPL_CACHE associations=#{checked}"
+    puts "J2L_CACHE associations=#{checked}"
   end
 end

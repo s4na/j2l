@@ -10,14 +10,14 @@
 
 ```sh
 make build
-bin/jpl libraries std:web/access
-bin/jpl expand examples/framework/web-model.json
-bin/jpl audit examples/framework/web-model.json
-bin/jpl audit examples/framework/web.json --events examples/framework/events.json
-bin/jpl audit examples/framework/history.json --events examples/framework/history-events.json --json
+bin/j2l libraries std:web/access
+bin/j2l expand examples/framework/web-model.json
+bin/j2l audit examples/framework/web-model.json
+bin/j2l audit examples/framework/web.json --events examples/framework/events.json
+bin/j2l audit examples/framework/history.json --events examples/framework/history-events.json --json
 ```
 
-[セッションのモデル](../examples/framework/セッション.jpl) に [検査計画](../examples/framework/web-model.json) を適用すると、3状態、8遷移で不変条件が成立します。コピーを作って「ログアウト」の `更新 編集許可 = 0` を削ると、ログインして編集を許可した後、ログアウトしても編集許可が残ります。元のモデルの「認証済み は 0以上」は成立しますが、追加した性質には反例が出ます。[回帰テスト](../tests/framework.sh) で両方を確認しています。
+[セッションのモデル](../examples/framework/セッション.j2l) に [検査計画](../examples/framework/web-model.json) を適用すると、3状態、8遷移で不変条件が成立します。コピーを作って「ログアウト」の `更新 編集許可 = 0` を削ると、ログインして編集を許可した後、ログアウトしても編集許可が残ります。元のモデルの「認証済み は 0以上」は成立しますが、追加した性質には反例が出ます。[回帰テスト](../tests/framework.sh) で両方を確認しています。
 
 [実行記録](../examples/framework/history-events.json) には、時刻5に失効したセッションで時刻5の操作を拒否した例があります。許可を true に変えると違反です。決済の例では、100円の入金に対して80円と20円を返金しています。20円を21円に変えると、別の決済の残高にかかわらず違反になります。
 
@@ -35,15 +35,15 @@ bin/jpl audit examples/framework/history.json --events examples/framework/histor
 
 ### 既存の性質を選ぶ
 
-`bin/jpl libraries` で全定義の引数、条件式、定義位置を確認できます。条件は各アプリの方針に合わせて選んでください。たとえば、委任を認めるかどうかはアプリごとに変わります。
+`bin/j2l libraries` で全定義の引数、条件式、定義位置を確認できます。条件は各アプリの方針に合わせて選んでください。たとえば、委任を認めるかどうかはアプリごとに変わります。
 
 [ライブラリの一覧](../libraries/README.md#使いたい性質を探す)から、検査したい条件と読み込む名前を探せます。
 
-販売や返金の条件は [sales.jpllib](../examples/framework/sales.jpllib)、環境タグや TTL の条件は [cloud.jpllib](../examples/framework/cloud.jpllib) にあります。どちらもアプリが明示的に読み込む例です。
+販売や返金の条件は [sales.j2llib](../examples/framework/sales.j2llib)、環境タグや TTL の条件は [cloud.j2llib](../examples/framework/cloud.j2llib) にあります。どちらもアプリが明示的に読み込む例です。
 
 ### 概念と制約を書く
 
-[予約の例](../examples/framework/予約.jpllib)では、チケットの残席数に加えて、注文を取り消せる人も定義します。
+[予約の例](../examples/framework/予約.j2llib)では、チケットの残席数に加えて、注文を取り消せる人も定義します。
 
 ```text
 ライブラリ 予約
@@ -60,30 +60,30 @@ bin/jpl audit examples/framework/history.json --events examples/framework/histor
 
 `Aならば、B` では、読点の前に条件、後にそのとき満たすべき内容を書きます。両方とも真偽値です。条件が真で、後ろの式が偽のときだけ違反になります。
 
-`.jpllib` では、`A || Bならば、C && D` は `(A || B)ならば、(C && D)` と同じ意味です。条件を重ねる場合は `Aならば、(Bならば、C)` のように括弧で範囲を示します。従来の `ならば(A, B)` も使えます。
+`.j2llib` では、`A || Bならば、C && D` は `(A || B)ならば、(C && D)` と同じ意味です。条件を重ねる場合は `Aならば、(Bならば、C)` のように括弧で範囲を示します。従来の `ならば(A, B)` も使えます。
 
 - `概念` ごとに `属性 名前 型` を1行ずつ書きます。属性名に `operation` は使えません。
 - 属性の後に `制約` または `適用` を1つ以上書きます。`制約` は真偽値の式で、すべて満たす必要があります。`適用` ではほかの性質や概念を呼び出せます。属性の宣言順に値を渡します。
-- `jpl audit FILE.jpllib --events FILE.json` では、記録の `operation` を概念名、ほかのキーを属性名に合わせます。指定したファイルで宣言したすべての概念が対象です。読み込んだファイルの概念や補助用の性質に、別の記録は不要です。
+- `j2l audit FILE.j2llib --events FILE.json` では、記録の `operation` を概念名、ほかのキーを属性名に合わせます。指定したファイルで宣言したすべての概念が対象です。読み込んだファイルの概念や補助用の性質に、別の記録は不要です。
 - 条件に反する記録は「違反」、概念の記録がない場合、属性の欠落・型違い、未定義の操作は「未確認」です。どちらも終了コードは 1 です。定義の誤りや概念がないファイルは終了コード 2 です。
 
 記録と属性の名前が違う場合や、一部だけを調べる場合は、[検査計画](#アプリの項目を対応付ける)の `property` に `予約.注文の取り消し` のように指定します。Go からは `framework.LoadConcepts` で記録用の計画を読み込めます。
 
 ```sh
-bin/jpl audit examples/framework/予約.jpllib --events examples/framework/reservations.json
-bin/jpl expand examples/framework/reservation-model.json
-bin/jpl audit examples/framework/reservation-model.json
+bin/j2l audit examples/framework/予約.j2llib --events examples/framework/reservations.json
+bin/j2l expand examples/framework/reservation-model.json
+bin/j2l audit examples/framework/reservation-model.json
 ```
 
 [モデル用の計画](../examples/framework/reservation-model.json)では、定員を3枚とする性質から `予約.チケット` を呼び出します。制約は証明する条件に追加されます。会員IDを比較する取り消しの条件は実行記録で照合し、このモデルの証明には含めません。
 
 ### 自分の性質を書く
 
-次は [観察会の例](../examples/framework/販売.jpllib) の抜粋です。定員は3人で、販売済みの人数と残席の合計が定員に一致することを調べます。
+次は [観察会の例](../examples/framework/販売.j2llib) の抜粋です。定員は3人で、販売済みの人数と残席の合計が定員に一致することを調べます。
 
 ```text
 ライブラリ 観察会
-読込 sales.jpllib
+読込 sales.j2llib
 
 性質 残席(販売済み 整数, 在庫 整数)
   適用 販売.在庫(3, 販売済み, 在庫)
@@ -97,9 +97,9 @@ bin/jpl audit examples/framework/reservation-model.json
 - 式には加減算、比較、`!`、`&&`、`||`、`ならば`、`選択` を使えます。列や集合には `すべて`、`存在`、`一意`、`合計`、`含む`、写像には `キーあり`、`値`、キーを文字列の昇順で列にする `キー一覧`、いずれにも `件数` を使えます。たとえば `一意(明細, 行, 行.番号)` は番号の重複を調べます。空の列では全称条件が成立するので、行が必要な場合は件数も指定します。
 
 ```sh
-bin/jpl fmt -check examples/framework/販売.jpllib
-bin/jpl lint examples/framework/販売.jpllib
-bin/jpl libraries examples/framework/販売.jpllib
+bin/j2l fmt -check examples/framework/販売.j2llib
+bin/j2l lint examples/framework/販売.j2llib
+bin/j2l libraries examples/framework/販売.j2llib
 ```
 
 ### アプリの項目を対応付ける
@@ -120,10 +120,10 @@ bin/jpl libraries examples/framework/販売.jpllib
 [モデル用の計画](../examples/framework/model.json) は `model` を指定します。引数にはモデルの項目名を使い、定数は性質の中に書きます。`仕様` では `保証`、`システム` では `不変`、操作名、トランザクション名、または名前の末尾に `（取消）` を付けて適用先を選びます。操作後の条件で `変更前.在庫` のように直前の値を参照できます。
 
 ```sh
-bin/jpl expand examples/framework/model.json > bin/sales.jpl
-bin/jpl audit examples/framework/model.json
+bin/j2l expand examples/framework/model.json > bin/sales.j2l
+bin/j2l audit examples/framework/model.json
 # Quint の準備が済んでいる場合
-bin/jpl verify bin/sales.jpl all
+bin/j2l verify bin/sales.j2l all
 ```
 
 モデルに展開できる範囲は整数の線形式と論理式です。真偽値の引数は整数の 0 と 1 で表し、値域も検査します。列や写像を含む履歴の照合は実行時に行います。未対応の式をモデルに指定すると展開を中止します。Go の変換器と評価器の意味の一致は形式証明していません。
@@ -158,9 +158,9 @@ bin/jpl verify bin/sales.jpl all
 ### 検査漏れを調べる
 
 ```sh
-bin/jpl inventory tests/demo-go-app/main.go
-bin/jpl inventory tests/demo-rails-app/app/models/order.rb
-bin/jpl inventory tests/demo-go-app/privacy/post-view.js
+bin/j2l inventory tests/demo-go-app/main.go
+bin/j2l inventory tests/demo-rails-app/app/models/order.rb
+bin/j2l inventory tests/demo-go-app/privacy/post-view.js
 ```
 
 Go は本体のある関数とメソッド、JS と TS は直接 export した関数、関数を代入した変数、クラスのメソッドを調べます。JS と TS には Node.js と [TypeScript アダプター](../adapters/typescript) の依存が必要です。ディレクトリ指定時は対応する拡張子を再帰的に調べ、`.git`、`.lake`、`node_modules`、`dist`、`vendor` は除きます。
@@ -172,8 +172,8 @@ Ruby はアプリを起動せず、Ruby 本体に付属する Ripper で [`def` 
 ### 変更計画を検査する
 
 ```sh
-bin/jpl audit examples/framework/infra.json --terraform examples/framework/plan.json
-bin/jpl audit examples/framework/cloud.json --terraform examples/framework/cloud-plan.json
+bin/j2l audit examples/framework/infra.json --terraform examples/framework/plan.json
+bin/j2l audit examples/framework/cloud.json --terraform examples/framework/cloud-plan.json
 ```
 
 [Terraform の JSON 形式](https://developer.hashicorp.com/terraform/internals/json-format) のうち、形式 1.x の `resource_changes` を読みます。アドレスを操作名にし、`before`、`after`、`type`、`actions`、`changed`、`deleted` を参照できます。置換はどちらの順でも削除を含みます。`after_unknown` による未確定項目を参照すると未確認です。例の環境名と TTL の範囲は架空のチームが選んだ値です。実際のプロバイダーの属性名に合わせて計画を調整してください。適用後の状態や実効権限は対象外です。実環境の計画や実行記録には機密情報が含まれ得るため、リポジトリには保存しないでください。

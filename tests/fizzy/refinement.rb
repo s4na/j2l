@@ -29,11 +29,11 @@ module RefinementCheck
     puts "未対応の条件式では命令列も遷移表も出力しません"
   end
 
-  # Only jpl needs Lean. Keep the Rails process on the isolated PATH.
+  # Only j2l needs Lean. Keep the Rails process on the isolated PATH.
   def compare(label, model, file, differences)
-    path = [ENV.fetch("JPL_LEAN_BIN"), ENV.fetch("PATH")].join(File::PATH_SEPARATOR)
-    out, err, status = Open3.capture3({"PATH" => path}, ENV.fetch("JPL_BIN"), "refine",
-      File.join(__dir__, "#{model}.jpl"), file, chdir: __dir__)
+    path = [ENV.fetch("J2L_LEAN_BIN"), ENV.fetch("PATH")].join(File::PATH_SEPARATOR)
+    out, err, status = Open3.capture3({"PATH" => path}, ENV.fetch("J2L_BIN"), "refine",
+      File.join(__dir__, "#{model}.j2l"), file, chdir: __dir__)
     raise "#{label}: unexpected exit: #{out} #{err}" unless status.exitstatus == (differences.empty? ? 0 : 1)
     verdict = JSON.parse(out)
     if differences.empty?
@@ -55,10 +55,10 @@ module RefinementCheck
 
   def observe(label, file, differences)
     dir = File.dirname(file)
-    log, run = Open3.capture2e({"JPL_MACHINE" => file, "JPL_OBSERVATIONS" => dir},
+    log, run = Open3.capture2e({"J2L_MACHINE" => file, "J2L_OBSERVATIONS" => dir},
       "bundle", "exec", "bin/rails", "test", File.join(__dir__, "refinement_test.rb"), "--seed", "42")
     unless run.success? && log.match?(/^1 runs, \d+ assertions, 0 failures, 0 errors, 0 skips/) &&
-        log.match?(/^JPL_REFINEMENT rows=36$/)
+        log.match?(/^J2L_REFINEMENT rows=36$/)
       raise "incomplete refinement check\n#{log}"
     end
     puts "#{label} 遷移表と Rails の実行結果が36件すべて一致"
@@ -66,7 +66,7 @@ module RefinementCheck
       trace = File.join(dir, "#{name}.json")
       operations = JSON.parse(File.read(trace)).fetch("steps").map { |s| s.fetch("operation") }
       raise "unexpected operations" unless operations == witness[1]
-      out, err, status = Open3.capture3(ENV.fetch("JPL_BIN"), "replay", File.join(__dir__, "lifecycle.jpl"), trace)
+      out, err, status = Open3.capture3(ENV.fetch("J2L_BIN"), "replay", File.join(__dir__, "lifecycle.j2l"), trace)
       failed = differences.include?(witness)
       raise "#{label}: replay error #{out} #{err}" unless status.exitstatus == (failed ? 1 : 0)
       expected = if failed

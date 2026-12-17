@@ -2,8 +2,8 @@
 
 build:
 	lake build
-	go build -o bin/jpl ./cmd/jpl
-	cp .lake/build/bin/jpl bin/jpl-core
+	go build -o bin/j2l ./cmd/j2l
+	cp .lake/build/bin/j2l bin/j2l-core
 
 lint:
 	bash scripts/lint-lines.sh

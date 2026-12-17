@@ -2,7 +2,7 @@ import Japanese2Lean.AssociationTable
 import Lean.Elab.Command
 import Lean.Util.CollectAxioms
 
-open Jpl.Association
+open J2l.Association
 
 run_cmd do
   for thm in [``pred_correct, ``step_correct, ``step_frame, ``action_correct, ``table_correct] do

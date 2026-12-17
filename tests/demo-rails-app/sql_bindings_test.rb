@@ -4,7 +4,7 @@ require "open3"
 require "tmpdir"
 
 # Run the real order lookup on a fresh test database. Only send the statement
-# fingerprint and binding evidence to jpl, never the SQL text or input values.
+# fingerprint and binding evidence to j2l, never the SQL text or input values.
 def observe_lookup(sample, key)
   observations = []
   listener = lambda do |event|
@@ -40,7 +40,7 @@ Dir.mktmpdir do |dir|
   rows = Order.transaction do
     samples.map { |sample, key| observe_lookup(sample, key) }
   end
-  output, status = Open3.capture2("../../bin/jpl", "audit", "std:sql", "--events", "-", "--json",
+  output, status = Open3.capture2("../../bin/j2l", "audit", "std:sql", "--events", "-", "--json",
                                  stdin_data: JSON.generate(rows))
   report = JSON.parse(output)
   unless status.success? && report.fetch("checked") == 1 && report.fetch("operations") == 1

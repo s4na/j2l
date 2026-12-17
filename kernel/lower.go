@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// Lower the linear integer fragment to JPL. The existing parser, dimensional
+// Lower the linear integer fragment to J2L. The existing parser, dimensional
 // checks, Lean proofs and Quint export then all operate on the same source.
 var fieldName = regexp.MustCompile(`^(変更前\.)?[\p{L}_][\p{L}\p{N}_]*$`)
 
@@ -52,7 +52,7 @@ func (l *lower) linear(n *node) string {
 	return strings.Join(terms, " ")
 }
 
-// Convert Boolean combinations to a conjunction of disjunctions, since JPL
+// Convert Boolean combinations to a conjunction of disjunctions, since J2L
 // uses one assertion per line and gives AND higher precedence than OR.
 func (l *lower) clauses(n *node, neg bool) []string {
 	l.tick()

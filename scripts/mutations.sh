@@ -49,10 +49,10 @@ sed 's|"../../examples/" + tc.table|"" + tc.table|' "$src" >"$target"
 check_result 購入 注文数と在庫数の対応を交換
 
 # A valid change to the operation must refute a guarantee, not just fail to parse.
-sed '/今回の入金額 = もし/s/今月分の入金済み または //' examples/サブスク更新.jpl >"$tmp/renewal.jpl"
+sed '/今回の入金額 = もし/s/今月分の入金済み または //' examples/サブスク更新.j2l >"$tmp/renewal.j2l"
 total=$((total + 1))
 status=0
-bin/jpl check "$tmp/renewal.jpl" >"$tmp/log" 2>&1 || status=$?
+bin/j2l check "$tmp/renewal.j2l" >"$tmp/log" 2>&1 || status=$?
 if [[ $status == 1 ]] && grep -q '反例あり' "$tmp/log"; then
   caught=$((caught + 1))
   echo '検出  仕様から入金済みの判定を削除'
@@ -65,12 +65,12 @@ fi
 # Both the implementation and the weakened specification allow double charging.
 # First establish that the ordinary comparison succeeds. Then the independent
 # expectation must expose the same incorrect result on both sides.
-sed '/^    今月分の入金済みならば/d' "$tmp/renewal.jpl" >"$tmp/サブスク更新.jpl"
+sed '/^    今月分の入金済みならば/d' "$tmp/renewal.j2l" >"$tmp/サブスク更新.j2l"
 sed -e 's/if cancelled || alreadyPaid/if cancelled/' \
     -e 's|"../../examples/"+tc.spec|tc.spec|' "$src" >"$target"
 run 更新 || { cat "$tmp/log"; exit 1; }
 grep -q '8 件一致' "$tmp/log"
-sed 's|../../examples/サブスク更新.jpl|サブスク更新.jpl|' \
+sed 's|../../examples/サブスク更新.j2l|サブスク更新.j2l|' \
   adapters/goimpl/independent_test.go >"$tmp/independent_test.go"
 total=$((total + 1))
 if go test -count=1 -v -run '^TestIndependentExamples$/^更新$' "./$tmp" >"$tmp/log" 2>&1; then

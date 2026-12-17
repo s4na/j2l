@@ -1,7 +1,7 @@
 import Japanese2Lean.Verifier
 import Lean.Data.Json
 
-namespace Jpl
+namespace J2l
 open Lean (Json toJson)
 
 -- The adapters may suggest boundaries, but never supply expected results.
@@ -24,4 +24,4 @@ def casesJson (s : Spec) (action : String) (hints : List String) : IO String := 
     ("args", toJson (xs.map toString)), ("expected", toJson (toString (e.eval xs)))]
   return (Json.mkObj [("version", toJson 1), ("spec", toJson s.title),
     ("action", toJson action), ("inputs", toJson inputs), ("cases", toJson cases)]).compress
-end Jpl
+end J2l

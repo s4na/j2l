@@ -6,24 +6,24 @@ trap 'rm -rf "$tmp"' EXIT
 expect_failure() {
   local status=0 expected=$1
   shift
-  bin/jpl audit "$@" --json > "$tmp/report" 2> "$tmp/diagnostic" || status=$?
+  bin/j2l audit "$@" --json > "$tmp/report" 2> "$tmp/diagnostic" || status=$?
   test "$status" = "$expected"
   if [[ $status == 1 ]]; then
     grep -Eq '"status":"(違反|未確認)"' "$tmp/report"
   fi
 }
-bin/jpl profiles > "$tmp/profiles"
+bin/j2l profiles > "$tmp/profiles"
 grep -Fq 'std:sql' "$tmp/profiles"
-bin/jpl profiles std:sql > "$tmp/plan.json"
-bin/jpl audit "$tmp/plan.json" --events examples/profiles/sql.json --json > "$tmp/custom"
-bin/jpl audit std:sql --events examples/profiles/sql.json --json > "$tmp/builtin"
+bin/j2l profiles std:sql > "$tmp/plan.json"
+bin/j2l audit "$tmp/plan.json" --events examples/profiles/sql.json --json > "$tmp/custom"
+bin/j2l audit std:sql --events examples/profiles/sql.json --json > "$tmp/builtin"
 cmp "$tmp/custom" "$tmp/builtin"
 expect_failure 2 std:unknown
 expect_failure 2 std:sql --terraform examples/framework/plan.json
 expect_failure 2 std:sql --events - <<'JSON'
 [{"operation":"lookup","bound":false,"bound":true}]
 JSON
-bin/jpl audit std:response --require 一覧 --require 詳細 --events examples/profiles/response.json
+bin/j2l audit std:response --require 一覧 --require 詳細 --events examples/profiles/response.json
 expect_failure 1 std:response --require 編集 --events examples/profiles/response.json
 grep -Fq '"status":"未確認"' "$tmp/report"
 
@@ -33,7 +33,7 @@ grep -Fq '"status":"未確認"' "$tmp/report"
   printf 'package app\nfunc Show() {}\n' > view.go
   printf '[{"operation":"view.go#Show","expected":"note","displayed":"note","children":0}]' > rows.json
 )
-bin=$PWD/bin/jpl
+bin=$PWD/bin/j2l
 (
   cd "$tmp"
   "$bin" audit std:text --source view.go --events rows.json
@@ -48,7 +48,7 @@ expect_failure 1 std:text --events - <<'JSON'
 JSON
 if grep -Fq 'private-value' "$tmp/report"; then exit 1; fi
 
-bin/jpl audit std:security --events examples/profiles/security.json
+bin/j2l audit std:security --events examples/profiles/security.json
 # A consistent but unregistered statement must fail even when both samples match.
 sed 's/"shape":"order-by-id"/"shape":"different"/g' examples/profiles/security.json > "$tmp/changed"
 expect_failure 1 std:security --events "$tmp/changed"
@@ -66,7 +66,7 @@ jq -e '
   any(.results[]; .property == "Web.保護対象の操作" and .status == "違反" and .row == 2)
 ' "$tmp/report"
 
-bin/jpl audit std:rails --events examples/profiles/rails.json
+bin/j2l audit std:rails --events examples/profiles/rails.json
 jq 'map(select(.operation == "更新"))' examples/profiles/rails.json > "$tmp/update-only"
 expect_failure 1 std:rails --events "$tmp/update-only"
 jq -e '.counts["違反"] == null and any(.results[]; .operation == "一覧" and .status == "未確認")' "$tmp/report"

@@ -6,7 +6,7 @@ import { parameterOrder } from "./mapping.ts";
 import { check, checkMapped, type Mapping } from "./index.ts";
 
 const compare = (fn: (member: boolean, amount: number) => number | Promise<number>) =>
-  check("../../bin/jpl", "../../examples/会員割引.jpl", "支払金額", ["bool", "int"], fn);
+  check("../../bin/j2l", "../../examples/会員割引.j2l", "支払金額", ["bool", "int"], fn);
 
 test("Solid の値を更新後に読み取る", async () => {
   const seen = new Set<string>();
@@ -47,7 +47,7 @@ const names: Mapping = JSON.parse(readFileSync("../../examples/payment.names.jso
 test("仕様と逆順の引数に名前で値を渡す", async () => {
   const payment = (amount: number, member: boolean) =>
     member && amount >= 10000 ? amount - 1000 : amount;
-  const count = await checkMapped("../../bin/jpl", "../../examples/会員割引.jpl",
+  const count = await checkMapped("../../bin/j2l", "../../examples/会員割引.j2l",
     names, ["int", "bool"], payment);
   assert.ok(count >= 6);
 });
@@ -66,12 +66,12 @@ test("対応表の重複、欠落、未知の名前を拒否する", () => {
 
 test("対応表と異なる関数は実行しない", async () => {
   function other(): never { throw Error("呼び出し禁止"); }
-  await assert.rejects(checkMapped("../../bin/jpl", "../../examples/会員割引.jpl",
+  await assert.rejects(checkMapped("../../bin/j2l", "../../examples/会員割引.j2l",
     names, ["int", "bool"], other), /関数 other/);
 });
 
 test("サブスク更新の全8通りを照合し、解約後の課金を検出する", async () => {
-  const spec = "../../examples/サブスク更新.jpl";
+  const spec = "../../examples/サブスク更新.j2l";
   const mapping: Mapping = JSON.parse(readFileSync("../../examples/renewal.names.json", "utf8"));
   const kinds = ["bool", "bool", "bool"] as const;
   function renewal(alreadyPaid: boolean, paid: boolean, cancelled: boolean) {
@@ -80,14 +80,14 @@ test("サブスク更新の全8通りを照合し、解約後の課金を検出�
   function chargeAfterCancellation(alreadyPaid: boolean, paid: boolean, cancelled: boolean) {
     return paid && !alreadyPaid ? 980 : 0;
   }
-  assert.equal(await checkMapped("../../bin/jpl", spec, mapping, kinds, renewal), 8);
-  await assert.rejects(checkMapped("../../bin/jpl", spec,
+  assert.equal(await checkMapped("../../bin/j2l", spec, mapping, kinds, renewal), 8);
+  await assert.rejects(checkMapped("../../bin/j2l", spec,
     { ...mapping, function: "chargeAfterCancellation" }, kinds, chargeAfterCancellation),
     /期待値 0、実測値 980/);
 });
 
 test("商品購入の境界値を照合し、決済失敗時の在庫減少を検出する", async () => {
-  const spec = "../../examples/商品購入.jpl";
+  const spec = "../../examples/商品購入.j2l";
   const mapping: Mapping = JSON.parse(readFileSync("../../examples/checkout.names.json", "utf8"));
   const kinds = ["bool", "int", "int"] as const;
   const seen = new Set<string>();
@@ -98,13 +98,13 @@ test("商品購入の境界値を照合し、決済失敗時の在庫減少を�
   function deductOnFailure(paid: boolean, quantity: number, stock: number) {
     return quantity > 0 && stock >= quantity ? stock - quantity : stock;
   }
-  const count = await checkMapped("../../bin/jpl", spec, mapping, kinds, checkout);
+  const count = await checkMapped("../../bin/j2l", spec, mapping, kinds, checkout);
   assert.equal(count, seen.size);
   for (const args of [[true, 1, 2], [true, 2, 2], [true, 3, 2], [true, 1, 0],
     [true, 0, 2], [true, -1, 2], [false, 1, 2]]) {
     assert.ok(seen.has(JSON.stringify(args)), JSON.stringify(args));
   }
-  await assert.rejects(checkMapped("../../bin/jpl", spec,
+  await assert.rejects(checkMapped("../../bin/j2l", spec,
     { ...mapping, function: "deductOnFailure" }, kinds, deductOnFailure),
     /期待値 1、実測値 0/);
 });

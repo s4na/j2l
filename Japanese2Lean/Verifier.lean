@@ -1,7 +1,7 @@
 import Japanese2Lean.Parser
 import Japanese2Lean.Semantics
 
-namespace Jpl
+namespace J2l
 
 -- Only decimal numbers, generated identifiers and fixed syntax reach Lean.
 private def symbol : Op → String
@@ -102,4 +102,4 @@ def valuesAt (s : Spec) (xs : Env) : List String :=
   ((s.inputs.zip xs).map fun (x,v) => s!"{x.name} = {x.display v}") ++
   (s.actions.map fun (name,e,_) => s!"{name} = {Expr.eval e xs}{e.unit.getD ""}")
 
-end Jpl
+end J2l

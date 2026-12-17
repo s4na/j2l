@@ -2,7 +2,7 @@
 # implementation was loaded. Expectations live in the Japanese models.
 require "test_helper"
 
-class JplProbesTest < ActionDispatch::IntegrationTest
+class J2lProbesTest < ActionDispatch::IntegrationTest
   test "contents" do
     sign_in_as :kevin
     draft = boards(:writebook).cards.create!(creator: users(:kevin), status: :drafted)
@@ -114,6 +114,6 @@ class JplProbesTest < ActionDispatch::IntegrationTest
   def observe(name, initial)
     steps = []
     yield ->(operation, after) { steps << {operation: operation, after: after} }
-    File.write(File.join(ENV.fetch("JPL_OBSERVATIONS"), "#{name}.json"), JSON.generate(initial: initial, steps: steps))
+    File.write(File.join(ENV.fetch("J2L_OBSERVATIONS"), "#{name}.json"), JSON.generate(initial: initial, steps: steps))
   end
 end

@@ -4,7 +4,7 @@ import Lean.Data.Json
 /- Only this adapter knows the application vocabulary and the restricted
    Ripper syntax. It receives no table values while compiling the program. -/
 open Lean (Json)
-open Jpl.Association
+open J2l.Association
 
 namespace Fizzy
 

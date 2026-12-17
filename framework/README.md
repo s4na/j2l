@@ -7,8 +7,8 @@
 [標準の検査計画](../profiles/README.md) を選ぶと、検査計画の JSON を作らずに照合できます。リポジトリ直下で `make build` を実行した後、次の例を試してください。
 
 ```sh
-bin/jpl profiles
-bin/jpl audit std:atomicity --events examples/profiles/atomicity.json
+bin/j2l profiles
+bin/j2l audit std:atomicity --events examples/profiles/atomicity.json
 ```
 
 Go のテストでは、`profiles.Load("std:atomicity")` が返す計画の `Audit` に実行記録を渡します。[SQLite から変更前後の状態を集める例](../tests/replay/concurrency_test.go)を参照してください。
@@ -19,7 +19,7 @@ Go のテストでは、`profiles.Load("std:atomicity")` が返す計画の `Aud
 
 ```sh
 make build
-bin/jpl audit examples/framework/tickets.json --events - <<'JSON'
+bin/j2l audit examples/framework/tickets.json --events - <<'JSON'
 [{"operation":"注文の保存状態","orders":{"sold":2},"inventory":{"stock":1}}]
 JSON
 ```
@@ -30,7 +30,7 @@ JSON
 
 | 計画の項目 | この例での役割 |
 |---|---|
-| `imports` | 計画と同じディレクトリの [販売.jpllib](../examples/framework/販売.jpllib) を読み込む |
+| `imports` | 計画と同じディレクトリの [販売.j2llib](../examples/framework/販売.j2llib) を読み込む |
 | `operations` | 「注文の保存状態」の記録を必須にする |
 | `checks[].operation` | 同名の記録すべてを調べる。`*` なら全操作が対象 |
 | `checks[].property` | `観察会.残席` を適用する |
@@ -43,7 +43,7 @@ JSON
 たとえば、1回目の更新で保存した値が2回目の更新前に消えても、各回の保存結果だけでは見落とすことがあります。[履歴の計画](../profiles/history.json)は、各回の保存結果に加えて、直前の保存結果と今回の変更前の値を照合します。
 
 ```sh
-bin/jpl audit std:history --events examples/profiles/history.json --json
+bin/j2l audit std:history --events examples/profiles/history.json --json
 ```
 
 | `checks[].scope` | 比較する記録 | 計画の例 |
@@ -62,11 +62,11 @@ bin/jpl audit std:history --events examples/profiles/history.json --json
 
 ## 同じ条件をモデルで証明する
 
-[モデル用の計画](../examples/framework/model.json) では、同じ `観察会.残席` を [販売モデル](../systems/販売.jpl) の `不変` に指定します。購入直後とロールバック後の条件も追加しています。
+[モデル用の計画](../examples/framework/model.json) では、同じ `観察会.残席` を [販売モデル](../systems/販売.j2l) の `不変` に指定します。購入直後とロールバック後の条件も追加しています。
 
 ```sh
-bin/jpl expand examples/framework/model.json
-bin/jpl audit examples/framework/model.json
+bin/j2l expand examples/framework/model.json
+bin/j2l audit examples/framework/model.json
 ```
 
 `expand` は条件を追加した日本語の仕様を出力します。`audit` はその仕様を Lean で検証します。証明の対象はモデルです。実装については、実際に渡した記録の範囲で判定します。
@@ -78,7 +78,7 @@ bin/jpl audit examples/framework/model.json
 | DB のコミット直前 | Go では起動時に `framework.NewGuard` で性質を読み込みます。トランザクション内で保存結果を読み直し、`Validate` がエラーを返したら呼び出し側でロールバックします。[Go の実装](../tests/demo-go-app/main.go) |
 | 操作のたびに | [Go と Rails のテスト](../tests/replay/replay_test.go) では、Quint の操作列を再生して SQLite の値を収集し、`framework.Load` で読み込んだ計画の `Audit` に渡します。 |
 | 画面を表示した後 | [Solid のテスト](../tests/demo-go-app/privacy/privacy.test.mjs) では Chrome 上の表示と期待値を [検査計画](../examples/framework/solid.json) に渡します。 |
-| インフラの変更前 | `bin/jpl audit examples/framework/cloud.json --terraform examples/framework/cloud-plan.json` で変更計画を調べます。適用後の状態は別途確認してください。 |
+| インフラの変更前 | `bin/j2l audit examples/framework/cloud.json --terraform examples/framework/cloud-plan.json` で変更計画を調べます。適用後の状態は別途確認してください。 |
 
 ## 検査漏れを見つける
 

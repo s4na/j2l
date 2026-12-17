@@ -42,7 +42,7 @@ git show origin/main:scripts/check-pr.sh | bash -s -- 123
 
 ## 担当を分けて仕様と反例を作る
 
-[業務要件](../independent/requirements.md)だけを共有し、会話履歴を引き継がない別々の担当に依頼します。[エージェント用の手順](../.agents/skills/jpl-independent/SKILL.md)に従うか、役割ごとに次の出力を渡してください。
+[業務要件](../independent/requirements.md)だけを共有し、会話履歴を引き継がない別々の担当に依頼します。[エージェント用の手順](../.agents/skills/j2l-independent/SKILL.md)に従うか、役割ごとに次の出力を渡してください。
 
 ```sh
 bash scripts/independent.sh spec < independent/requirements.md

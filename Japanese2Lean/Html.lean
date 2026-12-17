@@ -1,6 +1,6 @@
 import Japanese2Lean.Verifier
 
-namespace Jpl
+namespace J2l
 namespace Html
 
 private def esc (s : String) : String :=
@@ -100,4 +100,4 @@ def render (s : Spec) (r : Report) (source : String) : String := Id.run do
     esc (String.intercalate "\n" codes) ++ "</pre></details>"
   return html ++ "<details><summary>元の仕様</summary><pre>" ++ esc source ++ "</pre></details></body></html>"
 end Html
-end Jpl
+end J2l
