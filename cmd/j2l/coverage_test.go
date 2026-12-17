@@ -54,3 +54,14 @@ func TestCoverageSystem(t *testing.T) {
 		t.Fatal(roles)
 	}
 }
+
+func TestCoverageSectionAndWhitespace(t *testing.T) {
+	roles := coverageLines("仕様「例」\n入力\n更新 は 整数\n操作\n結果 = 更新\n保証\n更新 = 結果")
+	if roles[3] != "" || roles[5] != "model" || roles[7] != "guarantee" {
+		t.Fatal(roles)
+	}
+	roles = coverageLines("システム「例」\n更新　残数 = 0\n確定後\t残数 = 0")
+	if roles[2] != "model" || roles[3] != "guarantee" {
+		t.Fatal(roles)
+	}
+}

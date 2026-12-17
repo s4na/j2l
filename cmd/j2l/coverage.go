@@ -43,23 +43,38 @@ type coverageReport struct {
 func coverageLines(data string) map[int]string {
 	roles := map[int]string{}
 	section := ""
+	system := false
+	normalize := strings.NewReplacer("　", " ", "\t", " ")
 	for i, line := range strings.Split(data, "\n") {
 		line = strings.TrimSpace(strings.SplitN(line, "#", 2)[0])
 		if line == "" {
 			continue
 		}
-		switch line {
-		case "入力", "前提", "保証", "操作":
-			section = line
+		line = normalize.Replace(line)
+		if strings.HasPrefix(line, "システム「") {
+			system = true
+			continue
+		}
+		if !system {
+			switch line {
+			case "入力", "前提", "保証", "操作":
+				section = line
+			default:
+				switch section {
+				case "操作":
+					roles[i+1] = "model"
+				case "保証":
+					roles[i+1] = "guarantee"
+				}
+			}
 			continue
 		}
 		switch {
 		case strings.HasPrefix(line, "操作「"), strings.HasPrefix(line, "トランザクション「"):
-			section = ""
 			roles[i+1] = "model"
-		case strings.HasPrefix(line, "更新 "), strings.HasPrefix(line, "初期 "), section == "操作":
+		case strings.HasPrefix(line, "更新 "), strings.HasPrefix(line, "初期 "):
 			roles[i+1] = "model"
-		case strings.HasPrefix(line, "不変 "), strings.HasPrefix(line, "確定後 "), strings.HasPrefix(line, "ロールバック後 "), strings.HasPrefix(line, "常にいずれ "), section == "保証":
+		case strings.HasPrefix(line, "不変 "), strings.HasPrefix(line, "確定後 "), strings.HasPrefix(line, "ロールバック後 "), strings.HasPrefix(line, "常にいずれ "):
 			roles[i+1] = "guarantee"
 		}
 	}
