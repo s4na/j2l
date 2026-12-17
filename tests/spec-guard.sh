@@ -47,3 +47,18 @@ review User COLLABORATOR "$head"
 bash "$guard" "$base" HEAD reviews
 jq '.[0] += [ (.[0][0] | .id=2 | .state="DISMISSED") ]' reviews > withdrawn
 reject withdrawn
+echo '[[]]' > empty
+comment() {
+  jq -n --arg sha "$1" --arg role "$2" --arg kind "$3" \
+    '[[{id:1,author_association:$role,user:{type:$kind},body:("/approve-spec "+$sha)}]]' > comments
+}
+comment "$base" OWNER User
+reject empty comments
+comment "$head" COLLABORATOR User
+reject empty comments
+comment "$head" OWNER Bot
+reject empty comments
+comment "$head" OWNER User
+bash "$guard" "$base" HEAD empty comments
+jq '.[0] += [ (.[0][0] | .id=2 | .body |= sub("approve";"revoke")) ]' comments > revoked
+reject empty revoked
