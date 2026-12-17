@@ -89,3 +89,14 @@ grep -Fq 'std:renewal' "$tmp/suggestions"
 printf 'ログインとログアウト\n\nセッション\n' | bin/j2l discover --json - |
   jq -e '[.[] | select(.profile=="std:session") | [.line,.word]] == [[1,"ログイン"],[3,"セッション"]]'
 echo '明日は晴れる。' | bin/j2l discover --json - | jq -e '. == []'
+
+printf 'ログイン\nセッション\n返金\n' > "$tmp/source"
+printf 'y\nn\n?\n' | bin/j2l discover --ask --save "$tmp/answers" "$tmp/source" >/dev/null
+jq -e '(.sourceSHA256 | length)==64 and
+  ([.decisions[].answer]|unique|sort) == (["はい","いいえ","保留"]|sort) and
+  ([.decisions[]|select(.profile=="std:session")|.line] == [1,2])' "$tmp/answers"
+cp "$tmp/answers" "$tmp/before"
+if printf 'y\ny\ny\n' | bin/j2l discover --ask --save "$tmp/answers" "$tmp/source" >/dev/null 2>&1; then exit 1; fi
+cmp "$tmp/answers" "$tmp/before"
+if bin/j2l discover --ask --save "$tmp/partial" "$tmp/source" </dev/null >/dev/null 2>&1; then exit 1; fi
+test ! -e "$tmp/partial"

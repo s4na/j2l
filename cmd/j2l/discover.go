@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -15,6 +16,14 @@ import (
 )
 
 func discover(args []string) int {
+	var save string
+	if len(args) == 4 && args[0] == "--ask" && args[1] == "--save" {
+		save = args[2]
+		if save == "" || save == "-" {
+			return usage()
+		}
+		args = []string{args[0], args[3]}
+	}
 	ask := len(args) == 2 && args[0] == "--ask"
 	asJSON := len(args) == 2 && args[0] == "--json"
 	if ask || asJSON {
@@ -46,13 +55,46 @@ func discover(args []string) int {
 	if ask {
 		answers = os.Stdin
 	}
-	if err := suggest(string(data), answers, os.Stdout); err != nil {
+	decisions := map[string]string{}
+	if err := suggest(string(data), answers, os.Stdout, decisions); err != nil {
 		return problem(err)
+	}
+	if save != "" {
+		if err := saveDecisions(save, data, decisions); err != nil {
+			return problem(err)
+		}
 	}
 	return 0
 }
 
-func suggest(source string, answers io.Reader, out io.Writer) error {
+type decision struct {
+	profiles.Candidate
+	Answer string `json:"answer"`
+}
+
+func saveDecisions(path string, source []byte, answers map[string]string) error {
+	report := struct {
+		SourceSHA256 string     `json:"sourceSHA256"`
+		Decisions    []decision `json:"decisions"`
+	}{fmt.Sprintf("%x", sha256.Sum256(source)), []decision{}}
+	for _, c := range profiles.DiscoverLines(string(source)) {
+		report.Decisions = append(report.Decisions, decision{c, answers[c.Profile]})
+	}
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	if err != nil {
+		return err
+	}
+	err = json.NewEncoder(f).Encode(report)
+	if closeErr := f.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		os.Remove(path)
+	}
+	return err
+}
+
+func suggest(source string, answers io.Reader, out io.Writer, decisions map[string]string) error {
 	candidates := profiles.Discover(source)
 	fmt.Fprintln(out, "検査候補です。検証はまだ実行していません。")
 	if len(candidates) == 0 {
@@ -70,6 +112,7 @@ func suggest(source string, answers io.Reader, out io.Writer) error {
 			if err != nil {
 				return err
 			}
+			decisions[c.Profile] = answer
 			if answer != "はい" {
 				if answer == "保留" {
 					fmt.Fprintln(out, "  保留しました。業務ルールを確認してください。")
