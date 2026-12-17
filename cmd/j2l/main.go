@@ -48,6 +48,8 @@ func run(core string, args []string) int {
 		return usage()
 	}
 	switch args[0] {
+	case "discover":
+		return discover(args[1:])
 	case "audit", "expand":
 		return audit(core, args)
 	case "inventory":
