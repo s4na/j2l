@@ -56,10 +56,10 @@ async function serve(file: string, run: (url: string) => Promise<void>, exe = ".
   }
 }
 
-async function inspect(page: Page, expected: State) {
+async function inspect(page: Page, expected: State, unit = "枚") {
   await page.locator("button:enabled").waitFor({ timeout: 5000 });
-  assert.equal(await page.locator("#stock").innerText(), "残り " + expected.stock + "枚");
-  assert.deepEqual(await page.locator("li").allTextContents(), expected.orders.map(q => q + "枚"));
+  assert.equal(await page.locator("#stock").innerText(), "残り " + expected.stock + unit);
+  assert.deepEqual(await page.locator("li").allTextContents(), expected.orders.map(q => q + unit));
 }
 
 async function buy(page: Page, qty: number) {
@@ -214,8 +214,12 @@ async function observe(page: Page, file: string) {
   }
 }
 
-test("購入の再開をユーザーストーリーと照合する", async () => {
+test("購入の再開をユーザーストーリーと照合する", () => resumePurchase(false));
+test("ネットスーパーでアイス購入の再開を照合する", () => resumePurchase(true));
+
+async function resumePurchase(shop: boolean) {
   const rails = process.env.J2L_STORY_API === "rails";
+  const unit = shop ? "個" : "枚";
   const paths = [
     { path: "通常購入", loss: "none", reopen: false },
     { path: "確定前の中断後に画面を開き直す", loss: "before", reopen: true },
@@ -225,18 +229,21 @@ test("購入の再開をユーザーストーリーと照合する", async () =>
   type Evidence = Awaited<ReturnType<typeof observe>>;
   const runs: { path: string; before: Evidence; after: Evidence }[] = [];
   for (const { path, loss, reopen } of paths) {
-    const file = join(dir, "story-" + runs.length + ".sqlite");
+    const file = join(dir, (shop ? "shop-" : "story-") + runs.length + ".sqlite");
     await serve(file, async url => {
       const page = await browser.newPage();
       try {
         // Rails only serves the API. Use the same Solid app, without mocking the API.
+        if (shop || rails) {
+          await page.route(url + "/", route => route.fulfill({ path: shop ? "../guide/shop.html" : "index.html" }));
+        }
         if (rails) {
-          await page.route(url + "/", route => route.fulfill({ path: "index.html" }));
           await page.route(url + "/app.js", route => route.fulfill({ path: "dist/app.js" }));
           await page.route(url + "/solid.js", route => route.fulfill({ path: "node_modules/solid-js/dist/solid.js" }));
         }
         await page.goto(url);
-        await inspect(page, initial);
+        if (shop) assert.equal(await page.locator("h1").innerText(), "バニラアイス");
+        await inspect(page, initial, unit);
         const keys: string[] = [];
         page.on("request", request => {
           if (request.method() === "POST") keys.push(request.headers()["idempotency-key"]);
@@ -263,26 +270,37 @@ test("購入の再開をユーザーストーリーと照合する", async () =>
         const reply = page.waitForResponse(r => r.request().method() === "POST");
         await page.getByRole("button", { name: loss === "none" ? "購入する" : "再送する" }).click();
         assert.equal((await reply).status(), loss === "after" ? 200 : 201);
-        await inspect(page, { stock: 2, orders: [1] });
+        await inspect(page, { stock: 2, orders: [1] }, unit);
         const after = await observe(page, file);
         runs.push({ path, before, after });
         assert.equal(keys.length, loss === "none" ? 1 : 2);
         assert.ok(keys[0] && keys.every(key => key === keys[0]));
         assert.equal(after.shown, keys[0]);
         await page.reload();
-        await inspect(page, { stock: 2, orders: [1] });
+        await inspect(page, { stock: 2, orders: [1] }, unit);
         assert.equal(await page.locator("button").innerText(), "購入する");
       } finally {
         await page.close();
       }
     }, rails ? "rails" : undefined);
   }
-  const report = JSON.parse(execFileSync("../../bin/j2l", ["story", "../purchase-story/購入の再開.j2l", "-"],
+  const story = shop ? "../guide/orders.j2l" : "../purchase-story/購入の再開.j2l";
+  const report = JSON.parse(execFileSync("../../bin/j2l", ["story", story, "-"],
     { input: JSON.stringify(runs), encoding: "utf8" }));
   assert.equal(report.status, "実行確認");
   assert.equal(report.observed, paths.length);
+  if (shop) {
+    // Check real IDs first. Then compare the textbook records, naming the single ID in each fresh DB "A".
+    const normalized = runs.map(({ path, before, after }) => {
+      const name = (id: unknown) => id === after.shown ? "A" : id;
+      const map = (row: Evidence) => ({ committed: row.committed.map(name), shown: name(row.shown) });
+      return { path, before: map(before), after: map(after) };
+    });
+    assert.deepEqual(normalized, JSON.parse(await readFile("../guide/runs.json", "utf8")));
+    console.log("バニラアイス", rails ? "Rails" : "Go", report.status, report.observed, "経路");
+  }
   console.log(rails ? "Rails" : "Go", report);
-});
+}
 
 test("注文IDを保存できないときは送信しない", async () => {
   await serve(join(dir, "no-storage"), async url => {

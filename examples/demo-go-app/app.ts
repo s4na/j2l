@@ -6,6 +6,7 @@ const [busy, setBusy] = createSignal(false);
 const [message, setMessage] = createSignal("");
 const form = document.querySelector("form")!;
 const quantity = document.querySelector("select")!;
+const unit = quantity.dataset.unit ?? "枚";
 const submit = document.querySelector("button")!;
 const receipt = document.querySelector<HTMLElement>("#receipt")!;
 const storageKey = "tickets.pending";
@@ -21,10 +22,10 @@ createEffect(() => {
 createEffect(() => {
   const data = snapshot();
   if (!data) return;
-  document.querySelector("#stock")!.textContent = "残り " + data.stock + "枚";
+  document.querySelector("#stock")!.textContent = "残り " + data.stock + unit;
   document.querySelector("ol")!.replaceChildren(...data.orders.map(n => {
     const item = document.createElement("li");
-    item.textContent = n + "枚";
+    item.textContent = n + unit;
     return item;
   }));
 });

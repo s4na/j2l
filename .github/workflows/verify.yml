@@ -100,6 +100,9 @@ jobs:
             ~/.elan/toolchains/leanprover--lean4---v4.35.0
           key: veil-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('adapters/quint/package-lock.json') }}
       - run: bash adapters/quint/test.sh ${{ matrix.backend }}
+      - name: Check the elevator example in the learning guide
+        if: matrix.backend == 'tlc'
+        run: bin/j2l verify examples/guide/elevator.j2l tlc
       - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         if: matrix.backend == 'tlc'
         with:
