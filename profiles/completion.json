@@ -1,0 +1,17 @@
+{
+  "imports": [
+    "std:web/workflow"
+  ],
+  "checks": [
+    {
+      "operation": "*",
+      "property": "手続.期限内の完了",
+      "args": {
+        "許容状態": "allowed",
+        "到達状態": "state",
+        "制限時間": "limit",
+        "経過時間": "elapsed"
+      }
+    }
+  ]
+}

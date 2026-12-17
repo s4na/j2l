@@ -1,0 +1,12 @@
+[
+  {
+    "operation": "期限内の完了",
+    "allowed": [
+      "done",
+      "declined"
+    ],
+    "state": "done",
+    "limit": 30,
+    "elapsed": 30
+  }
+]
