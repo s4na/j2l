@@ -1,0 +1,9 @@
+{
+  "model": "reserve.j2l",
+  "sources": ["reservation.rb"],
+  "items": [
+    {"id":"capacity","requirement":"予約が成立すると残席は0以上になる","operation":"reservation.rb#Reservation.finish","status":"COVERED","modelLine":7,"guaranteeLine":10},
+    {"id":"quantity","requirement":"予約が成立すると残席はちょうど1減る","operation":"reservation.rb#Reservation.finish","status":"UNGUARDED","modelLine":7},
+    {"id":"decline","requirement":"承認しなかった場合は cancelled を返す","operation":"reservation.rb#Reservation.finish","status":"MISSING"}
+  ]
+}

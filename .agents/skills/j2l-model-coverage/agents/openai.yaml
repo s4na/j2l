@@ -1,0 +1,4 @@
+interface:
+  display_name: "j2l Model Coverage"
+  short_description: "Find missing behavior and guarantees in j2l models"
+  default_prompt: "Use $j2l-model-coverage to compare my implementation with its j2l model."
