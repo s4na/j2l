@@ -13,6 +13,7 @@ const generalHelp = `j2l は日本語で書いた仕様を Lean で検証しま�
   discover [--ask|--json] FILE     業務要件から検査候補を探す（--ask で対話）
   discover --ask --save NEW FILE   回答を新しい JSON ファイルに保存する
   check FILE                       仕様またはシステムを検証する
+  mutate FILE                      単独の仕様の操作を変えて保証が見逃す誤りを探す
   html FILE                        単独の仕様の検証結果を HTML で出力する
   lint FILE...                     仕様の記述を検査する
   fmt FILE                         整形結果を標準出力に書く

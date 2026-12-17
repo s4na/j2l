@@ -12,18 +12,21 @@ private def symbol : Op → String
   | .eq => "="
   | .ne => "≠"
 
-def formula {α : Kind} : Node α → String
+def formatNode (varName : Nat → String) {α : Kind} : Node α → String
   | .lit n => s!"({n} : Int)"
-  | .input i => s!"x{i}"
-  | .flag i => s!"(x{i} = 1)"
-  | .add a b => s!"({formula a} + {formula b})"
-  | .sub a b => s!"({formula a} - {formula b})"
-  | .cmp op a b => s!"({formula a} {symbol op} {formula b})"
-  | .both a b => s!"({formula a} ∧ {formula b})"
-  | .either a b => s!"({formula a} ∨ {formula b})"
-  | .implies a b => s!"({formula a} → {formula b})"
-  | .neg a => s!"(¬ {formula a})"
-  | .choose p a b => s!"(if {formula p} then {formula a} else {formula b})"
+  | .input i => varName i
+  | .flag i => s!"({varName i} = 1)"
+  | .add a b => s!"({formatNode varName a} + {formatNode varName b})"
+  | .sub a b => s!"({formatNode varName a} - {formatNode varName b})"
+  | .cmp op a b => s!"({formatNode varName a} {symbol op} {formatNode varName b})"
+  | .both a b => s!"({formatNode varName a} ∧ {formatNode varName b})"
+  | .either a b => s!"({formatNode varName a} ∨ {formatNode varName b})"
+  | .implies a b => s!"({formatNode varName a} → {formatNode varName b})"
+  | .neg a => s!"(¬ {formatNode varName a})"
+  | .choose p a b => s!"(if {formatNode varName p} then {formatNode varName a} else {formatNode varName b})"
+
+def formula {α : Kind} (node : Node α) : String :=
+  formatNode (fun i => s!"x{i}") node
 
 private def proposition (c : Condition) := formula c.tree
 

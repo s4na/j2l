@@ -58,7 +58,7 @@ func run(core string, args []string) int {
 		return coverageCLI(core, args[1:])
 	case "verify":
 		return verify(core, args[1:])
-	case "assess", "check", "html", "cases", "explore", "quint", "induct", "replay", "refine", "refine-http":
+	case "assess", "check", "mutate", "html", "cases", "explore", "quint", "induct", "replay", "refine", "refine-http":
 		var input []byte
 		if args[0] == "refine-http" {
 			if len(args) != 3 {
